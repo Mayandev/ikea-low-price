@@ -6,6 +6,8 @@
 
 按地区浏览中国大陆、日本、美国、英国、德国、澳大利亚的宜家低价商品，搜索系列和货号，查看价格走势和跨国报价。浏览器本地保存所选地区和收藏。中国大陆房间指南及历史商品保留在 `/cn` 和 `/rooms/*`。
 
+[查看八周产品规划和评估指标](./ROADMAP.md)
+
 ## 开发与验证
 
 沿用仓库的 Node 14 和 Yarn Classic 构建环境。全球版读取已提交的快照，开发和构建不需要实时访问宜家或汇率服务。
@@ -21,6 +23,7 @@ yarn dev
 yarn type-check --incremental false
 yarn lint
 yarn check:global
+yarn check:planner
 yarn build
 yarn check:seo
 yarn start
@@ -29,6 +32,9 @@ yarn start
 - `/`、`/jp`、`/us`、`/gb`、`/de`、`/au` 支持搜索、分类和价格排序。首页按界面语言预渲染一个市场，浏览器优先读取明确的市场链接、已保存的选择，再参考浏览器语言中的地区。选择中国大陆可用 `/?market=cn`。商品卡只显示当地售价。
 - 预算按当前地区的单件或整包标价筛选，包含上限，换地区时清空金额。每个地区从 `data/budgets.json` 读取四个档位，再为收纳和家具各生成一个专题，例如 `/budget/cn/up-to-10` 和 `/budget/cn/storage-up-to-50`。四种语言的预算页均预渲染并加入站点地图。
 - 场景专题（如 `/ideas/cn/desk`）按 `data/ideas.json` 中的货号和当地报价计算各买一份的合计。缺价或超预算时移除标题中的预算承诺并给出提示。每个地区的三套方案都有四个语言版本。
+- 可在专题里勾选、换款、调整总预算。可选货号由 `data/idea-swaps.json` 指定，再过滤当地无报价的款。链接参数 `budget` 和 `picks` 只还原当前搭配。每个位置仅接受该用途的候选货号，前缀 `-` 表示已跳过。恢复时重新计算价格。
+- `/alternatives/{market}` 展示同地区、同类型、同计价包装且标价更低的商品。匹配规则见 `scripts/alternatives.js`，单位价计算见 `src/unitPrice.ts`。用户可筛选同系列或可比单位价。个人筛选和搭配链接使用基础页面的规范网址。
+- 收藏清单可以单独设置各地的预算上限。专题按每款一份计算，清单按实际数量和已有收藏计价。
 - 近期新增（如 `/?market=cn&order=recent`）按当地最新快照往前数 30 天，以首次收录该地区报价的日期为准。排除首批导入，重新收录和价格变化不会重置日期。
 - 收藏清单 `/saved` 按所选地区的整件或整包价格计算，数量为 1–99，缺少当地报价的商品单独列出。搜索和分页不改变合计。收藏货号及数量只保存在当前浏览器，整套收藏保留已有数量。
 - 自定义上限可通过 `/?market=cn&max=9.99` 等链接分享，日元只支持整数。任意筛选组合不单独生成索引页。GA4 事件 `select_budget` 记录地区、币种和所选档位，自定义值统一标记为 `custom`。
@@ -82,6 +88,7 @@ Cloudflare 的 GitHub 检查成功后，`Verify FurniRadar deployment` 工作流
 # Node 14
 yarn install --frozen-lockfile
 yarn check:global
+yarn check:planner
 yarn build:cf
 
 # Node 24，首次发布先验证临时 workers.dev 站点

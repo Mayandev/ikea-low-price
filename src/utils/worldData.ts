@@ -1,8 +1,10 @@
 // Server only. Ship a small initial list in the HTML and fetch the searchable index separately.
+import swaps from "../../data/idea-swaps.json";
 import type { Budget } from "@/budget";
 import fs from "fs";
 import path from "path";
 import {
+  Alternative,
   inSection,
   current,
   departments,
@@ -53,32 +55,36 @@ type Source = {
   description: string;
   url: string;
 };
-let snapshot: {
+const snapshot: {
   entries: Record<Market, Source[]>;
   history: Record<string, Observation[]>;
-};
+} = read("data/global.json");
 const cnHistory: Record<string, Observation[]> = read("data/cn-history.json");
+const sourcesById = new Map<string, Source>();
+for (const [key, rows] of Object.entries(snapshot.entries)) {
+  for (const row of rows) sourcesById.set(key + "/" + row.id, row);
+}
+function source(product: Product, key: Market) {
+  if (key === "cn")
+    return {
+      url: "https://www.ikea.cn/cn/zh/p/" + product.id + "/",
+      description: product.cnDescription!,
+      history: cnHistory[product.id],
+    };
+  const code = key + "/" + product.id;
+  const { url, description } = sourcesById.get(code)!;
+  return { url, description, history: snapshot.history[code] };
+}
 export function getDetail(id: string): Detail {
   const product = byId.get(id)!;
-  if (!snapshot) snapshot = read("data/global.json");
-  const sources = product.offers.map(({ key }) => {
-    if (key === "cn")
-      return {
-        key,
-        description: product.cnDescription!,
-        url: "https://www.ikea.cn/cn/zh/p/" + id + "/",
-        history: cnHistory[id],
-      };
-    const { url, description } = snapshot.entries[key].find(
-      (row) => row.id === id
-    )!;
-    return {
-      key,
-      url,
-      description,
-      history: snapshot.history[key + "/" + id],
-    };
-  });
+  const sources = product.offers.map(({ key, alternatives }) => ({
+    key,
+    ...source(product, key),
+    alternatives: (alternatives || []).map((other) => {
+      const item = byId.get(other)!;
+      return { product: item, description: source(item, key).description };
+    }),
+  }));
   const candidates = products
     .filter((p) => p.id !== id && p.category === product.category)
     .sort(
@@ -115,5 +121,43 @@ export function getIdea(ids: string[], market: Market) {
     const p = byId.get(id);
     return p && inSection(p, market) ? [p] : [];
   });
-  return { products, meta };
+  const candidates: Record<string, string[]> = swaps;
+  const options: Record<string, Product[]> = {};
+  const descriptions: Record<string, string> = {};
+  for (const product of products) {
+    options[product.id] = (candidates[product.id] || []).flatMap((id) => {
+      const p = byId.get(id);
+      return p && inSection(p, market) ? [p] : [];
+    });
+    for (const p of [product, ...options[product.id]])
+      descriptions[p.id] = source(p, market).description;
+  }
+  return { products, meta, options, descriptions };
+}
+
+export function getAlternatives(market: Market) {
+  const entries: Record<string, Alternative> = {};
+  const pairs = products
+    .flatMap((p) => {
+      const offer = p.offers.find((o) => o.key === market);
+      if (!offer?.alternatives?.length) return [];
+      const other = byId.get(offer.alternatives[0])!;
+      for (const product of [p, other]) {
+        entries[product.id] = {
+          product,
+          description: source(product, market).description,
+        };
+      }
+      return [
+        {
+          id: p.id,
+          lower: other.id,
+          difference:
+            Math.round(offer.price * 100) -
+            Math.round(current(other, market).price * 100),
+        },
+      ];
+    })
+    .sort((a, b) => b.difference - a.difference);
+  return { market, entries, pairs, meta };
 }

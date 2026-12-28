@@ -1,15 +1,13 @@
 import ideas from "../../../../data/ideas.json";
-import { useContext } from "react";
+import IdeaPlanner, { IdeaItems } from "@/components/world/IdeaPlanner";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { languages, useLocale } from "@/i18n";
 import { ideaPath, scenes, Scene } from "@/ideas";
 import { getIdea } from "@/utils/worldData";
-import { Market, marketKeys, marketDate, Meta, Product } from "@/world";
+import { Market, marketKeys } from "@/world";
 import { quote } from "@/shopping";
-import { event as track } from "@/utils/ga";
-import PriceTag from "@/components/PriceTag";
-import { Favorites, Footer, Header, Seo, Tile } from "@/components/world/Shell";
+import { Footer, Header, Seo } from "@/components/world/Shell";
 import MarketPicker from "@/components/world/MarketPicker";
 import { Icon } from "@/components/world/Icon";
 import { useMarket } from "@/components/world/useMarket";
@@ -35,16 +33,11 @@ export function getStaticProps({ params }: { params: Params }) {
 const tips = { rental: "rentalTip", desk: "deskTip", bath: "bathTip" } as const;
 const icons = { rental: "furniture", desk: "storage", bath: "bath" } as const;
 
-export default function Idea({
-  market,
-  scene,
-  products,
-  meta,
-}: Params & { products: Product[]; meta: Meta }) {
+export default function Idea(props: IdeaItems) {
+  const { market, scene, products, meta } = props;
   const router = useRouter();
   useMarket(market);
   const { locale, t, amount, money, url } = useLocale();
-  const { ids, add } = useContext(Favorites);
   const plan = ideas[scene][market];
   const path = ideaPath(market, scene);
   const { total } = quote(products, market);
@@ -63,7 +56,6 @@ export default function Idea({
     products.length,
     price
   );
-  const saved = products.every((p) => ids.includes(p.id));
   const schema = {
     "@type": "CollectionPage",
     name: title,
@@ -109,7 +101,9 @@ export default function Idea({
         <section className={"idea-hero idea-" + scene}>
           <div className="idea-copy">
             <strong className="eyebrow">IKEA Low Price · {t("ideas")}</strong>
-            <h1>{name}</h1>
+            <h1>
+              {router.query.budget || router.query.picks ? t(scene) : name}
+            </h1>
             <p>{t(tips[scene])}</p>
           </div>
           <div className="idea-art" aria-hidden="true" />
@@ -118,45 +112,7 @@ export default function Idea({
         {total > plan.budget && (
           <p className="idea-warning">{t("overBudget", cap)}</p>
         )}
-        <section className="set-bar">
-          <div>
-            <h2>{t("setPrice", products.length)}</h2>
-            <small>{t("checked", marketDate(market, meta))}</small>
-          </div>
-          <PriceTag value={price} />
-          {saved ? (
-            <Link href={"/saved?market=" + market}>
-              <a className="set-action">
-                <Icon name="check" size={17} />
-                {t("inList")}
-                <Icon name="right" size={16} />
-              </a>
-            </Link>
-          ) : (
-            <button
-              type="button"
-              className="set-action"
-              onClick={() => {
-                add(products.map((p) => p.id));
-                track("save_idea", { market, scene });
-              }}
-            >
-              <Icon name="heart" size={18} />
-              {t("saveSet")}
-            </button>
-          )}
-        </section>
-        <div className="product-grid">
-          {products.map((p) => (
-            <Tile
-              key={p.id}
-              product={p}
-              meta={meta}
-              section={market}
-              priority
-            />
-          ))}
-        </div>
+        <IdeaPlanner key={path} {...props} limit={plan.budget} />
         <p className="idea-note">{t("estimate")}</p>
       </main>
       <Footer meta={meta} market={market} />

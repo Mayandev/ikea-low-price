@@ -423,8 +423,10 @@
     gap: 10px 8px;
     padding-block: 16px;
   }
-  .shopping-list a {
+  .line-detail {
     grid-column: 1/3;
+  }
+  .shopping-list a {
     gap: 12px;
   }
   .shopping-list .photo {
@@ -450,34 +452,6 @@
     grid-column: 2/-1;
     font-size: 18px;
     justify-self: end;
-  }
-  @media (max-width: 510px) {
-    .top-line nav {
-      justify-content: space-between;
-      gap: 7px;
-    }
-  }
-  .short-nav {
-    display: none;
-  }
-  @media (max-width: 510px) {
-    html:not([lang="zh-CN"]) .top-line nav span:first-child {
-      display: none;
-    }
-    html:not([lang="zh-CN"]) .short-nav {
-      display: inline;
-    }
-  }
-  @media (max-width: 370px) {
-    .top-line nav span:first-child {
-      display: none;
-    }
-    .short-nav {
-      display: inline;
-    }
-    .top-line nav a {
-      font-size: 12px;
-    }
   }
   .added-badge {
     bottom: 5px;

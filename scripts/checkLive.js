@@ -55,6 +55,8 @@ async function check() {
     "/en/category/storage",
     "/budget/cn/up-to-10",
     "/ideas/cn/rental",
+    "/alternatives/cn",
+    "/de-DE/alternatives/de",
     "/en/ideas/us/desk",
     "/en/budget/us/furniture-up-to-50",
     path,
@@ -78,6 +80,20 @@ async function check() {
         data.buildId,
         expectedBuild,
         page + " still serves " + data.buildId
+      );
+    }
+    if (page.includes("/alternatives/")) {
+      assert(html.includes('class="pair-product"'), page + " no product pairs");
+      assert(
+        data.props.pageProps.pairs.length,
+        page + " missing comparison data"
+      );
+    }
+    if (page.includes("/ideas/")) {
+      assert(
+        html.includes('class="pick-item"') &&
+          html.includes('class="budget-toggle"'),
+        page + " missing planner"
       );
     }
     if (page === "/cn") {

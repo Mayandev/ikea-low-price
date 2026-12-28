@@ -1,3 +1,4 @@
+import { plannerMessages } from "./plannerMessages";
 import { useRouter } from "next/router";
 import type { Budget } from "@/budget";
 import { markets, Market, departments, Offer, Meta, Product } from "@/world";
@@ -18,6 +19,7 @@ export function pageUrl(locale: Language, path: string) {
 
 // Columns: Simplified Chinese, English, Japanese, German.
 const messages = {
+  ...plannerMessages,
   brand: [
     "宜家低价好物",
     "IKEA Price Finder",

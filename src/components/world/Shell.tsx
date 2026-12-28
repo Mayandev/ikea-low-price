@@ -121,7 +121,8 @@ export function Header({
   const guide =
     router.pathname === "/cn" || router.pathname.startsWith("/rooms/");
   const preferred = useMarket();
-  const region = market || preferred;
+  const region = guide ? "cn" : market || preferred;
+  const comparePath = "/alternatives/" + region;
   const ideasPath = ideaPath(region);
   const orderedPath = (order: string) =>
     region === "cn"
@@ -134,22 +135,26 @@ export function Header({
     [ideasPath, t("ideas")],
     [recentPath, t("recent")],
     [dropPath, t("drops")],
-    ["/compare", t("compare")],
+    [comparePath, t("compareTools")],
     ...(locale === "zh-CN" ? [["/cn", "中国指南"]] : []),
   ];
-  const active = router.pathname.startsWith("/ideas/")
-    ? ideasPath
-    : router.pathname === "/saved"
-    ? "/saved"
-    : market && router.query.order === "drops"
-    ? dropPath
-    : market && router.query.order === "recent"
-    ? recentPath
-    : market
-    ? "/"
-    : guide
-    ? "/cn"
-    : router.pathname;
+  const active =
+    router.pathname.startsWith("/alternatives/") ||
+    router.pathname === "/compare"
+      ? comparePath
+      : router.pathname.startsWith("/ideas/")
+      ? ideasPath
+      : router.pathname === "/saved"
+      ? "/saved"
+      : market && router.query.order === "drops"
+      ? dropPath
+      : market && router.query.order === "recent"
+      ? recentPath
+      : market
+      ? "/"
+      : guide
+      ? "/cn"
+      : router.pathname;
   return (
     <header className="world-header">
       <div className="world-wrap top-line">
@@ -161,7 +166,11 @@ export function Header({
         </Link>
         <nav aria-label={t("nav")}>
           {nav.map(([path, name], i) => (
-            <Link href={path} key={path}>
+            <Link
+              href={path}
+              key={path}
+              prefetch={path === comparePath ? false : undefined}
+            >
               <a
                 aria-label={name}
                 aria-current={active === path ? "page" : undefined}
@@ -258,6 +267,17 @@ export function Footer({ meta, market }: { meta: Meta; market?: Market }) {
             ))}
         </nav>
       )}
+      <nav aria-label={t("compareTools")}>
+        <strong>{t("compareTools")}</strong>
+        {market && (
+          <Link href={"/alternatives/" + market} prefetch={false}>
+            {t("compareLocal")}
+          </Link>
+        )}
+        <Link href="/compare" prefetch={false}>
+          {t("compare")}
+        </Link>
+      </nav>
       <nav aria-label={t("market")}>
         <strong>{t("market")}</strong>
         {marketKeys.map((key) => (
@@ -406,7 +426,9 @@ export function Tile({
   section = "all",
   priority = false,
   added,
+  description,
 }: {
+  description?: string;
   added?: string;
   product: Product;
   meta: Meta;
@@ -450,7 +472,7 @@ export function Tile({
             )}
           </div>
           <p className="product-kind">
-            {china ? p.cnDescription : productLabel(p)}
+            {description || (china ? p.cnDescription : productLabel(p))}
             {offer.unit && " · " + unit(offer.unit)}
           </p>
           <div className="tile-price">

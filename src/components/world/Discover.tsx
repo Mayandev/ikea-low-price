@@ -449,6 +449,18 @@ export default function Discover({
           </section>
         ) : (
           <section className="world-intro">
+            {compare && (
+              <div className="pair-toolbar">
+                <nav aria-label={t("compareTools")}>
+                  <Link href={"/alternatives/" + market}>
+                    <a>{t("compareLocal")}</a>
+                  </Link>
+                  <Link href="/compare">
+                    <a aria-current="page">{t("compare")}</a>
+                  </Link>
+                </nav>
+              </div>
+            )}
             <h1>{title}</h1>
             <p>{description}</p>
           </section>
@@ -572,6 +584,11 @@ export default function Discover({
                       )
                     ) : (
                       <p>{t("tracking")}</p>
+                    )}
+                    {!recent && (
+                      <Link href={"/alternatives/" + market}>
+                        {t("compareLocal") + " →"}
+                      </Link>
                     )}
                     {recent && (
                       <Link href={ideaPath(market)}>

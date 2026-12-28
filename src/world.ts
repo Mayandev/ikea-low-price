@@ -19,6 +19,7 @@ export type Offer = {
   expires?: string;
   history?: boolean;
   added?: string;
+  alternatives?: string[];
   drop?: { since: string; previous: number };
 };
 export function marketDate(key: Market, meta: Meta) {
@@ -69,6 +70,10 @@ export type Listing = {
   initial: Product[];
   total: number;
 };
+export type Alternative = {
+  product: Product;
+  description: string;
+};
 export type Detail = {
   product: Product;
   meta: Meta;
@@ -78,6 +83,7 @@ export type Detail = {
     url: string;
     description: string;
     history: Observation[];
+    alternatives: Alternative[];
   }[];
 };
 export const perPage = 20;

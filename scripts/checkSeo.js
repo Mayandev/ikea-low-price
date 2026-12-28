@@ -16,6 +16,7 @@ const scenePaths = Object.keys(ideas).flatMap((scene) =>
 );
 const globalPaths = [
   ...scenePaths,
+  ...["cn", ...Object.keys(markets)].map((key) => "/alternatives/" + key),
   "/",
   "/compare",
   ...budgetByPath.keys(),
@@ -125,6 +126,50 @@ for (const { locale, path } of pages) {
     }
     continue;
   }
+  if (path.startsWith("/alternatives/")) {
+    const key = path.split("/").pop();
+    const { pageProps } = JSON.parse(
+      read(".next/server/pages" + route + ".json")
+    );
+    const offer = (id) =>
+      byPath.get("/product/" + id).offers.find((o) => o.key === key);
+    const pairs = products
+      .filter((p) => offer(p.id)?.alternatives)
+      .map((p) => {
+        const lower = offer(p.id).alternatives[0];
+        return {
+          id: p.id,
+          lower,
+          difference:
+            Math.round(offer(p.id).price * 100) -
+            Math.round(offer(lower).price * 100),
+        };
+      })
+      .sort((a, b) => b.difference - a.difference);
+    assert.equal(pageProps.market, key);
+    assert.deepEqual(pageProps.pairs, pairs);
+    assert(pairs.length);
+    assert.equal((html.match(/class="pair"/g) || []).length, pairs.length);
+    assert.equal(schema.mainEntity["@type"], "ItemList");
+    assert.deepEqual(
+      schema.mainEntity.itemListElement.map((item) => item.url),
+      pairs.map((pair) => origin + localPath(locale, "/product/" + pair.id))
+    );
+    for (const { id, lower } of pairs) {
+      for (const item of [id, lower]) {
+        assert(
+          html.includes(
+            'href="' +
+              localPath(locale, "/product/" + item) +
+              "?market=" +
+              key +
+              '"'
+          ),
+          route + " link " + item
+        );
+      }
+    }
+  }
   if (path.startsWith("/ideas/")) {
     const [, , key, scene] = path.split("/");
     const { pageProps } = JSON.parse(
@@ -137,6 +182,17 @@ for (const { locale, path } of pages) {
       .filter((p) => p?.offers.some((o) => o.key === key));
     assert(available.length, route + " empty idea");
     assert.deepEqual(pageProps.products, available, route);
+    assert.equal(
+      (html.match(/class="pick-item"/g) || []).length,
+      available.length
+    );
+    assert(html.includes('class="spending-track"'));
+    for (const entry of available) {
+      for (const item of pageProps.options[entry.id]) {
+        assert(item.offers.some((o) => o.key === key));
+        assert(pageProps.descriptions[item.id]);
+      }
+    }
     assert.equal(schema.mainEntity["@type"], "ItemList");
     let cents = 0;
     const itemUrls = available.map((p) => {
@@ -198,6 +254,10 @@ for (const { locale, path } of pages) {
         route + " structured list"
       );
     }
+    assert(
+      html.includes('href="' + localPath(locale, "/alternatives/" + key) + '"'),
+      route + " missing price comparisons"
+    );
     for (const scene of Object.keys(ideas)) {
       const link = localPath(locale, "/ideas/" + key + "/" + scene);
       assert(

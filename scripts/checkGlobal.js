@@ -108,3 +108,59 @@ console.log(
   products.length,
   "products plus daily history and failure cases"
 );
+
+// Every indexed alternative must carry a cheaper, comparable local quote.
+const { groupKey, buildMatches } = require("./alternatives");
+const original = (product, key) =>
+  key === "cn"
+    ? product.cnDescription
+    : data.entries[key].find((row) => row.id === product.id).description;
+let matches = 0;
+for (const product of products) {
+  for (const offer of product.offers) {
+    if (!offer.alternatives) continue;
+    matches++;
+    const key = offer.key;
+    const group = groupKey(original(product, key), offer, product.name);
+    assert(
+      group && offer.alternatives.length > 0 && offer.alternatives.length <= 3
+    );
+    assert.equal(offer.alternatives.length, new Set(offer.alternatives).size);
+    let previous = 0;
+    for (const id of offer.alternatives) {
+      const other = unique.get(id);
+      const alt = other.offers.find((o) => o.key === key);
+      assert(alt && alt.price < offer.price && alt.price >= previous);
+      assert.equal(alt.unit, offer.unit);
+      assert.equal(groupKey(original(other, key), alt, other.name), group);
+      previous = alt.price;
+    }
+  }
+}
+const testRows = [
+  ["a", "Bowl", "us", 2, ""],
+  ["b", "Bowl", "us", 1, ""],
+  ["c", "Bowl", "gb", 0.4, ""],
+  ["d", "Bowl", "us", 0.5, "3 件装"],
+  ["e", "Plate", "us", 0.6, ""],
+  ["f", "Bowl", "us", 0.2, "", true],
+  ["g", "Bowl", "us", 0.1, "", false, "2027-07-01"],
+  ["h", "Bowl", "us", 2, ""],
+  ["i", "Bowl, outdoor, blue", "us", 0.15, ""],
+].map(([id, description, key, price, unit, member, expires]) => ({
+  id,
+  name: id,
+  description,
+  offers: [{ key, price, unit, member, expires }],
+}));
+const cases = buildMatches(testRows, (p) => p.description);
+assert.deepEqual(
+  cases.get("us/a").map((m) => m.product.id),
+  ["b"]
+);
+assert.equal(cases.size, 2);
+assert.equal(
+  groupKey("Frame, white", { key: "gb", unit: "" }, "BESTÅ"),
+  undefined
+);
+console.log("Checked lower-price options for", matches, "local offers");

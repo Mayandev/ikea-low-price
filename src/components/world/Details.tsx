@@ -13,6 +13,7 @@ import {
   departmentPath,
 } from "@/world";
 import { useMarket } from "./useMarket";
+import Alternatives from "./Alternatives";
 import PriceHistory from "./PriceHistory";
 import { Icon } from "./Icon";
 import { Flag, Footer, Header, Photo, Save, Seo, Tile } from "./Shell";
@@ -30,6 +31,13 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
       sources.findIndex((s) => s.key === market)
     );
   const active = sources[selected];
+  const more = related
+    .filter(
+      (item) =>
+        inSection(item, active.key) &&
+        !active.alternatives.some((a) => a.product.id === item.id)
+    )
+    .slice(0, 4);
   useEffect(() => {
     track("view_item", {
       items: [{ item_id: p.id, item_name: p.name }],
@@ -165,6 +173,12 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
                 ))}
             </div>
             <p className="fineprint">{t("note")}</p>
+            {!!active.alternatives.length && (
+              <a className="alt-jump" href="#lower-prices">
+                <Icon name="down" size={16} />
+                {t("lookForLess")} · {t(active.key)}
+              </a>
+            )}
             <div className="history-title" id="price-history">
               <h2>
                 <Icon name="clock" size={18} />
@@ -189,22 +203,24 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
             />
           </section>
         </div>
-        <h2 className="related">{t("related", translate(p.category))}</h2>
-        <div className="product-grid">
-          {related
-            .filter((p) => inSection(p, active.key))
-            .slice(0, 4)
-            .map((product) => (
-              <Tile
-                section={active.key}
-                key={product.id}
-                product={product}
-                meta={meta}
-              />
-            ))}
-        </div>
+        <Alternatives product={p} source={active} />
+        {!!more.length && (
+          <>
+            <h2 className="related">{t("related", translate(p.category))}</h2>
+            <div className="product-grid">
+              {more.map((product) => (
+                <Tile
+                  section={active.key}
+                  key={product.id}
+                  product={product}
+                  meta={meta}
+                />
+              ))}
+            </div>
+          </>
+        )}
       </main>
-      <Footer meta={meta} />
+      <Footer meta={meta} market={active.key} />
     </div>
   );
 }

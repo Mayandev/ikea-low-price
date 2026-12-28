@@ -1,5 +1,6 @@
 const fs = require("fs");
 const path = require("path");
+const { buildMatches } = require("./alternatives");
 const crypto = require("crypto");
 const { trend, priceUnit, recentAddition } = require("./priceHistory");
 const classifyChina = require("./chinaCategories");
@@ -124,6 +125,16 @@ function prepare() {
       offers,
     };
   });
+  const matches = buildMatches(
+    products,
+    (p, key) => groups.get(p.id)[key].description
+  );
+  for (const product of products) {
+    for (const offer of product.offers) {
+      const lower = matches.get(offer.key + "/" + product.id);
+      if (lower) offer.alternatives = lower.map(({ product }) => product.id);
+    }
+  }
   const list = JSON.stringify(products);
   const version = crypto
     .createHash("sha256")
@@ -134,6 +145,7 @@ function prepare() {
     "/",
     ...Object.keys(markets).map((key) => "/" + key),
     "/compare",
+    ...["cn", ...Object.keys(markets)].map((key) => "/alternatives/" + key),
     ...budgets.map((b) => b.path),
     ...Object.entries(ideas).flatMap(([scene, plans]) =>
       Object.keys(plans).map((market) => "/ideas/" + market + "/" + scene)

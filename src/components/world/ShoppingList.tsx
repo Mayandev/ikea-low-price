@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { useContext } from "react";
+import { useContext, useState, useEffect } from "react";
+import { readMax } from "@/budget";
+import SpendingLimit from "./SpendingLimit";
 import { useLocale } from "@/i18n";
 import { current, Market, Product, markets, Meta, marketDate } from "@/world";
 import PriceTag from "@/components/PriceTag";
@@ -9,6 +11,36 @@ import { Icon } from "./Icon";
 import MarketPicker from "./MarketPicker";
 
 type Props = { market: Market; products: Product[] };
+
+function ListBudget({ market, total }: { market: Market; total: number }) {
+  const key = "furniradar.budget." + market;
+  const [limit, setLimit] = useState(0);
+  useEffect(() => {
+    function read() {
+      try {
+        setLimit(readMax(localStorage.getItem(key), market));
+      } catch {}
+    }
+    read();
+    window.addEventListener("storage", read);
+    return () => window.removeEventListener("storage", read);
+  }, [market, key]);
+  return (
+    <SpendingLimit
+      market={market}
+      total={total}
+      limit={limit}
+      optional
+      apply={(value) => {
+        setLimit(value);
+        try {
+          if (value) localStorage.setItem(key, String(value));
+          else localStorage.removeItem(key);
+        } catch {}
+      }}
+    />
+  );
+}
 
 export function ListSummary({
   market,
@@ -47,6 +79,7 @@ export function ListSummary({
             <strong>{t("noPrice")}</strong>
           )}
         </div>
+        {!!units && <ListBudget key={market} total={total} market={market} />}
       </section>
       {excluded > 0 && (
         <details className="unpriced" open={!local.length}>
@@ -104,24 +137,39 @@ export function ListRows({ market, products }: Props) {
         const name = cn ? p.cnName : p.name;
         return (
           <li key={p.id}>
-            <Link
-              href={"/product/" + p.id + "?market=" + market}
-              prefetch={false}
-            >
-              <a>
-                <div className="photo">
-                  <Photo product={p} priority={i < 4} />
-                </div>
-                <div>
-                  <h3>{name}</h3>
-                  <p>{cn ? p.cnDescription : productLabel(p)}</p>
-                  <small>
-                    {money(offer)}
-                    {offer.unit && " / " + unit(offer.unit)} {terms(offer)}
-                  </small>
-                </div>
-              </a>
-            </Link>
+            <div className="line-detail">
+              <Link
+                href={"/product/" + p.id + "?market=" + market}
+                prefetch={false}
+              >
+                <a>
+                  <div className="photo">
+                    <Photo product={p} priority={i < 4} />
+                  </div>
+                  <div>
+                    <h3>{name}</h3>
+                    <p>{cn ? p.cnDescription : productLabel(p)}</p>
+                    <small>
+                      {money(offer)}
+                      {offer.unit && " / " + unit(offer.unit)} {terms(offer)}
+                    </small>
+                  </div>
+                </a>
+              </Link>
+              {!!offer.alternatives?.length && (
+                <Link
+                  prefetch={false}
+                  href={
+                    "/product/" + p.id + "?market=" + market + "#lower-prices"
+                  }
+                >
+                  <a className="line-alternatives">
+                    {t("lookForLess")}
+                    <Icon name="right" size={14} />
+                  </a>
+                </Link>
+              )}
+            </div>
             <div className="quantity">
               <button
                 disabled={n === 1}
