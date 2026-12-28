@@ -1,4 +1,7 @@
 import { Budget, collection, levels, readMax } from "@/budget";
+import MarketPicker from "./MarketPicker";
+import { ListSummary, ListRows } from "./ShoppingList";
+import { ideaPath } from "@/ideas";
 import BudgetPicker from "./BudgetPicker";
 import PriceTag from "@/components/PriceTag";
 import { event as track } from "@/utils/ga";
@@ -15,7 +18,6 @@ import {
   marketDate,
   isMarket,
   defaultMarket,
-  marketKeys,
   normalize,
   perPage,
   Product,
@@ -46,7 +48,15 @@ const categories: [string, IconName][] = [
   ["装饰", "decor"],
   ["其他", "other"],
 ];
-const orders = ["featured", "low", "high", "most", "tracked", "drops"] as const;
+const orders = [
+  "featured",
+  "low",
+  "high",
+  "most",
+  "tracked",
+  "drops",
+  "recent",
+] as const;
 const legacyOrders = [
   "精选推荐",
   "价格从低到高",
@@ -153,6 +163,7 @@ export default function Discover({
   const market = useMarket(isMarket(section) ? section : undefined);
   const regional = !compare && !saved;
   const scope = regional ? market : section;
+  const recent = regional && filters.order === "recent";
   const drops = regional && filters.order === "drops";
   const max = budget?.max || (regional ? readMax(router.query.max, market) : 0);
   const base = section === "all" || section === "cn" ? "/" : "/" + section;
@@ -211,7 +222,7 @@ export default function Discover({
     const page =
       regional && ceiling ? collection(market, ceiling, department) : undefined;
     const query: Record<string, string> = {};
-    if (!page && base === "/") query.market = market;
+    if (!page && (base === "/" || saved)) query.market = market;
     if (ceiling && !page) query.max = String(ceiling);
     if (next.q) query.q = next.q;
     if (department !== "all" && department !== page?.department)
@@ -238,6 +249,8 @@ export default function Discover({
     const query = normalize(q);
     const list = catalogue.filter(
       (p) =>
+        (!saved || inSection(p, market)) &&
+        (!recent || current(p, scope).added) &&
         (!max || current(p, scope).price <= max) &&
         (!drops || current(p, scope).drop) &&
         (!regional || order !== "tracked" || current(p, scope).history) &&
@@ -260,9 +273,13 @@ export default function Discover({
     );
     if (order === orders[1] || order === orders[2]) {
       const price = (p: Product) =>
-        regional ? current(p, scope).price : p.offers[0].cny;
+        compare ? p.offers[0].cny : current(p, market).price;
       list.sort(
         (a, b) => (price(a) - price(b)) * (order === orders[1] ? 1 : -1)
+      );
+    } else if (recent) {
+      list.sort((a, b) =>
+        current(b, scope).added!.localeCompare(current(a, scope).added!)
       );
     } else if (drops) {
       const ratio = (p: Product) => {
@@ -274,7 +291,21 @@ export default function Discover({
       list.sort((a, b) => b.offers.length - a.offers.length);
     else if (saved) list.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
     return list;
-  }, [catalogue, scope, ids, category, order, regional, saved, q, drops, max]);
+  }, [
+    catalogue,
+    scope,
+    ids,
+    category,
+    order,
+    regional,
+    saved,
+    q,
+    drops,
+    max,
+    recent,
+    compare,
+    market,
+  ]);
   // Report the settled result count, never the visitor's raw search text.
   useEffect(() => {
     if (!q.trim() || !index) return;
@@ -290,7 +321,7 @@ export default function Discover({
   }, [q, index, results.length, scope]);
   const shown = results.slice(0, limit);
   const count = index
-    ? max
+    ? max || recent
       ? results.length
       : catalogue.length
     : section === "all" && market !== defaultMarket(locale)
@@ -298,14 +329,21 @@ export default function Discover({
     : total;
   const hasHistory =
     regional && catalogue.some((p) => current(p, scope).history);
+  const noLocal =
+    saved && index && !catalogue.some((p) => inSection(p, market));
   const emptyRanking =
-    drops && index && !max && !q && category === "全部" && !results.length;
+    (drops || recent) &&
+    index &&
+    !max &&
+    !q &&
+    category === "全部" &&
+    !results.length;
   const affordable =
     emptyRanking && collection(market, levels[market][0], "all");
   const extraFilters =
     q ||
     (!budget && max > 0) ||
-    order !== defaults.order ||
+    (order !== defaults.order && !recent) ||
     departmentKey(category) !== (budget?.department || "all");
   const marketQuery = {
     ...(q && { q }),
@@ -357,7 +395,7 @@ export default function Discover({
         schema={schema}
       />
       <Header
-        market={regional ? market : undefined}
+        market={compare ? undefined : market}
         query={q}
         search={(value) => update({ q: value })}
       />
@@ -379,39 +417,25 @@ export default function Discover({
                 </h1>
               )}
               <div className="market-info">
-                <label className="market-picker">
-                  <Flag code={market} />
-                  {country}
-                  <Icon name="down" size={15} />
-                  <select
-                    aria-label={t("market")}
-                    value={market}
-                    onChange={(event) => {
-                      const key = event.target.value;
-                      track("select_market", { market: key });
-                      router.push({
-                        pathname: key === "cn" ? "/" : "/" + key,
-                        query: {
-                          ...marketQuery,
-                          ...(key === "cn" && { market: key }),
-                        },
-                      });
-                    }}
-                  >
-                    {marketKeys.map((key) => (
-                      <option value={key} key={key}>
-                        {t(key)} · {markets[key].currency}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <MarketPicker
+                  market={market}
+                  onChange={(key) =>
+                    router.push({
+                      pathname: key === "cn" ? "/" : "/" + key,
+                      query: {
+                        ...marketQuery,
+                        ...(key === "cn" && { market: key }),
+                      },
+                    })
+                  }
+                />
                 <span>
                   {count === undefined ? t("loading") : t("localCount", count)}{" "}
                   · {markets[market].currency}
                 </span>
               </div>
             </div>
-            {!drops && (
+            {((!drops && !recent) || max > 0) && (
               <BudgetPicker
                 key={market}
                 market={market}
@@ -429,16 +453,30 @@ export default function Discover({
             <p>{description}</p>
           </section>
         )}
-        {drops && (
+        {saved && !!ids.length && index && (
+          <ListSummary
+            market={market}
+            products={catalogue}
+            meta={meta}
+            select={(key) =>
+              router.push(
+                { pathname: "/saved", query: { market: key } },
+                undefined,
+                { scroll: false }
+              )
+            }
+          />
+        )}
+        {(drops || recent) && (
           <section className="drop-info">
-            <h2>{t("dropTitle")}</h2>
+            <h2>{t(recent ? "recentTitle" : "dropTitle")}</h2>
             <p>
-              {t("dropRule")}{" "}
+              {t(recent ? "recentRule" : "dropRule")}{" "}
               <time>{t("checked", marketDate(market, meta))}</time>
             </p>
           </section>
         )}
-        {!emptyRanking && (
+        {!emptyRanking && !noLocal && (
           <div className="controls">
             <nav className="cats" aria-label={t("directory")}>
               {categories.map(([c, icon]) => (
@@ -468,7 +506,7 @@ export default function Discover({
                   .filter((o) =>
                     o === "tracked"
                       ? hasHistory || order === o
-                      : o !== "drops" || regional
+                      : (o !== "drops" && o !== "recent") || regional
                   )
                   .map((o) => (
                     <option key={o} value={o}>
@@ -485,7 +523,7 @@ export default function Discover({
               {q && `“${q}” · `}
               {max > 0 && t("within", amount(market, max)) + " · "}
               {index ? t("results", results.length) : t("loading")}
-              {!regional &&
+              {compare &&
                 (order === orders[1] || order === orders[2]) &&
                 " · " + t("sorted")}
             </span>
@@ -505,6 +543,8 @@ export default function Discover({
         {shown.length > 0 ? (
           compare ? (
             <ComparisonRows products={shown} meta={meta} />
+          ) : saved ? (
+            <ListRows products={shown} market={market} />
           ) : (
             <div className="product-grid">
               {shown.map((p, i) => (
@@ -513,6 +553,7 @@ export default function Discover({
                   product={p}
                   meta={meta}
                   section={scope}
+                  added={recent ? current(p, scope).added : undefined}
                   priority={i < 4}
                 />
               ))}
@@ -524,21 +565,38 @@ export default function Discover({
               <>
                 {emptyRanking ? (
                   <>
-                    <h2>{t("noDrops")}</h2>
-                    <p>{t("tracking")}</p>
+                    <h2>{t(recent ? "noRecent" : "noDrops")}</h2>
+                    {recent ? (
+                      meta.started[market] === marketDate(market, meta) && (
+                        <p>{t("baseline")}</p>
+                      )
+                    ) : (
+                      <p>{t("tracking")}</p>
+                    )}
+                    {recent && (
+                      <Link href={ideaPath(market)}>
+                        <a>{t("ideas")} →</a>
+                      </Link>
+                    )}
                     {affordable && (
                       <Link href={affordable.path} prefetch={false}>
                         <a>{budgetName(affordable)} →</a>
                       </Link>
                     )}
-                    {hasHistory && (
+                    {!recent && hasHistory && (
                       <button onClick={() => update({ order: "tracked" })}>
                         {t("tracked")} →
                       </button>
                     )}
                   </>
                 ) : (
-                  <h2>{saved && !ids.length ? t("empty") : t("noResults")}</h2>
+                  <h2>
+                    {saved && !ids.length
+                      ? t("empty")
+                      : noLocal
+                      ? t("noPrice")
+                      : t("noResults")}
+                  </h2>
                 )}
                 {regional && market === "cn" && q && locale === "zh-CN" && (
                   <Link href={{ pathname: "/cn", query: { q } }}>
@@ -550,7 +608,7 @@ export default function Discover({
                     {t("clearBudget")}
                   </button>
                 )}
-                {saved && !ids.length ? (
+                {noLocal ? (
                   <Link href="/">
                     <a>{t("discover")} →</a>
                   </Link>
@@ -578,7 +636,7 @@ export default function Discover({
           </button>
         )}
       </main>
-      <Footer meta={meta} market={regional ? market : undefined} />
+      <Footer meta={meta} market={compare ? undefined : market} />
     </div>
   );
 }

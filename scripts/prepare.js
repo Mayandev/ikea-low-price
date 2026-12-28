@@ -1,7 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const { trend, priceUnit } = require("./priceHistory");
+const { trend, priceUnit, recentAddition } = require("./priceHistory");
 const classifyChina = require("./chinaCategories");
 const classify = require("./categories");
 const { locales, origin, localPath } = require("./site");
@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, "..");
 const rooms = require("../public/roomMap.json");
 const markets = require("../data/markets.json");
 const { budgets } = require("./budgets");
+const ideas = require("../data/ideas.json");
 const picks = require("../data/featured.json");
 
 function prepare() {
@@ -35,6 +36,15 @@ function prepare() {
   const cnHistory = JSON.parse(
     fs.readFileSync(path.join(root, "data/cn-history.json"))
   );
+  const started = { cn: china.date };
+  for (const rows of Object.values(cnHistory)) {
+    if (rows[0][0] < started.cn) started.cn = rows[0][0];
+  }
+  for (const [code, rows] of Object.entries(history)) {
+    const market = code.split("/")[0];
+    const day = rows[0][0];
+    if (!started[market] || day < started[market]) started[market] = day;
+  }
   for (const item of china.products) {
     if (!item.verified) continue;
     if (!groups.has(item.id)) groups.set(item.id, {});
@@ -72,6 +82,7 @@ function prepare() {
             cny: r.price,
             unit: r.unit,
             ...trend(cnHistory[id]),
+            ...recentAddition(cnHistory[id], started.cn, china.date),
             ...(r.expires && { expires: r.expires, member: r.member }),
           };
         }
@@ -80,6 +91,7 @@ function prepare() {
           price: r.price,
           unit: priceUnit(r.displayPrice),
           ...trend(history[key + "/" + id]),
+          ...recentAddition(history[key + "/" + id], started[key], date),
           cny:
             Math.round(
               (100 * r.price * exchange.rates.CNY) / exchange.rates[r.currency]
@@ -123,6 +135,9 @@ function prepare() {
     ...Object.keys(markets).map((key) => "/" + key),
     "/compare",
     ...budgets.map((b) => b.path),
+    ...Object.entries(ideas).flatMap(([scene, plans]) =>
+      Object.keys(plans).map((market) => "/ideas/" + market + "/" + scene)
+    ),
     ...Object.keys(require("../data/sections.json")).map(
       (key) => "/category/" + key
     ),
@@ -158,6 +173,7 @@ function prepare() {
     JSON.stringify({
       date,
       cnDate: china.date,
+      started,
       rateDate: exchange.date,
       rates: exchange.rates,
       version,

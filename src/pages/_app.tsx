@@ -6,6 +6,7 @@ import * as ga from "@/utils/ga";
 
 import "@/styles/global.css";
 import "@/styles/world.css";
+import "@/styles/shopping.css";
 import { FavoriteProvider } from "@/components/world/Shell";
 
 export default function MyApp({ Component, pageProps }: AppProps) {

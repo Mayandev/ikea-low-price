@@ -109,3 +109,11 @@ export function getDepartment(name: string) {
     .sort((a, b) => b.items.length - a.items.length);
   return { name, meta, groups, total: catalogue.length };
 }
+
+export function getIdea(ids: string[], market: Market) {
+  const products = ids.flatMap((id) => {
+    const p = byId.get(id);
+    return p && inSection(p, market) ? [p] : [];
+  });
+  return { products, meta };
+}

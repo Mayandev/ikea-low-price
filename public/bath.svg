@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 240" fill="none" stroke="#17365b" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
+<defs>
+ <pattern id="stripe" width="12" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(12)"><rect width="12" height="10" fill="#fff7dc"/><rect width="5" height="10" fill="#ff8859"/></pattern>
+ <path id="leaf" d="M0 0q-39 0-37-26Q-8-28 0 0Z" fill="#53bf91"/>
+ <path id="shine" d="M0-12Q1-2 10 0 1 2 0 12-1 2-10 0-1-2 0-12Z" fill="#ffda22" stroke-width="2"/>
+</defs>
+<ellipse cx="244" cy="213" rx="212" ry="15" fill="#b6dfd7" stroke="none"/>
+<path d="M26 209h448"/>
+<path d="M90 92V48a17 17 0 0 1 34 0v6" stroke-width="10"/>
+<path d="M90 92V48a17 17 0 0 1 34 0v6" stroke="#fafcff" stroke-width="4"/>
+<path d="M110 61q12-23 28 0Z" fill="#ffd42c"/>
+<path d="M121 69l-5 10m17-10 4 9m-10-6v10" stroke="#639fce"/>
+<path d="m94 169-9 36h13l13-27m132-3 11 31h11l-4-37" fill="#174591"/>
+<path d="M50 103q5 83 61 83h134q43-3 51-83Z" fill="#e9f6ff"/>
+<path d="M58 126q22 47 55 47h125q41 0 56-55l-3 22q-11 46-51 46H111q-39-1-53-60Z" fill="#badcfb" stroke="none"/>
+<rect x="41" y="96" width="263" height="18" rx="9" fill="#fff"/>
+<path d="M171 156V97q1-8 11-8h57q-11 2-11 11v56Z" fill="#ffda29"/>
+<path d="M171 134h57m-57 9h57" stroke="#f69823"/>
+<circle cx="201" cy="54" r="10" fill="#fff"/><circle cx="236" cy="70" r="6" fill="#fff"/><circle cx="251" cy="30" r="13" fill="#fff"/>
+<g fill="#fff"><rect x="332" y="75" width="9" height="133" rx="4"/><rect x="408" y="75" width="9" height="133" rx="4"/><rect x="324" y="69" width="101" height="15" rx="4"/><rect x="324" y="125" width="101" height="14" rx="4"/><rect x="324" y="182" width="101" height="14" rx="4"/></g>
+<rect x="347" y="148" width="54" height="33" rx="5" fill="url(#stripe)"/>
+<rect x="349" y="108" width="49" height="15" rx="6" fill="#2572e0"/><rect x="349" y="94" width="49" height="14" rx="6" fill="#ffdb29"/>
+<path d="M374 52V21"/><use href="#leaf" x="374" y="49"/><use href="#leaf" transform="translate(374 45) scale(-1 1)"/>
+<path d="M356 45h36l-5 23h-26Z" fill="#fa8355"/>
+<path d="m135 209 22-17h132l26 17z" fill="#296ce1"/>
+<use href="#shine" x="55" y="62"/><use href="#shine" x="292" y="58"/><use href="#shine" x="451" y="136"/>
+</svg>

@@ -1,11 +1,22 @@
 const assert = require("assert").strict;
 const { validate, snapshot } = require("./sync-global");
-const { trend, priceUnit } = require("./priceHistory");
+const { trend, priceUnit, recentAddition } = require("./priceHistory");
 const data = require("../data/global.json");
 const markets = require("../data/markets.json");
 const products = require("../public/market-index.json");
 const unique = new Map(products.map((p) => [p.id, p]));
 assert.equal(products.length, unique.size);
+const chinaHistory = require("../data/cn-history.json");
+const meta = require("../data/index-meta.json");
+function checkAdded(offer, rows, date) {
+  const first = rows[0][0];
+  const cutoff = new Date(Date.parse(date) - 29 * 86400000)
+    .toISOString()
+    .slice(0, 10);
+  const recent =
+    first > meta.started[offer.key] && first >= cutoff && first <= date;
+  assert.equal(offer.added, recent ? first : undefined);
+}
 let count = 0;
 for (const [key, market] of Object.entries(markets)) {
   const rows = data.entries[key];
@@ -22,6 +33,7 @@ for (const [key, market] of Object.entries(markets)) {
             data.exchange.rates[market.currency]
       ) < 0.00501
     );
+    checkAdded(offer, data.history[key + "/" + r.id], data.date);
     const last = data.history[key + "/" + r.id].slice(-1)[0];
     assert.deepEqual(last.slice(0, 2), [data.date, r.price]);
     if (last.length > 2) assert.equal(last[3], priceUnit(r.displayPrice));
@@ -40,6 +52,7 @@ for (const row of china.products) {
     assert(!offer, row.id + " archived price");
     continue;
   }
+  checkAdded(offer, chinaHistory[row.id], china.date);
   count++;
   assert.equal(offer.price, row.price);
   assert.equal(offer.cny, row.price);
@@ -48,6 +61,17 @@ for (const row of china.products) {
 }
 const before = ["2026-01-01", 100, "REG", ""];
 const after = ["2026-01-08", 80, "REG", ""];
+// Importing a catalogue, repricing or relisting an old article cannot create a new arrival.
+assert.deepEqual(recentAddition([before, after], before[0], after[0]), {});
+assert.deepEqual(recentAddition([after], before[0], before[0]), {});
+assert.deepEqual(recentAddition([after], before[0], "2026-02-06"), {
+  added: after[0],
+});
+assert.deepEqual(recentAddition([after], before[0], "2026-02-07"), {});
+assert.deepEqual(
+  recentAddition([after, ["2026-02-18", 75]], before[0], "2026-02-18"),
+  {}
+);
 assert.deepEqual(trend([before, after]).drop, {
   since: before[0],
   previous: 100,

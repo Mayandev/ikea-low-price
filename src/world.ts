@@ -18,6 +18,7 @@ export type Offer = {
   member?: boolean;
   expires?: string;
   history?: boolean;
+  added?: string;
   drop?: { since: string; previous: number };
 };
 export function marketDate(key: Market, meta: Meta) {
@@ -56,6 +57,7 @@ export type Product = {
 export type Meta = {
   date: string;
   cnDate: string;
+  started: Record<Market, string>;
   rateDate: string;
   rates: Record<string, number>;
   version: string;

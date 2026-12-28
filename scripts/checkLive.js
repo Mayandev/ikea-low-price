@@ -54,6 +54,8 @@ async function check() {
     "/ja/compare",
     "/en/category/storage",
     "/budget/cn/up-to-10",
+    "/ideas/cn/rental",
+    "/en/ideas/us/desk",
     "/en/budget/us/furniture-up-to-50",
     path,
   ]) {

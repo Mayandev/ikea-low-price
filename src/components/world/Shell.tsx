@@ -1,3 +1,6 @@
+import { Quantities, quantity } from "@/shopping";
+import { ideaPath, scenes } from "@/ideas";
+import { useMarket } from "./useMarket";
 import { collections } from "@/budget";
 import PriceTag from "@/components/PriceTag";
 import { event as track } from "@/utils/ga";
@@ -29,18 +32,26 @@ import {
 import { Icon, Mark } from "./Icon";
 
 const storageKey = "ikea-low-price.saved";
+const countsKey = storageKey + ".quantities";
 export const Favorites = createContext({
   ids: [] as string[],
+  quantities: {} as Quantities,
   toggle: (_id: string) => {},
+  add: (_ids: string[]) => {},
+  change: (_id: string, _n: number) => {},
 });
 export function FavoriteProvider({ children }: { children: ReactNode }) {
   const [ids, setIds] = useState<string[]>([]);
+  const [quantities, setQuantities] = useState<Quantities>({});
   useEffect(() => {
-    function read() {
+    function read(e?: StorageEvent) {
+      if (e?.key && e.key !== storageKey && e.key !== countsKey) return;
       try {
         const raw = JSON.parse(localStorage.getItem(storageKey) || "[]");
         if (Array.isArray(raw))
-          setIds(raw.filter((v) => typeof v === "string"));
+          setIds(Array.from(new Set(raw.filter((v) => typeof v === "string"))));
+        const counts = JSON.parse(localStorage.getItem(countsKey) || "{}");
+        if (counts && typeof counts === "object") setQuantities(counts);
       } catch {
         /* Storage may be disabled. Keep session favorites available. */
       }
@@ -49,15 +60,35 @@ export function FavoriteProvider({ children }: { children: ReactNode }) {
     window.addEventListener("storage", read);
     return () => window.removeEventListener("storage", read);
   }, []);
-  function toggle(id: string) {
-    const next = ids.includes(id) ? ids.filter((i) => i !== id) : [id, ...ids];
+  function store(next: string[], counts: Quantities) {
     setIds(next);
+    setQuantities(counts);
     try {
       localStorage.setItem(storageKey, JSON.stringify(next));
+      localStorage.setItem(countsKey, JSON.stringify(counts));
     } catch {}
   }
+  function add(items: string[]) {
+    const fresh = Array.from(new Set(items)).filter((id) => !ids.includes(id));
+    if (fresh.length) store([...fresh, ...ids], quantities);
+  }
+  function toggle(id: string) {
+    if (!ids.includes(id)) return add([id]);
+    const counts = { ...quantities };
+    delete counts[id];
+    store(
+      ids.filter((i) => i !== id),
+      counts
+    );
+  }
+  function change(id: string, n: number) {
+    if (ids.includes(id) && n === quantity(n))
+      store(ids, { ...quantities, [id]: n });
+  }
   return (
-    <Favorites.Provider value={{ ids, toggle }}>{children}</Favorites.Provider>
+    <Favorites.Provider value={{ ids, quantities, toggle, add, change }}>
+      {children}
+    </Favorites.Provider>
   );
 }
 const flags = { cn: "🇨🇳", jp: "🇯🇵", gb: "🇬🇧", us: "🇺🇸", de: "🇩🇪", au: "🇦🇺" };
@@ -68,6 +99,12 @@ export function Flag({ code }: { code: Market }) {
     </span>
   );
 }
+const shortNav = {
+  "zh-CN": ["发现", "专题", "新增", "降价", "比价", "指南"],
+  en: ["Explore", "Ideas", "New", "Drops", "Compare"],
+  ja: ["探す", "ヒント", "新着", "値下げ", "価格比較"],
+  "de-DE": ["Start", "Ideen", "Neu", "Rabatte", "Vergleich"],
+};
 export function Header({
   market,
   query,
@@ -83,19 +120,31 @@ export function Header({
   const { locale, t } = useLocale();
   const guide =
     router.pathname === "/cn" || router.pathname.startsWith("/rooms/");
-  const drops = !!market && router.query.order === "drops";
-  const dropPath =
-    market && market !== "cn"
-      ? "/" + market + "?order=drops"
-      : "/?order=drops" + (market ? "&market=cn" : "");
+  const preferred = useMarket();
+  const region = market || preferred;
+  const ideasPath = ideaPath(region);
+  const orderedPath = (order: string) =>
+    region === "cn"
+      ? "/?order=" + order + "&market=cn"
+      : "/" + region + "?order=" + order;
+  const dropPath = orderedPath("drops");
+  const recentPath = orderedPath("recent");
   const nav = [
     ["/", t("discover")],
+    [ideasPath, t("ideas")],
+    [recentPath, t("recent")],
     [dropPath, t("drops")],
     ["/compare", t("compare")],
     ...(locale === "zh-CN" ? [["/cn", "中国指南"]] : []),
   ];
-  const active = drops
+  const active = router.pathname.startsWith("/ideas/")
+    ? ideasPath
+    : router.pathname === "/saved"
+    ? "/saved"
+    : market && router.query.order === "drops"
     ? dropPath
+    : market && router.query.order === "recent"
+    ? recentPath
     : market
     ? "/"
     : guide
@@ -111,9 +160,15 @@ export function Header({
           </a>
         </Link>
         <nav aria-label={t("nav")}>
-          {nav.map(([path, name]) => (
+          {nav.map(([path, name], i) => (
             <Link href={path} key={path}>
-              <a aria-current={active === path ? "page" : undefined}>{name}</a>
+              <a
+                aria-label={name}
+                aria-current={active === path ? "page" : undefined}
+              >
+                <span>{name}</span>
+                <span className="short-nav">{shortNav[locale][i]}</span>
+              </a>
             </Link>
           ))}
         </nav>
@@ -181,6 +236,16 @@ export function Footer({ meta, market }: { meta: Meta; market?: Market }) {
   const { asPath } = useRouter();
   return (
     <footer className="world-wrap world-footer" id="categories">
+      {market && (
+        <nav aria-label={t("ideas")}>
+          <strong>{t("ideas")}</strong>
+          {scenes.map((scene) => (
+            <Link key={scene} href={ideaPath(market, scene)} prefetch={false}>
+              {t(scene)}
+            </Link>
+          ))}
+        </nav>
+      )}
       {market && (
         <nav aria-label={t("budgetNav")}>
           <strong>{t("budgetNav")}</strong>
@@ -340,7 +405,9 @@ export function Tile({
   meta,
   section = "all",
   priority = false,
+  added,
 }: {
+  added?: string;
   product: Product;
   meta: Meta;
   section?: Section;
@@ -361,6 +428,11 @@ export function Tile({
         <a>
           <div className="photo">
             <Photo product={p} priority={priority} />
+            {added && (
+              <time className="added-badge" dateTime={added}>
+                {t("addedOn", added)}
+              </time>
+            )}
             {!regional && (
               <span className="flag-label">
                 <Flag code={offer.key} />

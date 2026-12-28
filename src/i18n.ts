@@ -24,6 +24,119 @@ const messages = {
     "イケア価格ナビ",
     "IKEA Preisfinder",
   ],
+  ideas: ["场景专题", "Room ideas", "暮らしのヒント", "Wohnideen"],
+  rental: ["出租屋改造", "Rental refresh", "賃貸の模様替え", "Mietwohnung"],
+  desk: ["桌面收纳", "Desk organization", "デスク収納", "Schreibtisch"],
+  bath: ["浴室整理", "Bathroom storage", "浴室の整理", "Badezimmer"],
+  rentalTip: [
+    "把边桌放在床边，铺上薄毯，留一角摆件。换季衣物装袋收在床下，搬家时一起带走。",
+    "Use the table beside the bed, layer on a throw and leave space for a personal touch. Pack spare linens under the bed for the next move.",
+    "ベッドの横にテーブルを置き、ひざ掛けと小物でくつろげる空間に。季節外の布類は袋にまとめてベッドの下へ。",
+    "Stell den Tisch ans Bett und mach es dir mit einer Decke und etwas Deko gemütlich. Verstaue übrige Bettwäsche in der Tasche unter dem Bett.",
+  ],
+  deskTip: [
+    "把文件竖着放，按使用频率分区。常用文具放在手边，零碎小物集中收好，给键盘和笔记本留出空间。",
+    "Stand papers upright. Keep everyday stationery within reach and group small accessories together to free up space for a keyboard and notebook.",
+    "書類は立てて、よく使う文房具は手元に。小物をひとまとめにして、キーボードやノートを置く場所を確保します。",
+    "Sortiere Papiere hochkant ein. Lass Stifte in Griffweite und bündle Kleinteile, damit Platz für Tastatur und Notizbuch bleibt.",
+  ],
+  bathTip: [
+    "用窄架往高处收纳，把干净浴巾和待洗衣物分开放。地垫铺在淋浴区外，给进出留条通道。",
+    "Use vertical shelf space and keep clean towels separate from laundry. Place the mat just outside the shower, clear of the door.",
+    "棚の高さを活かしてタオルと洗濯物は別々に。ドアにかからないようにシャワーの外にマットを敷きます。",
+    "Nutze die Höhe des Regals und trenne frische Handtücher von der Schmutzwäsche. Lege die Matte vor die Dusche und halte den Türbereich frei.",
+  ],
+  ideaTitle: [
+    "{0}{1}",
+    "{1} on a {0} budget",
+    "予算{0}で{1}",
+    "{1} für bis zu {0}",
+  ],
+  ideaSeo: [
+    "宜家 {0}｜{1} · IKEA Low Price",
+    "IKEA {0} | {1} · IKEA Low Price",
+    "イケアの{0}｜{1}",
+    "IKEA {0} | {1}",
+  ],
+  ideaDescription: [
+    "宜家{0} · {1}。按当地标价各买一份，{2} 款合计 {3}。查看搭配和货号，一键加入收藏清单。",
+    "IKEA {0} · {1}. One of each of these {2} picks costs {3} in total. Browse local prices and save the set.",
+    "イケア（{0}）の{1}。{2}種類を1点ずつ、合計{3}。現地の価格を確認してまとめて保存できます。",
+    "IKEA {0} · {1}. Je ein Stück der {2} Artikel kostet zusammen {3}. Schau dir die Preise an und merke dir das Set.",
+  ],
+  saveSet: ["收藏整套", "Save the set", "まとめて保存", "Set merken"],
+  inList: ["查看收藏清单", "View list", "リストを見る", "Zur Merkliste"],
+  partial: [
+    "{0} 款暂无当地报价，已从搭配中移除。",
+    "{0} picks without local prices are omitted.",
+    "現地価格がない{0}点は除外しています。",
+    "{0} Artikel ohne lokalen Preis sind ausgenommen.",
+  ],
+  overBudget: [
+    "当前合计超过原预算 {0}。",
+    "Total now exceeds the original budget of {0}.",
+    "当初の予算{0}を超えています。",
+    "Die Summe übersteigt das ursprüngliche Budget von {0}.",
+  ],
+  setPrice: [
+    "{0} 款各一份",
+    "{0} picks, one of each",
+    "{0}種類を1点ずつ",
+    "Je 1 von {0} Artikeln",
+  ],
+  recent: ["近期新增", "Recently added", "新着", "Neu erfasst"],
+  recentTitle: [
+    "近 30 天新增收录",
+    "Added in the last 30 days",
+    "過去30日の新着",
+    "In den letzten 30 Tagen erfasst",
+  ],
+  recentRule: [
+    "按本站首次收录当地报价的日期排列，日期不代表宜家上市时间。",
+    "Sorted by the date we first recorded a local price. IKEA release dates may differ.",
+    "この地域で当サイトが初めて価格を記録した日付順です。イケアの発売日とは異なります。",
+    "Sortiert nach der ersten lokalen Preiserfassung bei uns. Das IKEA-Erscheinungsdatum kann abweichen.",
+  ],
+  addedOn: ["{0} 收录", "Added {0}", "{0} 掲載", "Erfasst am {0}"],
+  noRecent: [
+    "近 30 天暂无新增收录",
+    "No additions in the last 30 days",
+    "過去30日の新着はありません",
+    "Keine neuen Einträge in den letzten 30 Tagen",
+  ],
+  baseline: [
+    "该地区刚完成首次采集。下一次更新后，这里会显示新收录的货号。",
+    "We have the first snapshot for this market. Future updates will show newly tracked items here.",
+    "この地域の初回データを取得しました。次回以降に初めて記録した商品がここに表示されます。",
+    "Die erste Preisliste liegt vor. Hier erscheinen künftig neu erfasste Artikel.",
+  ],
+  total: ["清单合计", "List total", "リスト合計", "Gesamtsumme"],
+  units: [
+    "{0} 款 · {1} 份",
+    "{0} products · {1} units",
+    "{0}種類 · 計{1}点",
+    "{0} Artikel · {1} Einheiten",
+  ],
+  estimate: [
+    "按本地标价计算，整包算一份，不含运费和额外税费。",
+    "Local prices per item or pack, excluding delivery and extra taxes.",
+    "現地の単品・パック価格で計算。送料や追加の税金は含みません。",
+    "Lokale Preise pro Stück oder Packung, ohne Versand und zusätzliche Steuern.",
+  ],
+  unavailable: [
+    "{0} 款暂无当地报价，未计入合计",
+    "{0} excluded without a local price",
+    "現地価格がない{0}点は合計対象外",
+    "{0} ohne lokalen Preis, nicht eingerechnet",
+  ],
+  less: ["减少一份", "Decrease quantity", "数量を減らす", "Anzahl reduzieren"],
+  plus: ["增加一份", "Increase quantity", "数量を増やす", "Anzahl erhöhen"],
+  noPrice: [
+    "本地暂无报价",
+    "No local price",
+    "現地価格なし",
+    "Kein lokaler Preis",
+  ],
   discover: ["发现好物", "Explore", "商品を探す", "Entdecken"],
   compare: ["跨国比价", "Compare prices", "価格比較", "Preisvergleich"],
   saved: ["我的收藏", "Saved", "お気に入り", "Merkliste"],
@@ -361,7 +474,7 @@ export function useLocale() {
     });
     return locale === "de-DE" ? n + " " + symbol : symbol + n;
   };
-  const money = (o: Offer) =>
+  const money = (o: Pick<Offer, "key" | "price">) =>
     format(o.price, markets[o.key].symbol, markets[o.key].currency);
   function amount(key: Market, value: number, compact = false) {
     const currency = markets[key].currency;

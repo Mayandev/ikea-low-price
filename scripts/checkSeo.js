@@ -10,7 +10,12 @@ const sections = require("../data/sections.json");
 const { budgets } = require("./budgets");
 const budgetByPath = new Map(budgets.map((b) => [b.path, b]));
 const byPath = new Map(products.map((p) => ["/product/" + p.id, p]));
+const ideas = require("../data/ideas.json");
+const scenePaths = Object.keys(ideas).flatMap((scene) =>
+  ["cn", ...Object.keys(markets)].map((key) => "/ideas/" + key + "/" + scene)
+);
 const globalPaths = [
+  ...scenePaths,
   "/",
   "/compare",
   ...budgetByPath.keys(),
@@ -120,6 +125,47 @@ for (const { locale, path } of pages) {
     }
     continue;
   }
+  if (path.startsWith("/ideas/")) {
+    const [, , key, scene] = path.split("/");
+    const { pageProps } = JSON.parse(
+      read(".next/server/pages" + route + ".json")
+    );
+    const plan = ideas[scene][key];
+    assert.equal(new Set(plan.ids).size, plan.ids.length, route);
+    const available = plan.ids
+      .map((id) => byPath.get("/product/" + id))
+      .filter((p) => p?.offers.some((o) => o.key === key));
+    assert(available.length, route + " empty idea");
+    assert.deepEqual(pageProps.products, available, route);
+    assert.equal(schema.mainEntity["@type"], "ItemList");
+    let cents = 0;
+    const itemUrls = available.map((p) => {
+      const link = localPath(locale, "/product/" + p.id);
+      assert(html.includes('href="' + link + "?market=" + key + '"'), route);
+      cents += Math.round(p.offers.find((o) => o.key === key).price * 100);
+      return origin + link;
+    });
+    assert.deepEqual(
+      schema.mainEntity.itemListElement.map((item) => item.url),
+      itemUrls,
+      route
+    );
+    const total = one(
+      /<section class="set-bar">.*?<strong class="price-tag">([\s\S]*?)<\/strong>/g
+    )
+      .replace(/<[^>]+>/g, "")
+      .replace(/[^\d.,]/g, "");
+    const value =
+      locale === "de-DE"
+        ? total.replace(/\./g, "").replace(",", ".")
+        : total.replace(/,/g, "");
+    assert.equal(Number(value), cents / 100, route + " incorrect total");
+    assert.equal(
+      html.includes('class="idea-warning"'),
+      available.length < plan.ids.length || cents > plan.budget * 100,
+      route
+    );
+  }
   const budget = budgetByPath.get(path);
   if (budget || path === "/" || markets[path.slice(1)]) {
     const key = budget
@@ -150,6 +196,13 @@ for (const { locale, path } of pages) {
           (p) => origin + localPath(locale, "/product/" + p.id)
         ),
         route + " structured list"
+      );
+    }
+    for (const scene of Object.keys(ideas)) {
+      const link = localPath(locale, "/ideas/" + key + "/" + scene);
+      assert(
+        html.includes('href="' + link + '"'),
+        route + " missing link to " + link
       );
     }
     for (const b of budgets.filter((b) => b.market === key)) {
