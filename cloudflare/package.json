@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "cd .. && npx --yes yarn@1.22.22 install --frozen-lockfile --production=false --ignore-scripts && npm run check:global && npm run build:cf",
-    "deploy": "npx --yes cf@1.4.0 deploy ./dist"
+    "predeploy": "if [ \"$WORKERS_CI\" = 1 ]; then test \"$WORKERS_CI_BRANCH\" = main || { echo 'Production deploys require main' >&2; exit 1; }; fi",
+    "deploy": "npx --yes cf@1.4.0 deploy ./dist",
+    "postdeploy": "if [ \"$WORKERS_CI\" = 1 ]; then cd .. && node scripts/checkLive.js --release; fi"
   }
 }

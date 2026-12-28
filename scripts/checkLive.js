@@ -4,7 +4,13 @@ const assert = require("assert").strict;
 const checkLowPrice = require("./checkLowPrice");
 const fetch = require("node-fetch");
 const { origin } = require("./site");
-const target = new URL(process.env.CHECK_ORIGIN || origin).origin;
+const release = process.argv.includes("--release");
+const expectedBuild = release
+  ? require("fs").readFileSync(".next/BUILD_ID", "utf8").trim()
+  : null;
+const target = release
+  ? origin
+  : new URL(process.env.CHECK_ORIGIN || origin).origin;
 const aliases = [];
 if (process.argv.includes("--www")) aliases.push("https://www.furniradar.com");
 if (process.argv.includes("--netlify"))
@@ -62,6 +68,13 @@ async function check() {
     const data = JSON.parse(
       html.match(/<script id="__NEXT_DATA__"[^>]*>([^<]+)<\/script>/)[1]
     );
+    if (release) {
+      assert.equal(
+        data.buildId,
+        expectedBuild,
+        page + " still serves " + data.buildId
+      );
+    }
     if (page === "/cn") {
       const { products } = data.props.pageProps;
       const china = require("../public/data.json");
@@ -131,7 +144,22 @@ async function check() {
     "sitemap entries"
   );
 }
-check().catch((e) => {
+// An edge can still serve the previous HTML or JSON briefly after an upload.
+async function verify() {
+  if (!release) return check();
+  console.log("Checking production build", expectedBuild);
+  const deadline = Date.now() + 120000;
+  for (;;) {
+    try {
+      return await check();
+    } catch (error) {
+      if (Date.now() + 10000 > deadline) throw error;
+      console.warn(error.message.slice(0, 200), "Retrying in 10s");
+      await new Promise((resolve) => setTimeout(resolve, 10000));
+    }
+  }
+}
+verify().catch((e) => {
   console.error(e.message);
   process.exitCode = 1;
 });

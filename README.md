@@ -65,6 +65,8 @@ yarn start
 
 在 `cloudflare/` 下运行 `npm run build` 可本地复现。构建脚本从仓库根目录按锁文件安装 Yarn Classic 依赖，跳过静态站无需的原生安装脚本和 Git 钩子。商品、类型、SEO 和静态打包检查均通过后才可部署。每次推送到 `main` 后在 Builds 核对提交号和状态，发布后在仓库根目录运行 `yarn check:live --www --netlify`。需要回滚时在 Deployments 选择上一个通过检查的版本，并在 Git 中修复后再推送。
 
+Workers Builds 运行 `npm run deploy` 时会核对分支。上传成功后，脚本对比线上各语言页面的构建 ID 和本次生成的 `.next/BUILD_ID`，并校验商品数据、SEO 和静态资源。边缘节点更新期间最多重试约两分钟。若上传后检查失败，应先在 Deployments 确认当前线上版本，检查失败不会自动回滚。
+
 ### 手动发布
 
 也可以用项目的 Node 14 和 Yarn Classic 构建，再使用 Node 24 和 Cloudflare 官方 CLI 1.4.0 部署。CLI 与项目依赖分开安装。部署账户须拥有 Workers 编辑、路由和区域读取权限。只选择拥有 `furniradar.com` 的账户。保持 CLI 登录信息和令牌在仓库之外。
