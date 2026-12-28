@@ -1,6 +1,8 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { trend, priceUnit } = require("./priceHistory");
+const classifyChina = require("./chinaCategories");
 const classify = require("./categories");
 const { locales, origin, localPath } = require("./site");
 const root = path.resolve(__dirname, "..");
@@ -9,7 +11,7 @@ const markets = require("../data/markets.json");
 const picks = require("../data/featured.json");
 
 function prepare() {
-  const { entries, date, exchange } = JSON.parse(
+  const { entries, date, exchange, history } = JSON.parse(
     fs.readFileSync(path.join(root, "data/global.json"), "utf8")
   );
   const groups = new Map();
@@ -26,40 +28,88 @@ function prepare() {
       groups.get(r.id)[key] = r;
     }
   }
+  const china = JSON.parse(
+    fs.readFileSync(path.join(root, "public/data.json"))
+  );
+  const cnHistory = JSON.parse(
+    fs.readFileSync(path.join(root, "data/cn-history.json"))
+  );
+  for (const item of china.products) {
+    if (!item.verified) continue;
+    if (!groups.has(item.id)) groups.set(item.id, {});
+    groups.get(item.id).cn = item;
+  }
+  const chinaPicks = [
+    "00488821",
+    "90358491",
+    "10453883",
+    "60246198",
+    "80576319",
+    "10326178",
+    "50470989",
+    "30619934",
+    "10483880",
+    "00162380",
+  ];
   const order = [
-    ...new Set([...picks.filter((id) => groups.has(id)), ...groups.keys()]),
+    ...new Set([
+      ...chinaPicks.filter((id) => groups.get(id)?.cn),
+      ...picks.filter((id) => groups.has(id)),
+      ...groups.keys(),
+    ]),
   ];
   const products = order.map((id) => {
     const rows = groups.get(id);
-    const primary = rows.us || rows.gb || rows.jp || rows.au || rows.de;
+    const international = rows.us || rows.gb || rows.jp || rows.au || rows.de;
+    const primary = international || rows.cn;
     const offers = Object.entries(rows)
-      .map(([key, r]) => ({
-        key,
-        price: r.price,
-        unit: r.displayPrice
-          .split("/")
-          .slice(1)
-          .join("/")
-          .replace(/^(\d+) (pack|Stück)$/, "$1 件装")
-          .replace(/^(piece|St\.)$/, "件"),
-        cny:
-          Math.round(
-            (100 * r.price * exchange.rates.CNY) / exchange.rates[r.currency]
-          ) / 100,
-      }))
+      .map(([key, r]) => {
+        if (key === "cn") {
+          return {
+            key,
+            price: r.price,
+            cny: r.price,
+            unit: r.unit,
+            ...trend(cnHistory[id]),
+            ...(r.expires && { expires: r.expires, member: r.member }),
+          };
+        }
+        return {
+          key,
+          price: r.price,
+          unit: priceUnit(r.displayPrice),
+          ...trend(history[key + "/" + id]),
+          cny:
+            Math.round(
+              (100 * r.price * exchange.rates.CNY) / exchange.rates[r.currency]
+            ) / 100,
+        };
+      })
       .sort((a, b) => a.cny - b.cny);
+    const local = rows.cn && "/featured/cn/" + rows.cn.image.split("/").pop();
     const image =
       picks.includes(id) &&
       fs.existsSync(path.join(root, "public/featured", id + ".jpg"))
         ? "/featured/" + id + ".jpg"
+        : local && fs.existsSync(path.join(root, "public", local))
+        ? local
         : primary.image.replace("?f=xxs", "?f=xs");
     return {
       id,
-      name: primary.name,
+      name: primary.name.replace(/\s*[\u4e00-\u9fff].*$/, ""),
+      ...(rows.cn && {
+        cnName: rows.cn.name,
+        cnDescription: rows.cn.description,
+      }),
       image,
-      type: primary === rows.de ? "" : primary.description.split(",")[0],
+      type:
+        !international || primary === rows.de
+          ? ""
+          : primary.description.split(",")[0],
       deType: rows.de ? rows.de.description.split(",")[0] : "",
-      ...classify(primary.description),
+      ...(international
+        ? classify(primary.description)
+        : classifyChina(primary.description)),
       offers,
     };
   });
@@ -107,6 +157,7 @@ function prepare() {
     "data/index-meta.json",
     JSON.stringify({
       date,
+      cnDate: china.date,
       rateDate: exchange.date,
       rates: exchange.rates,
       version,

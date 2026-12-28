@@ -8,13 +8,17 @@ import {
   departmentKey,
   inSection,
   Listing,
-  Market,
+  markets,
+  marketDate,
+  isMarket,
+  defaultMarket,
   marketKeys,
   normalize,
   perPage,
   Product,
   Meta,
 } from "@/world";
+import { useMarket } from "./useMarket";
 import { labels } from "@/labels";
 import { useLocale } from "@/i18n";
 import {
@@ -39,7 +43,7 @@ const categories: [string, IconName][] = [
   ["装饰", "decor"],
   ["其他", "other"],
 ];
-const orders = ["featured", "low", "high", "most"] as const;
+const orders = ["featured", "low", "high", "most", "tracked", "drops"] as const;
 const legacyOrders = [
   "精选推荐",
   "价格从低到高",
@@ -69,8 +73,11 @@ function readFilters(params: Query): Filter {
         ([c]) => category === c || category === departmentKey(c)
       )?.[0] || defaults.category,
     order:
-      orders.find((o, i) => o === order || legacyOrders[i] === order) ||
-      defaults.order,
+      orders.find(
+        (o, i) =>
+          o === order ||
+          (typeof order === "string" && legacyOrders[i] === order)
+      ) || defaults.order,
     limit: Math.max(perPage, parseInt(String(limit), 10) || perPage),
   };
 }
@@ -81,7 +88,7 @@ function ComparisonRows({
   products: Product[];
   meta: Meta;
 }) {
-  const { t, money, unit, productLabel, reference } = useLocale();
+  const { t, money, unit, terms, productLabel, reference } = useLocale();
   return (
     <div className="comparison">
       {products.map((p) => (
@@ -106,6 +113,7 @@ function ComparisonRows({
                       <Flag code={o.key} />
                       {t(o.key)}
                     </span>
+                    {terms(o) && <small>{terms(o)}</small>}
                     <PriceTag value={money(o)} />
                     {o.unit && <small className="unit">/ {unit(o.unit)}</small>}
                     <small>{reference(o, meta)}</small>
@@ -131,20 +139,25 @@ export default function Discover({ section, initial, total, meta }: Listing) {
   const [filters, setFilters] = useState(defaults);
   const compare = section === "compare";
   const saved = section === "saved";
-  const regional = marketKeys.includes(section as Market);
+  const market = useMarket(isMarket(section) ? section : undefined);
+  const regional = !compare && !saved;
+  const scope = regional ? market : section;
+  const drops = regional && filters.order === "drops";
   const path = section === "all" ? "/" : "/" + section;
   const { t, locale, url, label } = useLocale();
-  const country = regional ? t(section as Market) : t("global");
-  const hero = regional ? t("marketHero", country) : t("hero");
-  const highlight = regional ? t("marketHighlight", country) : t("highlight");
+  const country = t(market);
+  const hero = isMarket(section) ? t("marketHero", country) : t("hero");
+  const highlight = isMarket(section)
+    ? t("marketHighlight", country)
+    : t("highlight");
   const title = compare ? t("compare") : saved ? t("saved") : hero + highlight;
   const description = compare
     ? t("compareDescription", total)
     : saved
     ? t("savedDescription")
-    : regional
+    : isMarket(section)
     ? t("marketDescription", country, total)
-    : t("homeDescription", total);
+    : t("homeDescription");
   useEffect(() => {
     if (!router.isReady) return;
     setFilters(readFilters(router.query));
@@ -176,6 +189,7 @@ export default function Discover({ section, initial, total, meta }: Listing) {
     const next = { ...filters, limit: perPage, ...changes };
     setFilters(next);
     const query: Record<string, string> = {};
+    if (section === "all") query.market = market;
     (Object.keys(next) as (keyof Filter)[]).forEach((k) => {
       if (next[k] !== defaults[k])
         query[k] =
@@ -186,17 +200,24 @@ export default function Discover({ section, initial, total, meta }: Listing) {
       scroll: false,
     });
   }
+  const catalogue = useMemo(
+    () => (index || initial).filter((p) => inSection(p, scope, ids)),
+    [index, initial, ids, scope]
+  );
   const results = useMemo(() => {
     const query = normalize(q);
-    const list = (index || initial).filter(
+    const list = catalogue.filter(
       (p) =>
-        inSection(p, section, ids) &&
+        (!drops || current(p, scope).drop) &&
+        (!regional || order !== "tracked" || current(p, scope).history) &&
         (category === "全部" || p.category === category) &&
         (!query ||
           normalize(
             [
               p.id,
               p.name,
+              p.cnName,
+              p.cnDescription,
               p.label,
               p.category,
               p.type,
@@ -208,29 +229,48 @@ export default function Discover({ section, initial, total, meta }: Listing) {
     );
     if (order === orders[1] || order === orders[2]) {
       const price = (p: Product) =>
-        regional ? current(p, section).price : p.offers[0].cny;
+        regional ? current(p, scope).price : p.offers[0].cny;
       list.sort(
         (a, b) => (price(a) - price(b)) * (order === orders[1] ? 1 : -1)
       );
+    } else if (drops) {
+      const ratio = (p: Product) => {
+        const offer = current(p, scope);
+        return offer.price / offer.drop!.previous;
+      };
+      list.sort((a, b) => ratio(a) - ratio(b));
     } else if (order === orders[3])
       list.sort((a, b) => b.offers.length - a.offers.length);
     else if (saved) list.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
     return list;
-  }, [section, index, initial, ids, category, order, regional, saved, q]);
+  }, [catalogue, scope, ids, category, order, regional, saved, q, drops]);
   // Report the settled result count, never the visitor's raw search text.
   useEffect(() => {
     if (!q.trim() || !index) return;
     const timer = window.setTimeout(
-      () => track("catalog_search", { result_count: results.length, section }),
+      () =>
+        track("catalog_search", {
+          result_count: results.length,
+          section: scope,
+        }),
       750
     );
     return () => window.clearTimeout(timer);
-  }, [q, index, results.length, section]);
+  }, [q, index, results.length, scope]);
   const shown = results.slice(0, limit);
+  const count = index
+    ? catalogue.length
+    : section === "all" && market !== defaultMarket(locale)
+    ? undefined
+    : total;
+  const hasHistory =
+    regional && catalogue.some((p) => current(p, scope).history);
+  const emptyRanking =
+    drops && index && !q && category === "全部" && !results.length;
   const marketQuery = {
     ...(q && { q }),
     ...(category !== "全部" && { category: departmentKey(category) }),
-    ...(order !== orders[0] && { order }),
+    ...(order !== orders[0] && order !== "tracked" && { order }),
   };
   const pageTitle =
     section === "all"
@@ -264,40 +304,55 @@ export default function Discover({ section, initial, total, meta }: Listing) {
         description={description}
         schema={schema}
       />
-      <Header query={q} search={(value) => update({ q: value })} />
+      <Header
+        market={regional ? market : undefined}
+        query={q}
+        search={(value) => update({ q: value })}
+      />
       <main className="world-wrap">
         {!saved && !compare ? (
           <section className="world-hero">
             <div className="hero-text">
+              {locale !== "en" || isMarket(section) ? (
+                <strong className="eyebrow">IKEA Low Price</strong>
+              ) : null}
               <h1>
                 {hero}
                 <span>{highlight}</span>
               </h1>
-              <p>{description}</p>
+              <div className="market-info">
+                <label className="market-picker">
+                  <Flag code={market} />
+                  {country}
+                  <Icon name="down" size={15} />
+                  <select
+                    aria-label={t("market")}
+                    value={market}
+                    onChange={(event) => {
+                      const key = event.target.value;
+                      track("select_market", { market: key });
+                      router.push({
+                        pathname: key === "cn" ? "/" : "/" + key,
+                        query: {
+                          ...marketQuery,
+                          ...(key === "cn" && { market: key }),
+                        },
+                      });
+                    }}
+                  >
+                    {marketKeys.map((key) => (
+                      <option value={key} key={key}>
+                        {t(key)} · {markets[key].currency}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <span>
+                  {count === undefined ? t("loading") : t("localCount", count)}{" "}
+                  · {markets[market].currency}
+                </span>
+              </div>
             </div>
-            <nav className="markets" aria-label={t("market")}>
-              <Link
-                href={{ pathname: "/", query: marketQuery }}
-                prefetch={false}
-              >
-                <a aria-current={section === "all" ? "page" : undefined}>
-                  <Icon name="globe" size={18} />
-                  {t("global")}
-                </a>
-              </Link>
-              {marketKeys.map((key) => (
-                <Link
-                  href={{ pathname: "/" + key, query: marketQuery }}
-                  prefetch={false}
-                  key={key}
-                >
-                  <a aria-current={key === section ? "page" : undefined}>
-                    <Flag code={key} />
-                    {t(key)}
-                  </a>
-                </Link>
-              ))}
-            </nav>
           </section>
         ) : (
           <section className="world-intro">
@@ -305,40 +360,57 @@ export default function Discover({ section, initial, total, meta }: Listing) {
             <p>{description}</p>
           </section>
         )}
-        <div className="controls">
-          <nav className="cats" aria-label={t("directory")}>
-            {categories.map(([c, icon]) => (
-              <button
-                type="button"
-                key={c}
-                aria-pressed={category === c}
-                onClick={() => update({ category: c })}
-              >
-                <Icon name={icon} size={19} />
-                {label(c)}
-              </button>
-            ))}
-          </nav>
-          <label className="sort">
-            <Icon name="sort" size={18} />
-            <span>{t(order)}</span>
-            <Icon name="down" size={14} />
-            <select
-              aria-label={t("sort")}
-              value={order}
-              onChange={(e) =>
-                update({ order: e.target.value as Filter["order"] })
-              }
-            >
-              {orders.map((o) => (
-                <option key={o} value={o}>
-                  {t(o)}
-                </option>
+        {drops && (
+          <section className="drop-info">
+            <h2>{t("dropTitle")}</h2>
+            <p>
+              {t("dropRule")}{" "}
+              <time>{t("checked", marketDate(market, meta))}</time>
+            </p>
+          </section>
+        )}
+        {!emptyRanking && (
+          <div className="controls">
+            <nav className="cats" aria-label={t("directory")}>
+              {categories.map(([c, icon]) => (
+                <button
+                  type="button"
+                  key={c}
+                  aria-pressed={category === c}
+                  onClick={() => update({ category: c })}
+                >
+                  <Icon name={icon} size={19} />
+                  {label(c)}
+                </button>
               ))}
-            </select>
-          </label>
-        </div>
-        {(q || category !== "全部" || order !== orders[0]) && (
+            </nav>
+            <label className="sort">
+              <Icon name="sort" size={18} />
+              <span>{t(order)}</span>
+              <Icon name="down" size={14} />
+              <select
+                aria-label={t("sort")}
+                value={order}
+                onChange={(e) =>
+                  update({ order: e.target.value as Filter["order"] })
+                }
+              >
+                {orders
+                  .filter((o) =>
+                    o === "tracked"
+                      ? hasHistory || order === o
+                      : o !== "drops" || regional
+                  )
+                  .map((o) => (
+                    <option key={o} value={o}>
+                      {t(o)}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          </div>
+        )}
+        {!emptyRanking && (q || category !== "全部" || order !== orders[0]) && (
           <div className="results-line">
             <span>
               {q && `“${q}” · `}
@@ -370,7 +442,7 @@ export default function Discover({ section, initial, total, meta }: Listing) {
                   key={p.id}
                   product={p}
                   meta={meta}
-                  section={section}
+                  section={scope}
                   priority={i < 4}
                 />
               ))}
@@ -380,7 +452,24 @@ export default function Discover({ section, initial, total, meta }: Listing) {
           <div className="world-empty">
             {index ? (
               <>
-                <h2>{saved && !ids.length ? t("empty") : t("noResults")}</h2>
+                {drops && !q && category === "全部" ? (
+                  <>
+                    <h2>{t("noDrops")}</h2>
+                    <p>{t("tracking")}</p>
+                    {hasHistory && (
+                      <button onClick={() => update({ order: "tracked" })}>
+                        {t("tracked")} →
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <h2>{saved && !ids.length ? t("empty") : t("noResults")}</h2>
+                )}
+                {regional && market === "cn" && q && locale === "zh-CN" && (
+                  <Link href={{ pathname: "/cn", query: { q } }}>
+                    在中国指南中查旧货号 →
+                  </Link>
+                )}
                 {saved && !ids.length ? (
                   <Link href="/">{t("discover")} →</Link>
                 ) : (
@@ -407,7 +496,7 @@ export default function Discover({ section, initial, total, meta }: Listing) {
           </button>
         )}
       </main>
-      <Footer meta={meta} />
+      <Footer meta={meta} market={regional ? market : undefined} />
     </div>
   );
 }

@@ -3,6 +3,8 @@ import fs from "fs";
 import path from "path";
 import {
   inSection,
+  defaultMarket,
+  Observation,
   perPage,
   Product,
   Listing,
@@ -20,43 +22,56 @@ const meta: Meta = read("data/index-meta.json");
 const byId = new Map(products.map((p) => [p.id, p]));
 export const productIds = Array.from(byId.keys());
 
-export function getListing(section: Section): Listing {
-  const list = products.filter((p) => inSection(p, section));
+export function getListing(section: Section, locale?: string): Listing {
+  const region = section === "all" ? defaultMarket(locale) : section;
+  const list = products.filter((p) => inSection(p, region));
   return { section, meta, initial: list.slice(0, perPage), total: list.length };
 }
 
 type Source = {
   id: string;
   description: string;
-  displayPrice: string;
   url: string;
 };
 let snapshot: {
   entries: Record<Market, Source[]>;
-  history: Record<string, [string, number][]>;
+  history: Record<string, Observation[]>;
 };
+const cnHistory: Record<string, Observation[]> = read("data/cn-history.json");
 export function getDetail(id: string): Detail {
   const product = byId.get(id)!;
   if (!snapshot) snapshot = read("data/global.json");
   const sources = product.offers.map(({ key }) => {
-    const { url, description, displayPrice } = snapshot.entries[key].find(
+    if (key === "cn")
+      return {
+        key,
+        description: product.cnDescription!,
+        url: "https://www.ikea.cn/cn/zh/p/" + id + "/",
+        history: cnHistory[id],
+      };
+    const { url, description } = snapshot.entries[key].find(
       (row) => row.id === id
     )!;
     return {
       key,
       url,
       description,
-      displayPrice,
       history: snapshot.history[key + "/" + id],
     };
   });
-  const related = products
+  const candidates = products
     .filter((p) => p.id !== id && p.category === product.category)
     .sort(
       (a, b) =>
         Number(b.label === product.label) - Number(a.label === product.label)
+    );
+  const related = Array.from(
+    new Set(
+      product.offers.flatMap(({ key }) =>
+        candidates.filter((p) => inSection(p, key)).slice(0, 4)
+      )
     )
-    .slice(0, 4);
+  );
   return { product, meta, related, sources };
 }
 

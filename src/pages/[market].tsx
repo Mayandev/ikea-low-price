@@ -5,7 +5,9 @@ import { languages } from "@/i18n";
 export function getStaticPaths() {
   return {
     paths: languages.flatMap((locale) =>
-      marketKeys.map((market) => ({ locale, params: { market } }))
+      marketKeys
+        .filter((key) => key !== "cn")
+        .map((market) => ({ locale, params: { market } }))
     ),
     fallback: false,
   };

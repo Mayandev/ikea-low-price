@@ -61,8 +61,72 @@ const messages = {
     "お気に入りから削除",
     "Von der Merkliste entfernen",
   ],
-  countries: ["{0} 国比价", "{0} markets", "{0}か国", "{0} Länder"],
+  countries: ["{0} 地比价", "{0} markets", "{0}か国", "{0} Länder"],
   from: ["起", "from", "〜", "ab"],
+  cn: ["中国大陆", "Mainland China", "中国本土", "Festlandchina"],
+  drops: ["近期降价", "Price drops", "値下げ", "Preissenkungen"],
+  dropTitle: [
+    "近 30 天降价榜",
+    "Price drops in 30 days",
+    "直近30日の値下げ",
+    "Preissenkungen in 30 Tagen",
+  ],
+  dropRule: [
+    "按降幅排序，与近 30 天内最早的可比报价比较。货号、包装和优惠类型须一致。",
+    "Ranked by percentage decrease against the earliest comparable price in the past 30 days. Only continuous records with the same item, pack and offer type count.",
+    "過去30日間の最初の比較可能な価格からの値下げ率順。商品番号・入数・価格区分が同じ連続した記録のみを比較します。",
+    "Sortiert nach prozentualer Senkung gegenüber dem ersten vergleichbaren Preis der letzten 30 Tage. Nur fortlaufende Daten mit gleicher Artikelnummer, Packung und Preisart zählen.",
+  ],
+  noDrops: [
+    "该地区近 30 天暂无可核实的降价",
+    "No verified price drops in this market in the last 30 days",
+    "この地域では過去30日間に確認された値下げはありません",
+    "Keine bestätigten Preissenkungen in dieser Region in den letzten 30 Tagen",
+  ],
+  tracking: [
+    "每周更新。只有一次报价或采集中断的商品暂不上榜。",
+    "Updated weekly. Items with a single price or gaps in tracking are excluded.",
+    "毎週更新。記録が1件のみ、または途切れている場合は対象外です。",
+    "Wöchentliche Aktualisierung. Einzelpreise und lückenhafte Daten werden ausgeschlossen.",
+  ],
+  tracked: [
+    "有价格记录",
+    "With price history",
+    "価格履歴あり",
+    "Mit Preisverlauf",
+  ],
+  since: ["对比 {0}", "vs {0}", "{0} 比", "ggü. {0}"],
+  highRecord: ["记录最高价", "Recorded high", "記録最高値", "Höchstpreis"],
+  differentTerms: [
+    "与最新报价同类型、同包装的记录只有一次，暂不绘制走势。",
+    "Only one observation matches the latest offer type and pack size.",
+    "同じ価格区分と入数の記録はまだ1件のみです。",
+    "Nur ein Preis mit gleicher Preisart und Packungsgröße liegt vor.",
+  ],
+  lowRecord: ["记录最低价", "Recorded low", "記録最安値", "Tiefstpreis"],
+  observations: ["{0} 次采价", "{0} observations", "記録 {0} 件", "{0} Preise"],
+  comparable: [
+    "仅比较相同报价类型和包装，缺失时段留空。",
+    "Same price type and pack only. Gaps indicate missing data.",
+    "同じ価格区分と入数のみ比較。空白は記録なし。",
+    "Nur gleiche Preisart und Packung. Lücken zeigen fehlende Daten.",
+  ],
+  records: [
+    "查看采价明细",
+    "View all observations",
+    "すべての記録",
+    "Alle Preise ansehen",
+  ],
+  newLow: [
+    "新低价",
+    "New lower price",
+    "さらに低価格",
+    "Neuer niedriger Preis",
+  ],
+  member: ["会员价", "Member price", "メンバー価格", "Mitgliederpreis"],
+  promo: ["活动价", "Special offer", "期間限定価格", "Aktionspreis"],
+  until: ["至 {0}", "Until {0}", "{0} まで", "Bis {0}"],
+  localCount: ["{0} 件商品", "{0} products", "{0} 点", "{0} Produkte"],
   jp: ["日本", "Japan", "日本", "Japan"],
   us: ["美国", "USA", "アメリカ", "USA"],
   gb: ["英国", "UK", "イギリス", "UK"],
@@ -72,25 +136,25 @@ const messages = {
   market: ["切换市场", "Choose market", "国を選択", "Land wählen"],
   homeTitle: [
     "IKEA Low Price Products | 宜家低价好物",
-    "IKEA Low Price Products | Compare prices in 5 countries",
+    "IKEA Low Price Products | Compare prices in 6 markets",
     "世界のイケア低価格商品｜イケアの価格比較",
     "IKEA-Preise weltweit | Günstige IKEA-Produkte",
   ],
-  hero: ["全球宜家", "IKEA Low Price ", "世界のイケア", "IKEA-Preise "],
-  highlight: ["低价好物", "Products", "低価格商品", "weltweit"],
+  hero: ["宜家", "IKEA ", "イケア", "IKEA "],
+  highlight: ["低价好物", "Low Price", "低価格商品", "Tiefpreise"],
   marketHero: ["{0}宜家", "IKEA finds · ", "イケア（{0}）", "IKEA-Preise · "],
   marketHighlight: ["低价好物", "{0}", "低価格商品", "{0}"],
   homeDescription: [
-    "用 IKEA Low Price Products 比较 5 国 {0} 款宜家商品的价格。",
-    "Compare local prices for {0} IKEA products across 5 countries.",
-    "5か国のイケアの低価格商品{0}点を比較できます。",
-    "Vergleiche {0} günstige IKEA-Produkte aus 5 Ländern.",
+    "用 IKEA Low Price Products 按地区发现宜家低价好物，查当地售价、历史价格和近期降价，比较六个地区的同款报价。",
+    "Find IKEA low prices in your market, track price changes and compare matching items across six markets.",
+    "地域別にイケアの低価格商品を探し、価格推移を確認。6つの地域で同じ商品の価格を比較できます。",
+    "Günstige IKEA-Produkte in deiner Region entdecken, Preise verfolgen und identische Artikel in sechs Märkten vergleichen.",
   ],
   marketDescription: [
-    "收录宜家{0}站低价专区的 {1} 款商品，查看当地售价与人民币参考价。",
-    "Browse {1} low-priced products from IKEA {0}. See local prices and USD estimates.",
-    "イケア（{0}）の低価格商品{1}点を現地価格と日本円でチェック。",
-    "Entdecke {1} günstige Produkte bei IKEA {0} mit Preisen in Landeswährung und Euro.",
+    "收录宜家{0}站低价专区的 {1} 款商品，查看当地售价、历史价格与近期降价。",
+    "Browse {1} low-priced products from IKEA {0}. Check local prices, price history and recent drops.",
+    "イケア（{0}）の低価格商品{1}点を現地価格でチェック。価格の推移と値下げを確認できます。",
+    "Entdecke {1} günstige Produkte bei IKEA {0}, lokale Preise, Preisverläufe und aktuelle Preissenkungen.",
   ],
   compareDescription: [
     "对比 {0} 款同货号商品的当地标价，按人民币参考价从低到高排列。",
@@ -178,10 +242,10 @@ const messages = {
     "Preise für IKEA {0} ({1}) in diesen Märkten vergleichen — {2}. Mit Landeswährung, Europreis und Preisverlauf.",
   ],
   note: [
-    "点击报价前往当地宜家官网。仅收录各站低价专区内的同货号商品，未计配送费用及额外税费，请核对包装与规格。",
-    "Select a price to visit the local IKEA site. Only matching item numbers in low-price collections are included. Check pack sizes and specifications. Shipping and extra taxes are excluded.",
-    "価格を選ぶと各国のイケア公式サイトが開きます。低価格商品コーナーで商品番号が一致するものを掲載しています。送料・追加の税金は含みません。数量や仕様もご確認ください。",
-    "Ein Klick auf den Preis öffnet die jeweilige IKEA-Seite. Verglichen werden identische Artikelnummern aus den Tiefpreis-Sortimenten. Bitte Packungsgröße und Maße prüfen. Versand und zusätzliche Steuern sind nicht enthalten.",
+    "点击报价前往当地宜家官网。仅比较同货号商品，未计配送费用及额外税费，请核对包装与规格。",
+    "Select a price to visit the local IKEA site. Only matching item numbers are included. Check pack sizes and specifications. Shipping and extra taxes are excluded.",
+    "価格を選ぶと各国のイケア公式サイトが開きます。商品番号が一致するものを掲載しています。送料・追加の税金は含みません。数量や仕様もご確認ください。",
+    "Ein Klick auf den Preis öffnet die jeweilige IKEA-Seite. Verglichen werden identische Artikelnummern. Bitte Packungsgröße und Maße prüfen. Versand und zusätzliche Steuern sind nicht enthalten.",
   ],
   history: ["价格记录", "Price history", "価格推移", "Preisverlauf"],
   historyMarket: [
@@ -240,7 +304,8 @@ export function useLocale() {
     return label(product.label);
   }
   const unit = (value: string) => {
-    const pack = value.match(/^(\d+) 件装$/);
+    if (locale === "zh-CN") return value;
+    const pack = value.match(/^(\d+) (?:件套|[个枚条块只片件]装?)$/);
     return pack
       ? t("pack", pack[1])
       : value === "件"
@@ -253,13 +318,15 @@ export function useLocale() {
     items.join(column === 0 || column === 2 ? "、" : ", ");
   const format = (price: number, symbol: string, currency: string) => {
     const n = price.toLocaleString(locale === "de-DE" ? "de-DE" : "en-US", {
-      minimumFractionDigits: currency === "JPY" ? 0 : 2,
+      minimumFractionDigits: currency === "JPY" || currency === "CNY" ? 0 : 2,
       maximumFractionDigits: currency === "JPY" ? 0 : 2,
     });
     return locale === "de-DE" ? n + " " + symbol : symbol + n;
   };
   const money = (o: Offer) =>
     format(o.price, markets[o.key].symbol, markets[o.key].currency);
+  const terms = (o: Offer) =>
+    o.member ? t("member") : o.expires ? t("promo") : "";
   const reference = (o: Offer, meta: Meta, always = false) => {
     const from = markets[o.key].currency;
     const to = locales[locale].currency;
@@ -278,6 +345,7 @@ export function useLocale() {
     t,
     label,
     productLabel,
+    terms,
     unit,
     join,
     money,

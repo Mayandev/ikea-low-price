@@ -42,6 +42,7 @@ export default function Directory({
     url,
     locale,
     money,
+    terms,
     reference,
   } = useLocale();
   const title = t("directoryTitle", translate(name));
@@ -100,6 +101,7 @@ export default function Directory({
                         <small>{formatId(p.id)}</small>
                       </span>
                       <span className="text-right">
+                        {terms(p.offer) && <small>{terms(p.offer)}</small>}
                         <PriceTag value={money(p.offer)} />
                         <small>{reference(p.offer, meta)}</small>
                       </span>

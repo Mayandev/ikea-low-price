@@ -1,14 +1,50 @@
 import departments from "../data/sections.json";
-import markets from "../data/markets.json";
+import international from "../data/markets.json";
 
-export { markets };
+export const markets = {
+  cn: { name: "中国大陆", currency: "CNY", symbol: "¥" },
+  ...international,
+};
 export type Market = keyof typeof markets;
 export const marketKeys = Object.keys(markets) as Market[];
 export type Section = Market | "all" | "compare" | "saved";
-export type Offer = { key: Market; price: number; cny: number; unit: string };
+export type Observation = [string, number, string?, string?];
+export type Offer = {
+  key: Market;
+  price: number;
+  cny: number;
+  unit: string;
+  member?: boolean;
+  expires?: string;
+  history?: boolean;
+  drop?: { since: string; previous: number };
+};
+export function marketDate(key: Market, meta: Meta) {
+  return key === "cn" ? meta.cnDate : meta.date;
+}
+export function defaultMarket(locale?: string): Market {
+  switch (locale) {
+    case "en":
+      return "us";
+    case "ja":
+      return "jp";
+    case "de-DE":
+      return "de";
+    default:
+      return "cn";
+  }
+}
+export const isMarket = (value: unknown): value is Market =>
+  marketKeys.includes(value as Market);
+
+export function marketLink(key: Market) {
+  return key === "cn" ? "/?market=cn" : "/" + key;
+}
 export type Product = {
   id: string;
   name: string;
+  cnName?: string;
+  cnDescription?: string;
   image: string;
   type: string;
   deType: string;
@@ -18,6 +54,7 @@ export type Product = {
 };
 export type Meta = {
   date: string;
+  cnDate: string;
   rateDate: string;
   rates: Record<string, number>;
   version: string;
@@ -36,8 +73,7 @@ export type Detail = {
     key: Market;
     url: string;
     description: string;
-    displayPrice: string;
-    history: [string, number][];
+    history: Observation[];
   }[];
 };
 export const perPage = 20;

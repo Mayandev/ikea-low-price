@@ -25,8 +25,8 @@
 .top-line a,
 .search-box,
 .search-box button,
-.markets,
-.markets a,
+.market-info,
+.market-picker,
 .controls,
 .cats,
 .cats button,
@@ -138,7 +138,7 @@
   border-radius: 24px;
   background: #e9f3ff url("/living-room.svg") no-repeat right 4% bottom 40% /
     auto 100%;
-  padding: 43px 4%;
+  padding: 34px 4%;
   overflow: hidden;
 }
 .world h1 {
@@ -165,37 +165,11 @@
   transform: rotate(-2deg);
   z-index: -1;
 }
-.hero-text p,
 .world-intro p {
   color: #475a75;
   margin-top: 12px;
   font-size: 16px;
   line-height: 1.7;
-}
-.markets {
-  position: relative;
-  gap: 9px;
-  margin-top: 28px;
-  flex-wrap: wrap;
-}
-.markets a {
-  line-height: 20px;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 50px;
-  padding: 10px 16px;
-  background: white;
-  box-shadow: 0 1px 3px #182c4810;
-  white-space: nowrap;
-  transition: box-shadow 0.18s;
-}
-.markets a:hover {
-  box-shadow: 0 0 0 1.5px #3974c7;
-}
-.markets a[aria-current] {
-  background: var(--blue);
-  color: white;
 }
 .flag {
   font: normal 18px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji",
@@ -586,12 +560,6 @@
     background-position: right 2% center;
     padding: 36px 3.5%;
   }
-  .markets a {
-    padding: 9px 12px;
-  }
-  .markets {
-    gap: 7px;
-  }
   .cats {
     gap: 22px;
   }
@@ -617,15 +585,6 @@
   }
   .hero-text {
     width: 56%;
-  }
-  .hero-text p {
-    font-size: 14px;
-  }
-  .markets {
-    max-width: 57%;
-  }
-  .markets a {
-    padding: 8px 11px;
   }
   .world-hero {
     padding-block: 28px;
@@ -711,7 +670,7 @@
     border-radius: 17px;
     padding: 24px 18px 16px;
     background-size: 42% auto;
-    background-position: right 1% top 20px;
+    background-position: right 2% center;
   }
   .world h1 {
     font-size: clamp(21px, 4.8vw, 29px);
@@ -721,22 +680,8 @@
     width: 59%;
     min-height: clamp(85px, 16vw, 130px);
   }
-  .hero-text p {
-    font-size: 13px;
-    line-height: 1.6;
-    margin-top: 8px;
-  }
   .hero-text h1 span:before {
     bottom: 0;
-  }
-  .markets {
-    max-width: none;
-    margin-top: 14px;
-    gap: 7px;
-  }
-  .markets a {
-    font-size: 13px;
-    padding: 7px 10px;
   }
   .flag {
     font-size: 16px;
@@ -893,19 +838,8 @@
   }
 }
 @media (max-width: 480px) {
-  .markets {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .markets a {
-    justify-content: center;
-    padding-inline: 4px;
-  }
   .world-hero {
     padding-inline: 14px;
-  }
-  .hero-text p {
-    font-size: 12px;
   }
   .world-wrap {
     padding-inline: 15px;
@@ -923,9 +857,6 @@
   font-size: 12px;
 }
 @media (min-width: 1021px) and (max-width: 1240px) {
-  .markets a {
-    padding-inline: 11px;
-  }
   .world-hero {
     background-size: 43% auto;
     background-position: right 1% center;
@@ -1054,9 +985,6 @@
 html:not([lang="zh-CN"]) .hero-text {
   width: 58%;
 }
-html:not([lang="zh-CN"]) .markets a {
-  padding-inline: 11px;
-}
 @media (min-width: 761px) {
   .top-line {
     gap: clamp(15px, 2vw, 32px);
@@ -1072,9 +1000,6 @@ html:not([lang="zh-CN"]) .markets a {
   .offers > div {
     flex: 0 1 auto;
     min-width: 17%;
-  }
-  html:not([lang="zh-CN"]) .markets {
-    max-width: 60%;
   }
 }
 @media (min-width: 761px) and (max-width: 1100px) {
@@ -1093,9 +1018,6 @@ html:not([lang="zh-CN"]) .markets a {
   .wordmark svg {
     width: 30px;
   }
-  html:not([lang="zh-CN"]) .markets {
-    max-width: 57%;
-  }
   html:not([lang="zh-CN"]) .world-hero {
     background-size: 41% auto;
   }
@@ -1106,17 +1028,6 @@ html:not([lang="zh-CN"]) .markets a {
   }
   .saved-link {
     margin-left: 0;
-  }
-  html:not([lang="zh-CN"]) .markets a {
-    padding-inline: 5px;
-    justify-content: center;
-  }
-  .markets {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .markets a {
-    justify-content: center;
   }
   .top-line nav {
     gap: clamp(12px, 4.5vw, 26px);
@@ -1139,24 +1050,13 @@ html:not([lang="zh-CN"]) .markets a {
   .top-line nav a {
     font-size: 13px;
   }
-  .markets a {
-    font-size: 12px;
-    gap: 4px;
-  }
   .flag-label {
     padding-inline: 5px;
   }
 }
 @media (max-width: 380px) {
-  .top-line nav a,
-  .markets a {
+  .top-line nav a {
     font-size: 11px;
-  }
-  .markets {
-    gap: 5px;
-  }
-  .markets a {
-    padding-inline: 3px;
   }
   .top-line {
     column-gap: 8px;
@@ -1168,7 +1068,7 @@ html:not([lang="zh-CN"]) .markets a {
     display: none;
   }
   .world-hero {
-    padding-inline: 10px;
+    padding-inline: 12px;
   }
   .flag-label {
     font-size: 9px;
@@ -1187,18 +1087,197 @@ html:not([lang="zh-CN"]) .markets a {
   color: var(--ink);
   font-weight: bold;
 }
-@media (max-width: 425px) {
-  html[lang="ja"] .markets {
-    grid-template-columns: 0.88fr 0.94fr 1.18fr;
+.eyebrow {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  color: #21528f;
+}
+.market-info {
+  gap: 10px 16px;
+  margin-top: 22px;
+  color: #475a75;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.market-picker {
+  gap: 9px;
+  border-radius: 30px;
+  padding: 10px 15px;
+  background: var(--blue);
+  color: white;
+  position: relative;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.market-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  color: var(--ink);
+}
+.market-picker:focus-within {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.market-picker:hover {
+  background: #07449c;
+}
+.drop-info {
+  margin: 24px 0;
+}
+.drop-info time {
+  white-space: nowrap;
+}
+.drop-info p,
+.world-empty p {
+  margin-top: 8px;
+  color: var(--sub);
+  font-size: 14px;
+}
+.world-empty button {
+  margin-inline: 10px;
+}
+.product-kind {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.45;
+}
+.product-card > a {
+  display: flex;
+  flex-direction: column;
+}
+.tile-links,
+.tile-links span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.tile-links {
+  margin: 11px 2px 0;
+  column-gap: 14px;
+  font-weight: 600;
+  color: #315e96;
+  font-size: 12px;
+}
+.tile-price .reduction {
+  color: #ba2b1c;
+  font-weight: bold;
+}
+.reduction small {
+  display: block;
+  font-weight: 400;
+}
+.price-chart {
+  border-radius: 14px;
+  background: #f4f8ff;
+  padding: 18px;
+  color: var(--sub);
+  font-size: 13px;
+}
+.price-chart figcaption,
+.price-chart > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.price-chart figcaption span:last-child b {
+  color: var(--blue);
+}
+.price-chart figcaption span:last-child {
+  text-align: right;
+}
+.price-chart b {
+  display: block;
+  color: var(--ink);
+  font-size: 19px;
+}
+.price-chart svg {
+  margin: 16px auto 8px;
+  width: 100%;
+  color: var(--blue);
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.price-chart p {
+  margin-top: 10px;
+}
+.price-log summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: var(--blue);
+  font-size: 14px;
+  font-weight: bold;
+}
+.price-log .history > div {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .top-line nav {
+    width: 100%;
+    gap: clamp(11px, 4.5vw, 26px);
+  }
+  .hero-text,
+  html:not([lang="zh-CN"]) .hero-text {
+    width: 60%;
+  }
+  .world-hero {
+    padding-block: 18px;
+  }
+  .eyebrow {
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  .market-info {
+    margin-top: 14px;
+    gap: 6px 10px;
+    font-size: 12px;
+  }
+  .market-picker {
+    padding: 8px 12px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .top-line nav a {
+    font-size: clamp(12px, 3.4vw, 14px);
+  }
+  .product-kind {
+    margin-bottom: 8px;
+  }
+  .tile-links {
+    margin: 8px 0 0;
+    column-gap: 9px;
+    font-size: 11px;
+  }
+  .tile-links span {
+    gap: 3px;
+  }
+  .world-empty {
+    padding: 40px 0;
+  }
+  .price-chart {
+    padding: 13px;
+    font-size: 12px;
   }
 }
-@media (max-width: 360px) {
-  html[lang="ja"] .markets a {
-    padding-inline: 2px;
-    gap: 2px;
-    letter-spacing: -0.4px;
+@media (max-width: 480px) {
+  .market-info {
+    align-items: flex-start;
+    flex-direction: column;
   }
-  html[lang="ja"] .markets .flag {
-    font-size: 14px;
+  .market-info > span {
+    padding-left: 3px;
+  }
+  .world-hero {
+    background-size: 44% auto;
   }
 }

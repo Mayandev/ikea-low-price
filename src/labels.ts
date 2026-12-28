@@ -20,6 +20,8 @@ export const labels: Record<string, [string, string, string]> = {
   枕套: ["Pillowcases", "枕カバー", "Kissenbezüge"],
   织物: ["Fabric", "生地", "Stoffe"],
   工具: ["Tools", "工具", "Werkzeug"],
+  儿童用品: ["Children’s accessories", "ベビー用品", "Kinderzubehör"],
+  园艺用品: ["Gardening tools", "園芸用品", "Gartenzubehör"],
   儿童玩具: ["Toys", "おもちゃ", "Spielzeug"],
   电子配件: [
     "Electronic accessories",

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import PriceTag from "@/components/PriceTag";
 import { useEffect, useState } from "react";
 import { event } from "@/utils/ga";
@@ -100,6 +101,16 @@ function Card({ product: p }: { product: Item }) {
       {!!p.changes.length && (
         <details className="cn-changes">
           <summary>价格记录 · {p.id}</summary>
+          {p.verified && (
+            <Link
+              href={"/product/" + p.id + "?market=cn#price-history"}
+              prefetch={false}
+            >
+              <a className="block mt-2 text-ikea-blue hover:underline">
+                查看完整价格走势 →
+              </a>
+            </Link>
+          )}
           <p>仅列首次、价格或优惠变动及末次记录。未采集的日期不补价。</p>
           {p.changes
             .slice()

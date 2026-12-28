@@ -15,6 +15,9 @@ import { siteUrl } from "@/const";
 import {
   Market,
   marketKeys,
+  marketLink,
+  marketDate,
+  isMarket,
   departmentKeys,
   departments,
   Section,
@@ -56,7 +59,7 @@ export function FavoriteProvider({ children }: { children: ReactNode }) {
     <Favorites.Provider value={{ ids, toggle }}>{children}</Favorites.Provider>
   );
 }
-const flags = { jp: "🇯🇵", gb: "🇬🇧", us: "🇺🇸", de: "🇩🇪", au: "🇦🇺" };
+const flags = { cn: "🇨🇳", jp: "🇯🇵", gb: "🇬🇧", us: "🇺🇸", de: "🇩🇪", au: "🇦🇺" };
 export function Flag({ code }: { code: Market }) {
   return (
     <span className="flag" aria-hidden="true">
@@ -65,9 +68,11 @@ export function Flag({ code }: { code: Market }) {
   );
 }
 export function Header({
+  market,
   query,
   search,
 }: {
+  market?: Market;
   query?: string;
   search?: (q: string) => void;
 }) {
@@ -77,17 +82,24 @@ export function Header({
   const { locale, t } = useLocale();
   const guide =
     router.pathname === "/cn" || router.pathname.startsWith("/rooms/");
+  const drops = !!market && router.query.order === "drops";
+  const dropPath =
+    market && market !== "cn"
+      ? "/" + market + "?order=drops"
+      : "/?order=drops" + (market ? "&market=cn" : "");
   const nav = [
     ["/", t("discover")],
+    [dropPath, t("drops")],
     ["/compare", t("compare")],
-    locale === "zh-CN" ? ["/cn", "中国站"] : ["#categories", t("directory")],
+    ...(locale === "zh-CN" ? [["/cn", "中国指南"]] : []),
   ];
-  const active =
-    router.pathname === "/[market]"
-      ? "/"
-      : router.pathname.startsWith("/rooms/")
-      ? "/cn"
-      : router.pathname;
+  const active = drops
+    ? dropPath
+    : market
+    ? "/"
+    : guide
+    ? "/cn"
+    : router.pathname;
   return (
     <header className="world-header">
       <div className="world-wrap top-line">
@@ -163,11 +175,19 @@ export function Header({
   );
 }
 
-export function Footer({ meta }: { meta: Meta }) {
+export function Footer({ meta, market }: { meta: Meta; market?: Market }) {
   const { t, label, locale } = useLocale();
   const { asPath } = useRouter();
   return (
     <footer className="world-wrap world-footer" id="categories">
+      <nav aria-label={t("market")}>
+        <strong>{t("market")}</strong>
+        {marketKeys.map((key) => (
+          <Link key={key} href={marketLink(key)} prefetch={false}>
+            <a aria-current={market === key ? "page" : undefined}>{t(key)}</a>
+          </Link>
+        ))}
+      </nav>
       <nav aria-label={t("directory")}>
         <strong>{t("directory")}</strong>
         {departmentKeys.map((key) => (
@@ -190,7 +210,7 @@ export function Footer({ meta }: { meta: Meta }) {
         ))}
       </nav>
       <p>
-        {t("snapshot")} · {meta.date} ·{" "}
+        {t("snapshot")} · {market ? marketDate(market, meta) : meta.date} ·{" "}
         <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html">
           {t("rates")} {meta.rateDate}
         </a>
@@ -313,25 +333,31 @@ export function Tile({
   section?: Section;
   priority?: boolean;
 }) {
-  const { t, productLabel, unit, money, reference, locale } = useLocale();
+  const { t, productLabel, unit, money, reference, locale, terms } =
+    useLocale();
   const offer = current(p, section);
-  const estimate = reference(offer, meta);
+
   const count = p.offers.length;
-  const regional = marketKeys.includes(section as Market);
+  const regional = isMarket(section);
+  const estimate = !regional && reference(offer, meta);
+  const china = locale === "zh-CN" && offer.key === "cn";
+  const href = "/product/" + p.id + (regional ? "?market=" + section : "");
   return (
     <article className="product-card">
-      <Link href={"/product/" + p.id} prefetch={false}>
+      <Link href={href} prefetch={false}>
         <a>
           <div className="photo">
             <Photo product={p} priority={priority} />
-            <span className="flag-label">
-              <Flag code={offer.key} />
-              {t(offer.key)}
-            </span>
+            {!regional && (
+              <span className="flag-label">
+                <Flag code={offer.key} />
+                {t(offer.key)}
+              </span>
+            )}
           </div>
           <div className="product-title">
-            <h3>{p.name}</h3>
-            {count > 1 && (
+            <h3>{china ? p.cnName : p.name}</h3>
+            {!regional && count > 1 && (
               <span>
                 <Icon name="compare" size={14} />
                 {t("countries", count)}
@@ -339,7 +365,7 @@ export function Tile({
             )}
           </div>
           <p className="product-kind">
-            {productLabel(p)}
+            {china ? p.cnDescription : productLabel(p)}
             {offer.unit && " · " + unit(offer.unit)}
           </p>
           <div className="tile-price">
@@ -349,6 +375,17 @@ export function Tile({
                 <small>{t("from")}</small>
               )}
             <PriceTag value={money(offer)} />
+            {terms(offer) && <small>{terms(offer)}</small>}
+            {regional && offer.drop && (
+              <span className="reduction">
+                −
+                {Number(
+                  (100 * (1 - offer.price / offer.drop.previous)).toFixed(1)
+                )}
+                % · <s>{money({ ...offer, price: offer.drop.previous })}</s>
+                <small>{t("since", offer.drop.since)}</small>
+              </span>
+            )}
             {estimate && <span>{estimate}</span>}
             {!regional &&
               count > 1 &&
@@ -356,6 +393,22 @@ export function Tile({
                 <small>{t("from")}</small>
               )}
           </div>
+          {regional && (count > 1 || offer.history) && (
+            <div className="tile-links">
+              {offer.history && (
+                <span>
+                  <Icon name="trend" size={15} />
+                  {t("history")}
+                </span>
+              )}
+              {count > 1 && (
+                <span>
+                  <Icon name="compare" size={14} />
+                  {t("countries", count)}
+                </span>
+              )}
+            </div>
+          )}
         </a>
       </Link>
       <Save product={p} />

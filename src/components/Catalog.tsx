@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/router";
 import Head from "next/head";
 import Link from "next/link";
 import Banner from "./Banner";
@@ -19,6 +20,10 @@ export default function Catalog({
   source,
 }: PageData) {
   const [query, setQuery] = useState("");
+  const {
+    query: { q },
+  } = useRouter();
+  useEffect(() => setQuery(typeof q === "string" ? q : ""), [q]);
   const home = room === "all";
   const title = home
     ? "宜家中国低价好物与人民币价格 | IKEA Low Price China"

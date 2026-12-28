@@ -4,7 +4,16 @@ import { useLocale } from "@/i18n";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { siteUrl } from "@/const";
-import { Detail, markets, formatId, departmentPath } from "@/world";
+import {
+  inSection,
+  Detail,
+  marketDate,
+  markets,
+  formatId,
+  departmentPath,
+} from "@/world";
+import { useMarket } from "./useMarket";
+import PriceHistory from "./PriceHistory";
 import { Icon } from "./Icon";
 import { Flag, Footer, Header, Photo, Save, Seo, Tile } from "./Shell";
 
@@ -12,7 +21,14 @@ export default function Details(props: Detail) {
   return <ProductPage key={props.product.id} {...props} />;
 }
 function ProductPage({ product: p, meta, sources, related }: Detail) {
-  const [selected, setSelected] = useState(0);
+  const market = useMarket();
+  const [choice, setChoice] = useState<number>();
+  const selected =
+    choice ??
+    Math.max(
+      0,
+      sources.findIndex((s) => s.key === market)
+    );
   const active = sources[selected];
   useEffect(() => {
     track("view_item", {
@@ -23,6 +39,8 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
   const path = "/product/" + p.id;
   const {
     t,
+    terms,
+    locale,
     label: translate,
     productLabel,
     unit,
@@ -30,7 +48,10 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
     money,
     reference,
   } = useLocale();
-  const label = p.name + " " + productLabel(p);
+  const label =
+    (locale === "zh-CN" && p.cnName ? p.cnName : p.name) +
+    " " +
+    productLabel(p);
   const description = t(
     "productDescription",
     label,
@@ -80,47 +101,71 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
           <section>
             <h1>{label}</h1>
             <p className="sku">
-              {t("item")} {formatId(p.id)} · {t("checked", meta.date)}
+              {t("item")} {formatId(p.id)}
             </p>
             <h2>{p.offers.length > 1 ? t("sameItem") : t("price")}</h2>
             <div className="offer-list">
-              {sources.map((source, i) => (
-                <a
-                  key={source.key}
-                  href={source.url}
-                  onClick={() =>
-                    track("ikea_offer_click", {
-                      item_id: p.id,
-                      market: source.key,
-                      currency: markets[source.key].currency,
-                      price: p.offers[i].price,
-                    })
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <span>
-                    <b>
-                      <Flag code={source.key} />
-                      {t(source.key)}
-                    </b>
-                    <small lang={source.key === "de" ? "de" : "en"}>
-                      {source.description}
-                    </small>
-                  </span>
-                  <span>
-                    <PriceTag value={money(p.offers[i])} />
-                    {p.offers[i].unit && (
-                      <small>/ {unit(p.offers[i].unit)}</small>
-                    )}
-                    <small>{reference(p.offers[i], meta)}</small>
-                  </span>
-                  <Icon name="out" size={18} />
-                </a>
-              ))}
+              {sources
+                .map((source, i) => ({ source, i }))
+                .sort(
+                  (a, b) =>
+                    Number(b.source.key === market) -
+                    Number(a.source.key === market)
+                )
+                .map(({ source, i }) => (
+                  <a
+                    key={source.key}
+                    href={source.url}
+                    onClick={() =>
+                      track("ikea_offer_click", {
+                        item_id: p.id,
+                        market: source.key,
+                        currency: markets[source.key].currency,
+                        price: p.offers[i].price,
+                      })
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span>
+                      <b>
+                        <Flag code={source.key} />
+                        {t(source.key)}
+                      </b>
+                      <small
+                        lang={
+                          source.key === "de"
+                            ? "de"
+                            : source.key === "cn"
+                            ? "zh-CN"
+                            : "en"
+                        }
+                      >
+                        {source.description}
+                      </small>
+                      <small>
+                        {t("checked", marketDate(source.key, meta))}
+                      </small>
+                    </span>
+                    <span>
+                      {terms(p.offers[i]) && (
+                        <small>
+                          {terms(p.offers[i])} ·{" "}
+                          {t("until", p.offers[i].expires!)}
+                        </small>
+                      )}
+                      <PriceTag value={money(p.offers[i])} />
+                      {p.offers[i].unit && (
+                        <small>/ {unit(p.offers[i].unit)}</small>
+                      )}
+                      <small>{reference(p.offers[i], meta)}</small>
+                    </span>
+                    <Icon name="out" size={18} />
+                  </a>
+                ))}
             </div>
             <p className="fineprint">{t("note")}</p>
-            <div className="history-title">
+            <div className="history-title" id="price-history">
               <h2>
                 <Icon name="clock" size={18} />
                 {t("history")}
@@ -128,7 +173,7 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
               <select
                 aria-label={t("historyMarket")}
                 value={selected}
-                onChange={(e) => setSelected(Number(e.target.value))}
+                onChange={(e) => setChoice(Number(e.target.value))}
               >
                 {sources.map(({ key }, i) => (
                   <option key={key} value={i}>
@@ -137,27 +182,26 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
                 ))}
               </select>
             </div>
-            <div className="history">
-              {active.history
-                .slice()
-                .reverse()
-                .map(([date, price]) => (
-                  <div key={date}>
-                    <span>{date}</span>
-                    <PriceTag value={money({ ...p.offers[selected], price })} />
-                  </div>
-                ))}
-            </div>
-            {active.history.length === 1 && (
-              <p className="fineprint">{t("once")}</p>
-            )}
+            <PriceHistory
+              key={active.key}
+              rows={active.history}
+              offer={p.offers[selected]}
+            />
           </section>
         </div>
         <h2 className="related">{t("related", translate(p.category))}</h2>
         <div className="product-grid">
-          {related.map((product) => (
-            <Tile key={product.id} product={product} meta={meta} />
-          ))}
+          {related
+            .filter((p) => inSection(p, active.key))
+            .slice(0, 4)
+            .map((product) => (
+              <Tile
+                section={active.key}
+                key={product.id}
+                product={product}
+                meta={meta}
+              />
+            ))}
         </div>
       </main>
       <Footer meta={meta} />

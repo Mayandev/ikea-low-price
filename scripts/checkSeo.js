@@ -104,14 +104,49 @@ for (const { locale, path } of pages) {
     assert.equal(schema.offers.length, product.offers.length);
     for (const [i, offer] of product.offers.entries()) {
       const entry = schema.offers[i];
-      assert.equal(entry.priceCurrency, markets[offer.key].currency);
+      assert.equal(
+        entry.priceCurrency,
+        offer.key === "cn" ? "CNY" : markets[offer.key].currency
+      );
       assert.equal(entry.price, offer.price);
       assert(
-        entry.url.endsWith("-" + product.id + "/") &&
+        (offer.key === "cn"
+          ? entry.url === "https://www.ikea.cn/cn/zh/p/" + product.id + "/"
+          : entry.url.endsWith("-" + product.id + "/")) &&
           html.includes('href="' + entry.url + '"')
       );
     }
     continue;
+  }
+  if (path === "/" || markets[path.slice(1)]) {
+    const key =
+      path === "/"
+        ? { "zh-CN": "cn", en: "us", ja: "jp", "de-DE": "de" }[locale]
+        : path.slice(1);
+    const regional = products.filter((p) =>
+      p.offers.some((o) => o.key === key)
+    );
+    const { pageProps } = JSON.parse(
+      read(".next/server/pages" + route + ".json")
+    );
+    assert.equal(pageProps.total, regional.length);
+    assert.deepEqual(
+      pageProps.initial,
+      regional.slice(0, pageProps.initial.length)
+    );
+    assert(!html.includes('class="flag-label"'), route + " redundant flag");
+    for (const p of pageProps.initial) {
+      assert(
+        html.includes(
+          'href="' +
+            localPath(locale, "/product/" + p.id) +
+            "?market=" +
+            key +
+            '"'
+        ),
+        route + " lost selected market"
+      );
+    }
   }
   if (guides.includes(path)) {
     const { pageProps } = JSON.parse(
