@@ -28,7 +28,9 @@ export function useMarket(fixed?: Market) {
     setMarket(selected || preferred(router.locale));
     if (
       selected &&
-      (router.pathname === "/" || router.pathname === "/[market]")
+      (router.pathname === "/" ||
+        router.pathname === "/[market]" ||
+        router.pathname.startsWith("/budget/"))
     ) {
       try {
         localStorage.setItem(key, selected);

@@ -1,3 +1,5 @@
+import { Budget, collection, levels, readMax } from "@/budget";
+import BudgetPicker from "./BudgetPicker";
 import PriceTag from "@/components/PriceTag";
 import { event as track } from "@/utils/ga";
 import { useState, useEffect, useContext, useMemo } from "react";
@@ -6,6 +8,7 @@ import Link from "next/link";
 import {
   current,
   departmentKey,
+  departments,
   inSection,
   Listing,
   markets,
@@ -64,14 +67,16 @@ const defaults: Filter = {
   limit: perPage,
 };
 type Query = Record<string, string | string[] | undefined>;
-function readFilters(params: Query): Filter {
+function readFilters(params: Query, budget?: Budget): Filter {
   const { q, category, order, limit } = params;
   return {
     q: typeof q === "string" ? q : "",
     category:
-      categories.find(
-        ([c]) => category === c || category === departmentKey(c)
-      )?.[0] || defaults.category,
+      budget && budget.department !== "all"
+        ? departments[budget.department]
+        : categories.find(
+            ([c]) => category === c || category === departmentKey(c)
+          )?.[0] || defaults.category,
     order:
       orders.find(
         (o, i) =>
@@ -130,28 +135,44 @@ function ComparisonRows({
   );
 }
 let cached: { version: string; items: Product[] } | undefined;
-export default function Discover({ section, initial, total, meta }: Listing) {
+export default function Discover({
+  section,
+  initial,
+  total,
+  meta,
+  budget,
+}: Listing) {
   const router = useRouter();
   const { ids } = useContext(Favorites);
   const [index, setIndex] = useState<Product[]>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [filters, setFilters] = useState(defaults);
+  const [filters, setFilters] = useState(() => readFilters({}, budget));
   const compare = section === "compare";
   const saved = section === "saved";
   const market = useMarket(isMarket(section) ? section : undefined);
   const regional = !compare && !saved;
   const scope = regional ? market : section;
   const drops = regional && filters.order === "drops";
-  const path = section === "all" ? "/" : "/" + section;
-  const { t, locale, url, label } = useLocale();
+  const max = budget?.max || (regional ? readMax(router.query.max, market) : 0);
+  const base = section === "all" || section === "cn" ? "/" : "/" + section;
+  const path = budget?.path || base;
+  const { t, locale, url, label, amount, budgetName } = useLocale();
   const country = t(market);
   const hero = isMarket(section) ? t("marketHero", country) : t("hero");
   const highlight = isMarket(section)
     ? t("marketHighlight", country)
     : t("highlight");
-  const title = compare ? t("compare") : saved ? t("saved") : hero + highlight;
-  const description = compare
+  const title = budget
+    ? budgetName(budget)
+    : compare
+    ? t("compare")
+    : saved
+    ? t("saved")
+    : hero + highlight;
+  const description = budget
+    ? t("budgetDescription", title, country, total)
+    : compare
     ? t("compareDescription", total)
     : saved
     ? t("savedDescription")
@@ -160,8 +181,8 @@ export default function Discover({ section, initial, total, meta }: Listing) {
     : t("homeDescription");
   useEffect(() => {
     if (!router.isReady) return;
-    setFilters(readFilters(router.query));
-  }, [router.isReady, router.query]);
+    setFilters(readFilters(router.query, budget));
+  }, [router.isReady, router.query, budget]);
   useEffect(() => {
     if (cached?.version === meta.version) {
       setIndex(cached.items);
@@ -185,20 +206,29 @@ export default function Discover({ section, initial, total, meta }: Listing) {
     return () => controller.abort();
   }, [attempt, meta.version]);
   const { q, category, order, limit } = filters;
-  function update(changes: Partial<Filter>) {
-    const next = { ...filters, limit: perPage, ...changes };
-    setFilters(next);
+  function destination(next: Filter, ceiling: number) {
+    const department = departmentKey(next.category);
+    const page =
+      regional && ceiling ? collection(market, ceiling, department) : undefined;
     const query: Record<string, string> = {};
-    if (section === "all") query.market = market;
-    (Object.keys(next) as (keyof Filter)[]).forEach((k) => {
-      if (next[k] !== defaults[k])
-        query[k] =
-          k === "category" ? departmentKey(next.category) : String(next[k]);
-    });
-    router.replace({ pathname: path, query }, undefined, {
-      shallow: true,
-      scroll: false,
-    });
+    if (!page && base === "/") query.market = market;
+    if (ceiling && !page) query.max = String(ceiling);
+    if (next.q) query.q = next.q;
+    if (department !== "all" && department !== page?.department)
+      query.category = department;
+    if (next.order !== defaults.order) query.order = next.order;
+    if (next.limit !== perPage) query.limit = String(next.limit);
+    return { pathname: page?.path || base, query };
+  }
+  function update(changes: Partial<Filter>, ceiling = max) {
+    const next = { ...filters, limit: perPage, ...changes };
+    const target = destination(next, ceiling);
+    if (target.pathname !== path || ceiling !== max) {
+      router.push(target, undefined, { scroll: false });
+      return;
+    }
+    setFilters(next);
+    router.replace(target, undefined, { shallow: true, scroll: false });
   }
   const catalogue = useMemo(
     () => (index || initial).filter((p) => inSection(p, scope, ids)),
@@ -208,6 +238,7 @@ export default function Discover({ section, initial, total, meta }: Listing) {
     const query = normalize(q);
     const list = catalogue.filter(
       (p) =>
+        (!max || current(p, scope).price <= max) &&
         (!drops || current(p, scope).drop) &&
         (!regional || order !== "tracked" || current(p, scope).history) &&
         (category === "全部" || p.category === category) &&
@@ -243,7 +274,7 @@ export default function Discover({ section, initial, total, meta }: Listing) {
       list.sort((a, b) => b.offers.length - a.offers.length);
     else if (saved) list.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
     return list;
-  }, [catalogue, scope, ids, category, order, regional, saved, q, drops]);
+  }, [catalogue, scope, ids, category, order, regional, saved, q, drops, max]);
   // Report the settled result count, never the visitor's raw search text.
   useEffect(() => {
     if (!q.trim() || !index) return;
@@ -259,25 +290,35 @@ export default function Discover({ section, initial, total, meta }: Listing) {
   }, [q, index, results.length, scope]);
   const shown = results.slice(0, limit);
   const count = index
-    ? catalogue.length
+    ? max
+      ? results.length
+      : catalogue.length
     : section === "all" && market !== defaultMarket(locale)
     ? undefined
     : total;
   const hasHistory =
     regional && catalogue.some((p) => current(p, scope).history);
   const emptyRanking =
-    drops && index && !q && category === "全部" && !results.length;
+    drops && index && !max && !q && category === "全部" && !results.length;
+  const affordable =
+    emptyRanking && collection(market, levels[market][0], "all");
+  const extraFilters =
+    q ||
+    (!budget && max > 0) ||
+    order !== defaults.order ||
+    departmentKey(category) !== (budget?.department || "all");
   const marketQuery = {
     ...(q && { q }),
     ...(category !== "全部" && { category: departmentKey(category) }),
     ...(order !== orders[0] && order !== "tracked" && { order }),
   };
-  const pageTitle =
-    section === "all"
-      ? t("homeTitle")
-      : compare
-      ? t("compareTitle")
-      : title + t("suffix");
+  const pageTitle = budget
+    ? t("budgetTitle", title, country)
+    : section === "all"
+    ? t("homeTitle")
+    : compare
+    ? t("compareTitle")
+    : title + t("suffix");
   const schema =
     section === "all"
       ? {
@@ -295,6 +336,17 @@ export default function Discover({ section, initial, total, meta }: Listing) {
           url: url(path),
           inLanguage: locale,
           description,
+          ...(budget && {
+            mainEntity: {
+              "@type": "ItemList",
+              itemListElement: initial.map((p, i) => ({
+                "@type": "ListItem",
+                position: i + 1,
+                url: url("/product/" + p.id),
+                name: p.name,
+              })),
+            },
+          }),
         };
   return (
     <div className="world">
@@ -311,15 +363,21 @@ export default function Discover({ section, initial, total, meta }: Listing) {
       />
       <main className="world-wrap">
         {!saved && !compare ? (
-          <section className="world-hero">
+          <section
+            className={"world-hero" + (budget ? " collection-hero" : "")}
+          >
             <div className="hero-text">
               {locale !== "en" || isMarket(section) ? (
                 <strong className="eyebrow">IKEA Low Price</strong>
               ) : null}
-              <h1>
-                {hero}
-                <span>{highlight}</span>
-              </h1>
+              {budget ? (
+                <h1>{title}</h1>
+              ) : (
+                <h1>
+                  {hero}
+                  <span>{highlight}</span>
+                </h1>
+              )}
               <div className="market-info">
                 <label className="market-picker">
                   <Flag code={market} />
@@ -353,6 +411,17 @@ export default function Discover({ section, initial, total, meta }: Listing) {
                 </span>
               </div>
             </div>
+            {!drops && (
+              <BudgetPicker
+                key={market}
+                market={market}
+                max={max}
+                href={(value) =>
+                  destination({ ...filters, limit: perPage }, value)
+                }
+                apply={(value) => update({}, value)}
+              />
+            )}
           </section>
         ) : (
           <section className="world-intro">
@@ -410,16 +479,17 @@ export default function Discover({ section, initial, total, meta }: Listing) {
             </label>
           </div>
         )}
-        {!emptyRanking && (q || category !== "全部" || order !== orders[0]) && (
+        {!emptyRanking && extraFilters && (
           <div className="results-line">
-            <span>
+            <span aria-live="polite">
               {q && `“${q}” · `}
+              {max > 0 && t("within", amount(market, max)) + " · "}
               {index ? t("results", results.length) : t("loading")}
               {!regional &&
                 (order === orders[1] || order === orders[2]) &&
                 " · " + t("sorted")}
             </span>
-            <button onClick={() => update(defaults)}>
+            <button onClick={() => update(defaults, 0)}>
               {t("clear")} <Icon name="close" size={15} />
             </button>
           </div>
@@ -452,10 +522,15 @@ export default function Discover({ section, initial, total, meta }: Listing) {
           <div className="world-empty">
             {index ? (
               <>
-                {drops && !q && category === "全部" ? (
+                {emptyRanking ? (
                   <>
                     <h2>{t("noDrops")}</h2>
                     <p>{t("tracking")}</p>
+                    {affordable && (
+                      <Link href={affordable.path} prefetch={false}>
+                        <a>{budgetName(affordable)} →</a>
+                      </Link>
+                    )}
                     {hasHistory && (
                       <button onClick={() => update({ order: "tracked" })}>
                         {t("tracked")} →
@@ -470,10 +545,17 @@ export default function Discover({ section, initial, total, meta }: Listing) {
                     在中国指南中查旧货号 →
                   </Link>
                 )}
+                {max > 0 && (
+                  <button onClick={() => update({}, 0)}>
+                    {t("clearBudget")}
+                  </button>
+                )}
                 {saved && !ids.length ? (
-                  <Link href="/">{t("discover")} →</Link>
+                  <Link href="/">
+                    <a>{t("discover")} →</a>
+                  </Link>
                 ) : (
-                  <button onClick={() => update(defaults)}>
+                  <button onClick={() => update(defaults, 0)}>
                     {t("viewAll")}
                   </button>
                 )}

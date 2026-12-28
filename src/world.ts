@@ -1,3 +1,4 @@
+import type { Budget } from "./budget";
 import departments from "../data/sections.json";
 import international from "../data/markets.json";
 
@@ -60,6 +61,7 @@ export type Meta = {
   version: string;
 };
 export type Listing = {
+  budget?: Budget;
   section: Section;
   meta: Meta;
   initial: Product[];

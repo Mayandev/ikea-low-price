@@ -53,6 +53,8 @@ async function check() {
     "/cn",
     "/ja/compare",
     "/en/category/storage",
+    "/budget/cn/up-to-10",
+    "/en/budget/us/furniture-up-to-50",
     path,
   ]) {
     const html = await get(page);

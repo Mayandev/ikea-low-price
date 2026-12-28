@@ -1,5 +1,6 @@
 import { useRouter } from "next/router";
-import { markets, Offer, Meta, Product } from "@/world";
+import type { Budget } from "@/budget";
+import { markets, Market, departments, Offer, Meta, Product } from "@/world";
 import { labels } from "@/labels";
 import locales from "../data/locales.json";
 import { siteUrl } from "@/const";
@@ -133,6 +134,43 @@ const messages = {
   de: ["德国", "Germany", "ドイツ", "Deutschland"],
   au: ["澳大利亚", "Australia", "オーストラリア", "Australien"],
   global: ["全球", "Global", "世界", "Weltweit"],
+  maxPrice: ["预算上限", "Max price", "予算の上限", "Preis bis"],
+  unlimited: ["不限", "Any", "指定なし", "Alle"],
+  close: ["关闭", "Close", "閉じる", "Schließen"],
+  custom: ["自定义", "Custom", "金額指定", "Eigener Preis"],
+  apply: ["确定", "Apply", "適用", "Anwenden"],
+  clearBudget: [
+    "取消预算限制",
+    "Remove price limit",
+    "予算の上限を解除",
+    "Preisgrenze entfernen",
+  ],
+  budgetNav: [
+    "按预算选",
+    "Shop by budget",
+    "予算から探す",
+    "Nach Budget stöbern",
+  ],
+  within: ["{0}以内", "Up to {0}", "{0}以下", "Bis {0}"],
+  finds: ["好物", "Finds", "おすすめ", "Produkte"],
+  budgetName: [
+    "宜家 {0}以内{1}",
+    "IKEA {1} for {0} or less",
+    "{0}以下のイケアの{1}",
+    "IKEA {1} bis {0}",
+  ],
+  budgetTitle: [
+    "{0}｜{1} · IKEA Low Price",
+    "{0} | {1} · IKEA Low Price",
+    "{0}｜{1}のイケア低価格商品",
+    "{0} | {1} · IKEA Tiefpreise",
+  ],
+  budgetDescription: [
+    "{0}，共 {2} 款。按宜家{1}站单件或整包标价筛选，查看商品货号、当地价格和价格记录。",
+    "{0} at IKEA {1}. Browse {2} items by local item or pack price and check article numbers and price history.",
+    "{0}を{2}点掲載。イケア（{1}）の現地価格で商品番号や価格推移を確認。セット商品はセット価格で絞り込みます。",
+    "{0} bei IKEA in der Region {1}. Entdecke {2} Artikel mit lokalen Stück- oder Packungspreisen, Artikelnummern und Preisverlauf.",
+  ],
   market: ["切换市场", "Choose market", "国を選択", "Land wählen"],
   homeTitle: [
     "IKEA Low Price Products | 宜家低价好物",
@@ -325,6 +363,28 @@ export function useLocale() {
   };
   const money = (o: Offer) =>
     format(o.price, markets[o.key].symbol, markets[o.key].currency);
+  function amount(key: Market, value: number, compact = false) {
+    const currency = markets[key].currency;
+    const n = value.toLocaleString(locale, { maximumFractionDigits: 2 });
+    if (locale === "zh-CN" && key === "cn" && !compact) return n + " 元";
+    if (locale === "ja" && key === "jp") return n + "円";
+    const symbol =
+      key === "us"
+        ? "$"
+        : key === "jp" && compact
+        ? "¥"
+        : key === "cn" && locale === "ja" && !compact
+        ? "元"
+        : markets[key].symbol;
+    return locale === "de-DE" || symbol === "元"
+      ? n + " " + symbol
+      : symbol + n;
+  }
+  function budgetName(b: Budget) {
+    const kind =
+      b.department === "all" ? t("finds") : label(departments[b.department]);
+    return t("budgetName", amount(b.market, b.max), kind);
+  }
   const terms = (o: Offer) =>
     o.member ? t("member") : o.expires ? t("promo") : "";
   const reference = (o: Offer, meta: Meta, always = false) => {
@@ -344,6 +404,8 @@ export function useLocale() {
     locale,
     t,
     label,
+    amount,
+    budgetName,
     productLabel,
     terms,
     unit,

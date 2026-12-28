@@ -8,6 +8,7 @@ const { locales, origin, localPath } = require("./site");
 const root = path.resolve(__dirname, "..");
 const rooms = require("../public/roomMap.json");
 const markets = require("../data/markets.json");
+const { budgets } = require("./budgets");
 const picks = require("../data/featured.json");
 
 function prepare() {
@@ -87,13 +88,11 @@ function prepare() {
       })
       .sort((a, b) => a.cny - b.cny);
     const local = rows.cn && "/featured/cn/" + rows.cn.image.split("/").pop();
-    const image =
-      picks.includes(id) &&
-      fs.existsSync(path.join(root, "public/featured", id + ".jpg"))
-        ? "/featured/" + id + ".jpg"
-        : local && fs.existsSync(path.join(root, "public", local))
-        ? local
-        : primary.image.replace("?f=xxs", "?f=xs");
+    const image = fs.existsSync(path.join(root, "public/featured", id + ".jpg"))
+      ? "/featured/" + id + ".jpg"
+      : local && fs.existsSync(path.join(root, "public", local))
+      ? local
+      : primary.image.replace("?f=xxs", "?f=xs");
     return {
       id,
       name: primary.name.replace(/\s*[\u4e00-\u9fff].*$/, ""),
@@ -123,6 +122,7 @@ function prepare() {
     "/",
     ...Object.keys(markets).map((key) => "/" + key),
     "/compare",
+    ...budgets.map((b) => b.path),
     ...Object.keys(require("../data/sections.json")).map(
       (key) => "/category/" + key
     ),

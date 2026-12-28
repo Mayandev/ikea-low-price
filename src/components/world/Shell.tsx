@@ -1,3 +1,4 @@
+import { collections } from "@/budget";
 import PriceTag from "@/components/PriceTag";
 import { event as track } from "@/utils/ga";
 import { languages, locales, pageUrl, useLocale } from "@/i18n";
@@ -176,10 +177,22 @@ export function Header({
 }
 
 export function Footer({ meta, market }: { meta: Meta; market?: Market }) {
-  const { t, label, locale } = useLocale();
+  const { t, label, locale, budgetName } = useLocale();
   const { asPath } = useRouter();
   return (
     <footer className="world-wrap world-footer" id="categories">
+      {market && (
+        <nav aria-label={t("budgetNav")}>
+          <strong>{t("budgetNav")}</strong>
+          {collections
+            .filter((b) => b.market === market)
+            .map((b) => (
+              <Link key={b.slug} href={b.path} prefetch={false}>
+                {budgetName(b)}
+              </Link>
+            ))}
+        </nav>
+      )}
       <nav aria-label={t("market")}>
         <strong>{t("market")}</strong>
         {marketKeys.map((key) => (

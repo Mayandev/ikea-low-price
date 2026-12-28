@@ -7,6 +7,42 @@
   <url><loc>https://furniradar.com/de</loc></url>
   <url><loc>https://furniradar.com/au</loc></url>
   <url><loc>https://furniradar.com/compare</loc></url>
+  <url><loc>https://furniradar.com/budget/cn/up-to-10</loc></url>
+  <url><loc>https://furniradar.com/budget/cn/up-to-20</loc></url>
+  <url><loc>https://furniradar.com/budget/cn/up-to-50</loc></url>
+  <url><loc>https://furniradar.com/budget/cn/up-to-100</loc></url>
+  <url><loc>https://furniradar.com/budget/cn/storage-up-to-50</loc></url>
+  <url><loc>https://furniradar.com/budget/cn/furniture-up-to-100</loc></url>
+  <url><loc>https://furniradar.com/budget/jp/up-to-300</loc></url>
+  <url><loc>https://furniradar.com/budget/jp/up-to-500</loc></url>
+  <url><loc>https://furniradar.com/budget/jp/up-to-1000</loc></url>
+  <url><loc>https://furniradar.com/budget/jp/up-to-3000</loc></url>
+  <url><loc>https://furniradar.com/budget/jp/storage-up-to-1000</loc></url>
+  <url><loc>https://furniradar.com/budget/jp/furniture-up-to-3000</loc></url>
+  <url><loc>https://furniradar.com/budget/us/up-to-5</loc></url>
+  <url><loc>https://furniradar.com/budget/us/up-to-10</loc></url>
+  <url><loc>https://furniradar.com/budget/us/up-to-20</loc></url>
+  <url><loc>https://furniradar.com/budget/us/up-to-50</loc></url>
+  <url><loc>https://furniradar.com/budget/us/storage-up-to-20</loc></url>
+  <url><loc>https://furniradar.com/budget/us/furniture-up-to-50</loc></url>
+  <url><loc>https://furniradar.com/budget/gb/up-to-2</loc></url>
+  <url><loc>https://furniradar.com/budget/gb/up-to-5</loc></url>
+  <url><loc>https://furniradar.com/budget/gb/up-to-10</loc></url>
+  <url><loc>https://furniradar.com/budget/gb/up-to-25</loc></url>
+  <url><loc>https://furniradar.com/budget/gb/storage-up-to-10</loc></url>
+  <url><loc>https://furniradar.com/budget/gb/furniture-up-to-25</loc></url>
+  <url><loc>https://furniradar.com/budget/de/up-to-2</loc></url>
+  <url><loc>https://furniradar.com/budget/de/up-to-5</loc></url>
+  <url><loc>https://furniradar.com/budget/de/up-to-10</loc></url>
+  <url><loc>https://furniradar.com/budget/de/up-to-25</loc></url>
+  <url><loc>https://furniradar.com/budget/de/storage-up-to-10</loc></url>
+  <url><loc>https://furniradar.com/budget/de/furniture-up-to-25</loc></url>
+  <url><loc>https://furniradar.com/budget/au/up-to-5</loc></url>
+  <url><loc>https://furniradar.com/budget/au/up-to-10</loc></url>
+  <url><loc>https://furniradar.com/budget/au/up-to-20</loc></url>
+  <url><loc>https://furniradar.com/budget/au/up-to-50</loc></url>
+  <url><loc>https://furniradar.com/budget/au/storage-up-to-20</loc></url>
+  <url><loc>https://furniradar.com/budget/au/furniture-up-to-50</loc></url>
   <url><loc>https://furniradar.com/category/furniture</loc></url>
   <url><loc>https://furniradar.com/category/storage</loc></url>
   <url><loc>https://furniradar.com/category/kitchen</loc></url>
@@ -1227,6 +1263,42 @@
   <url><loc>https://furniradar.com/en/de</loc></url>
   <url><loc>https://furniradar.com/en/au</loc></url>
   <url><loc>https://furniradar.com/en/compare</loc></url>
+  <url><loc>https://furniradar.com/en/budget/cn/up-to-10</loc></url>
+  <url><loc>https://furniradar.com/en/budget/cn/up-to-20</loc></url>
+  <url><loc>https://furniradar.com/en/budget/cn/up-to-50</loc></url>
+  <url><loc>https://furniradar.com/en/budget/cn/up-to-100</loc></url>
+  <url><loc>https://furniradar.com/en/budget/cn/storage-up-to-50</loc></url>
+  <url><loc>https://furniradar.com/en/budget/cn/furniture-up-to-100</loc></url>
+  <url><loc>https://furniradar.com/en/budget/jp/up-to-300</loc></url>
+  <url><loc>https://furniradar.com/en/budget/jp/up-to-500</loc></url>
+  <url><loc>https://furniradar.com/en/budget/jp/up-to-1000</loc></url>
+  <url><loc>https://furniradar.com/en/budget/jp/up-to-3000</loc></url>
+  <url><loc>https://furniradar.com/en/budget/jp/storage-up-to-1000</loc></url>
+  <url><loc>https://furniradar.com/en/budget/jp/furniture-up-to-3000</loc></url>
+  <url><loc>https://furniradar.com/en/budget/us/up-to-5</loc></url>
+  <url><loc>https://furniradar.com/en/budget/us/up-to-10</loc></url>
+  <url><loc>https://furniradar.com/en/budget/us/up-to-20</loc></url>
+  <url><loc>https://furniradar.com/en/budget/us/up-to-50</loc></url>
+  <url><loc>https://furniradar.com/en/budget/us/storage-up-to-20</loc></url>
+  <url><loc>https://furniradar.com/en/budget/us/furniture-up-to-50</loc></url>
+  <url><loc>https://furniradar.com/en/budget/gb/up-to-2</loc></url>
+  <url><loc>https://furniradar.com/en/budget/gb/up-to-5</loc></url>
+  <url><loc>https://furniradar.com/en/budget/gb/up-to-10</loc></url>
+  <url><loc>https://furniradar.com/en/budget/gb/up-to-25</loc></url>
+  <url><loc>https://furniradar.com/en/budget/gb/storage-up-to-10</loc></url>
+  <url><loc>https://furniradar.com/en/budget/gb/furniture-up-to-25</loc></url>
+  <url><loc>https://furniradar.com/en/budget/de/up-to-2</loc></url>
+  <url><loc>https://furniradar.com/en/budget/de/up-to-5</loc></url>
+  <url><loc>https://furniradar.com/en/budget/de/up-to-10</loc></url>
+  <url><loc>https://furniradar.com/en/budget/de/up-to-25</loc></url>
+  <url><loc>https://furniradar.com/en/budget/de/storage-up-to-10</loc></url>
+  <url><loc>https://furniradar.com/en/budget/de/furniture-up-to-25</loc></url>
+  <url><loc>https://furniradar.com/en/budget/au/up-to-5</loc></url>
+  <url><loc>https://furniradar.com/en/budget/au/up-to-10</loc></url>
+  <url><loc>https://furniradar.com/en/budget/au/up-to-20</loc></url>
+  <url><loc>https://furniradar.com/en/budget/au/up-to-50</loc></url>
+  <url><loc>https://furniradar.com/en/budget/au/storage-up-to-20</loc></url>
+  <url><loc>https://furniradar.com/en/budget/au/furniture-up-to-50</loc></url>
   <url><loc>https://furniradar.com/en/category/furniture</loc></url>
   <url><loc>https://furniradar.com/en/category/storage</loc></url>
   <url><loc>https://furniradar.com/en/category/kitchen</loc></url>
@@ -2447,6 +2519,42 @@
   <url><loc>https://furniradar.com/ja/de</loc></url>
   <url><loc>https://furniradar.com/ja/au</loc></url>
   <url><loc>https://furniradar.com/ja/compare</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/cn/up-to-10</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/cn/up-to-20</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/cn/up-to-50</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/cn/up-to-100</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/cn/storage-up-to-50</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/cn/furniture-up-to-100</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/jp/up-to-300</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/jp/up-to-500</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/jp/up-to-1000</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/jp/up-to-3000</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/jp/storage-up-to-1000</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/jp/furniture-up-to-3000</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/us/up-to-5</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/us/up-to-10</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/us/up-to-20</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/us/up-to-50</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/us/storage-up-to-20</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/us/furniture-up-to-50</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/gb/up-to-2</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/gb/up-to-5</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/gb/up-to-10</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/gb/up-to-25</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/gb/storage-up-to-10</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/gb/furniture-up-to-25</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/de/up-to-2</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/de/up-to-5</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/de/up-to-10</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/de/up-to-25</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/de/storage-up-to-10</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/de/furniture-up-to-25</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/au/up-to-5</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/au/up-to-10</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/au/up-to-20</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/au/up-to-50</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/au/storage-up-to-20</loc></url>
+  <url><loc>https://furniradar.com/ja/budget/au/furniture-up-to-50</loc></url>
   <url><loc>https://furniradar.com/ja/category/furniture</loc></url>
   <url><loc>https://furniradar.com/ja/category/storage</loc></url>
   <url><loc>https://furniradar.com/ja/category/kitchen</loc></url>
@@ -3667,6 +3775,42 @@
   <url><loc>https://furniradar.com/de-DE/de</loc></url>
   <url><loc>https://furniradar.com/de-DE/au</loc></url>
   <url><loc>https://furniradar.com/de-DE/compare</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/cn/up-to-10</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/cn/up-to-20</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/cn/up-to-50</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/cn/up-to-100</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/cn/storage-up-to-50</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/cn/furniture-up-to-100</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/jp/up-to-300</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/jp/up-to-500</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/jp/up-to-1000</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/jp/up-to-3000</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/jp/storage-up-to-1000</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/jp/furniture-up-to-3000</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/us/up-to-5</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/us/up-to-10</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/us/up-to-20</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/us/up-to-50</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/us/storage-up-to-20</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/us/furniture-up-to-50</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/gb/up-to-2</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/gb/up-to-5</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/gb/up-to-10</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/gb/up-to-25</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/gb/storage-up-to-10</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/gb/furniture-up-to-25</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/de/up-to-2</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/de/up-to-5</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/de/up-to-10</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/de/up-to-25</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/de/storage-up-to-10</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/de/furniture-up-to-25</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/au/up-to-5</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/au/up-to-10</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/au/up-to-20</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/au/up-to-50</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/au/storage-up-to-20</loc></url>
+  <url><loc>https://furniradar.com/de-DE/budget/au/furniture-up-to-50</loc></url>
   <url><loc>https://furniradar.com/de-DE/category/furniture</loc></url>
   <url><loc>https://furniradar.com/de-DE/category/storage</loc></url>
   <url><loc>https://furniradar.com/de-DE/category/kitchen</loc></url>

@@ -1281,3 +1281,235 @@ html:not([lang="zh-CN"]) .hero-text {
     background-size: 44% auto;
   }
 }
+
+/* Keep the budget controls in the same panel as the market and currency. */
+.world-hero {
+  padding-block: 28px;
+  background-size: min(40%, 445px) auto;
+  background-position: right 3% center;
+}
+.world-hero .market-info {
+  margin-top: 16px;
+}
+.collection-hero h1 {
+  font-size: clamp(26px, 3vw, 40px);
+}
+.budget-picker {
+  margin-top: 20px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.budget-picker nav,
+.budget-choices,
+.custom-budget,
+.price-limit,
+.price-limit label,
+.price-limit button {
+  display: flex;
+  align-items: center;
+}
+.budget-picker nav {
+  gap: 14px;
+}
+.budget-label,
+.custom-budget,
+.budget-choices a {
+  white-space: nowrap;
+}
+.budget-choices {
+  gap: 7px;
+}
+.budget-choices a {
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: #1d3656;
+  border-radius: 9px;
+  padding: 0 14px;
+  min-height: 38px;
+  min-width: 54px;
+  transition: box-shadow 0.14s;
+}
+.budget-choices a[aria-current] {
+  background: #122d51;
+  color: white;
+}
+.budget-choices a:hover,
+.budget-choices a:focus-visible {
+  box-shadow: 0 0 0 2px #0957c6;
+}
+.custom-budget {
+  color: var(--blue);
+  gap: 5px;
+  min-height: 38px;
+  padding: 0 4px;
+}
+.custom-budget[data-active="true"] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.price-limit {
+  gap: 10px;
+  margin-top: 10px;
+  max-width: 390px;
+}
+.price-limit label {
+  color: #566b85;
+  background: white;
+  border-radius: 9px;
+  padding-inline: 12px;
+  gap: 10px;
+  min-width: 0;
+  height: 42px;
+}
+.price-limit label:focus-within {
+  box-shadow: 0 0 0 2px var(--blue);
+}
+.price-limit input {
+  color: var(--ink);
+  outline: none;
+  min-width: 0;
+  width: 100%;
+  font-size: 16px;
+}
+.price-limit button {
+  gap: 5px;
+  justify-content: center;
+  height: 42px;
+  min-width: 32px;
+  flex-shrink: 0;
+}
+.price-limit button[type="submit"] {
+  border-radius: 9px;
+  padding: 0 16px;
+  color: white;
+  background: #0957c6;
+}
+@media (min-width: 761px) and (max-width: 1140px) {
+  .world-hero {
+    background-size: 35% auto;
+    background-position: right 2% top 20px;
+  }
+  .budget-choices a {
+    min-width: 46px;
+    padding-inline: 9px;
+  }
+  .budget-picker nav {
+    gap: 9px;
+  }
+  .budget-picker {
+    font-size: 13px;
+  }
+}
+@media (max-width: 760px) {
+  .world-hero {
+    padding-block: 16px;
+    background-size: 40% auto;
+    background-position: right 2% top 12px;
+  }
+  .world-hero .hero-text {
+    min-height: 0;
+  }
+  .collection-hero h1 {
+    font-size: clamp(19px, 4.8vw, 26px);
+    letter-spacing: -0.5px;
+  }
+  .world-hero .market-info {
+    margin-top: 12px;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px 10px;
+  }
+  .market-info > span {
+    padding: 0;
+  }
+  .budget-picker {
+    font-size: 13px;
+    margin-top: 12px;
+  }
+  .budget-picker nav {
+    display: grid;
+    gap: 6px;
+    grid-template-columns: 1fr auto;
+  }
+  .budget-choices {
+    grid-column: 1/-1;
+    grid-row: 2;
+    gap: 6px;
+  }
+  .budget-choices a {
+    padding: 0 3px;
+    min-width: 0;
+    flex: 1 0 auto;
+    min-height: 36px;
+  }
+  .custom-budget {
+    min-height: 30px;
+    padding: 0;
+  }
+  .budget-label {
+    color: #3c5675;
+  }
+  .price-limit button[type="submit"] {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 480px) {
+  .world-hero .hero-text,
+  html:not([lang="zh-CN"]) .world-hero .hero-text {
+    width: 100%;
+  }
+  .world-hero h1,
+  .world-hero .eyebrow {
+    max-width: 62%;
+  }
+  .world-hero {
+    background-position: right 2% top 10px;
+    background-size: 37% auto;
+  }
+  .world-hero .market-info {
+    position: relative;
+  }
+  .market-picker {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+  .budget-picker {
+    margin-top: 6px;
+  }
+  .budget-choices a {
+    font-size: 12px;
+  }
+}
+@media (max-width: 365px) {
+  .budget-choices {
+    gap: 4px;
+  }
+  .budget-choices a {
+    font-size: 11px;
+  }
+}
+
+/* Keep prices on the same baseline even when product details wrap. */
+@supports (grid-template-rows: subgrid) {
+  .product-grid {
+    --card-gap: 36px;
+    row-gap: 0;
+    margin-bottom: calc(-1 * var(--card-gap));
+  }
+  .product-card,
+  .product-card > a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    grid-row: span 5;
+  }
+  .product-card {
+    margin-bottom: var(--card-gap);
+  }
+  @media (max-width: 760px) {
+    .product-grid {
+      --card-gap: 24px;
+    }
+  }
+}

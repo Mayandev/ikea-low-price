@@ -1,8 +1,11 @@
 // Server only. Ship a small initial list in the HTML and fetch the searchable index separately.
+import type { Budget } from "@/budget";
 import fs from "fs";
 import path from "path";
 import {
   inSection,
+  current,
+  departments,
   defaultMarket,
   Observation,
   perPage,
@@ -22,10 +25,27 @@ const meta: Meta = read("data/index-meta.json");
 const byId = new Map(products.map((p) => [p.id, p]));
 export const productIds = Array.from(byId.keys());
 
-export function getListing(section: Section, locale?: string): Listing {
+export function getListing(
+  section: Section,
+  locale?: string,
+  budget?: Budget
+): Listing {
   const region = section === "all" ? defaultMarket(locale) : section;
-  const list = products.filter((p) => inSection(p, region));
-  return { section, meta, initial: list.slice(0, perPage), total: list.length };
+  const list = products.filter(
+    (p) =>
+      inSection(p, region) &&
+      (!budget ||
+        (current(p, region).price <= budget.max &&
+          (budget.department === "all" ||
+            p.category === departments[budget.department])))
+  );
+  return {
+    section,
+    meta,
+    ...(budget && { budget }),
+    initial: list.slice(0, perPage),
+    total: list.length,
+  };
 }
 
 type Source = {

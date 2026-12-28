@@ -6,15 +6,17 @@ const { routes } = require("../.next/prerender-manifest.json");
 const { locales, defaultLocale, localPath, origin } = require("./site");
 const products = require("../public/market-index.json");
 const markets = require("../data/markets.json");
+const sections = require("../data/sections.json");
+const { budgets } = require("./budgets");
+const budgetByPath = new Map(budgets.map((b) => [b.path, b]));
 const byPath = new Map(products.map((p) => ["/product/" + p.id, p]));
 const globalPaths = [
   "/",
   "/compare",
+  ...budgetByPath.keys(),
   ...Object.keys(markets).map((m) => "/" + m),
   ...byPath.keys(),
-  ...Object.keys(require("../data/sections.json")).map(
-    (key) => "/category/" + key
-  ),
+  ...Object.keys(sections).map((key) => "/category/" + key),
 ];
 const guides = [
   "/cn",
@@ -118,18 +120,44 @@ for (const { locale, path } of pages) {
     }
     continue;
   }
-  if (path === "/" || markets[path.slice(1)]) {
-    const key =
-      path === "/"
-        ? { "zh-CN": "cn", en: "us", ja: "jp", "de-DE": "de" }[locale]
-        : path.slice(1);
-    const regional = products.filter((p) =>
-      p.offers.some((o) => o.key === key)
+  const budget = budgetByPath.get(path);
+  if (budget || path === "/" || markets[path.slice(1)]) {
+    const key = budget
+      ? budget.market
+      : path === "/"
+      ? { "zh-CN": "cn", en: "us", ja: "jp", "de-DE": "de" }[locale]
+      : path.slice(1);
+    const regional = products.filter(
+      (p) =>
+        p.offers.some(
+          (o) => o.key === key && (!budget || o.price <= budget.max)
+        ) &&
+        (!budget ||
+          budget.department === "all" ||
+          p.category === sections[budget.department])
     );
     const { pageProps } = JSON.parse(
       read(".next/server/pages" + route + ".json")
     );
     assert.equal(pageProps.total, regional.length);
+    assert(pageProps.initial.length, route + " empty collection");
+    if (budget) {
+      assert.deepEqual(pageProps.budget, budget);
+      assert.equal(schema.mainEntity["@type"], "ItemList");
+      assert.deepEqual(
+        schema.mainEntity.itemListElement.map((item) => item.url),
+        pageProps.initial.map(
+          (p) => origin + localPath(locale, "/product/" + p.id)
+        ),
+        route + " structured list"
+      );
+    }
+    for (const b of budgets.filter((b) => b.market === key)) {
+      assert(
+        html.includes('href="' + localPath(locale, b.path) + '"'),
+        route + " missing link to " + b.path
+      );
+    }
     assert.deepEqual(
       pageProps.initial,
       regional.slice(0, pageProps.initial.length)
@@ -167,7 +195,7 @@ for (const { locale, path } of pages) {
     path === "/" ? "WebSite" : isRoom ? "BreadcrumbList" : "CollectionPage"
   );
   if (path.startsWith("/category/")) {
-    const name = require("../data/sections.json")[path.split("/").pop()];
+    const name = sections[path.split("/").pop()];
     const items = products.filter((p) => p.category === name);
     assert(items.length);
     for (const item of items)
