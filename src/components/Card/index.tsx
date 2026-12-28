@@ -13,6 +13,7 @@ const normalize = (s: string) =>
 
 function Card({ product: p }: { product: Item }) {
   const [error, setError] = useState(false);
+  const last = p.changes[p.changes.length - 1];
   const body = (
     <>
       <div className="cn-picture">
@@ -40,30 +41,82 @@ function Card({ product: p }: { product: Item }) {
         <div>
           {!p.verified && <small>历史价 · {p.date}</small>}
           {p.member && <strong className="cn-member">宜家会员价</strong>}
-          <PriceTag value={"¥" + money.format(p.price)} />
+          {!p.verified && last?.[2] === "PMP" && <small>活动价</small>}
+          {p.verified ? (
+            <PriceTag value={"¥" + money.format(p.price)} />
+          ) : (
+            <strong>¥{money.format(p.price)}</strong>
+          )}
           {p.unit && <small className="cn-unit"> / {p.unit}</small>}
           {p.expires && <small>优惠至 {p.expires}</small>}
         </div>
       </div>
     </>
   );
-  return p.verified ? (
-    <a
-      className="cn-item"
-      href={"https://www.ikea.cn/cn/zh/p/" + p.id + "/"}
-      onClick={() =>
-        event("ikea_offer_click", {
-          market: "cn",
-          item_id: p.id,
-          currency: "CNY",
-          value: p.price,
-        })
-      }
-    >
-      {body}
-    </a>
-  ) : (
-    <article className="cn-item">{body}</article>
+  const other = p.alternative;
+  return (
+    <article className="cn-entry">
+      {p.verified ? (
+        <a
+          className="cn-item"
+          href={"https://www.ikea.cn/cn/zh/p/" + p.id + "/"}
+          onClick={() =>
+            event("ikea_offer_click", {
+              market: "cn",
+              item_id: p.id,
+              currency: "CNY",
+              value: p.price,
+            })
+          }
+        >
+          {body}
+        </a>
+      ) : (
+        <div className="cn-item">{body}</div>
+      )}
+      {other && (
+        <a
+          className="cn-alternative"
+          href={"https://www.ikea.cn/cn/zh/p/" + other.id + "/"}
+          onClick={() =>
+            event("ikea_offer_click", {
+              market: "cn",
+              item_id: other.id,
+              currency: "CNY",
+              value: other.price,
+            })
+          }
+        >
+          <strong>同系列在售款 · {other.id} ↗</strong>
+          <span>{other.description}</span>
+          <small>{other.note}</small>
+          <span>
+            {other.member && "会员价 "}
+            <PriceTag value={"¥" + money.format(other.price)} />
+            {other.unit && " / " + other.unit}
+          </span>
+        </a>
+      )}
+      {!!p.changes.length && (
+        <details className="cn-changes">
+          <summary>价格记录 · {p.id}</summary>
+          <p>仅列首次、价格或优惠变动及末次记录。未采集的日期不补价。</p>
+          {p.changes
+            .slice()
+            .reverse()
+            .map(([day, price, kind, unit]) => (
+              <div key={day}>
+                <time>{day}</time>
+                <span>
+                  {kind === "FAM" ? "会员价 " : kind === "PMP" ? "活动价 " : ""}
+                  ¥{money.format(price)}
+                  {unit && " / " + unit}
+                </span>
+              </div>
+            ))}
+        </details>
+      )}
+    </article>
   );
 }
 
@@ -130,7 +183,7 @@ export default function CardList({ products, date, source, query }: Props) {
         <section id="history">
           <h2>历史价格 · {history.length} 件</h2>
           <p>
-            本次未能核实这些商品的官网售价。以下仅展示上次记录，商品可能已下架。
+            原货号暂无可核实的现价。下方保留历史报价，同系列在售款按独立货号标注，规格可能不同。
           </p>
           <div className="cn-grid">
             {history.map((p) => (

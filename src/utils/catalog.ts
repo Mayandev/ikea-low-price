@@ -1,7 +1,8 @@
-import { existsSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 import catalog from "@/public/catalog.json";
 import productsData from "@/public/data.json";
 import legacy from "../../data/cn-legacy.json";
+import relations from "../../data/cn-related.json";
 import { guides, Room } from "@/guides";
 import type { RoomType } from "@/types";
 
@@ -28,6 +29,35 @@ function thumbnail(image: string) {
   return existsSync("public" + path) ? path : image;
 }
 
+type Observation = [string, number, string, string];
+const history: Record<string, Observation[]> = JSON.parse(
+  readFileSync("data/cn-history.json", "utf8")
+);
+const related = new Map(Object.entries(relations));
+const offers = new Map(
+  productsData.products.filter((p) => p.verified).map((p) => [p.id, p])
+);
+
+function alternative(id: string) {
+  const link = related.get(id);
+  const item = link && offers.get(link.id);
+  if (!link || !item) return null;
+  const { name, description, price, unit, member } = item;
+  return { ...link, name, description, price, unit, member };
+}
+
+// Only include changes and the last observation in the page payload.
+function changes(id: string) {
+  const rows = history[id] || [];
+  if (rows.length < 2) return [];
+  return rows.filter(
+    (row, i) =>
+      !i ||
+      i === rows.length - 1 ||
+      row.slice(1).some((v, j) => v !== rows[i - 1][j + 1])
+  );
+}
+
 function getProducts(room: RoomType) {
   return productsData.products
     .filter((p) => room === "all" || p.rooms.includes(room))
@@ -35,6 +65,8 @@ function getProducts(room: RoomType) {
       ...product,
       image: thumbnail(product.image),
       original: original.has(product.id),
+      alternative: product.verified ? null : alternative(product.id),
+      changes: changes(product.id),
     }))
     .sort(
       (a, b) => Number(b.verified) - Number(a.verified) || a.price - b.price

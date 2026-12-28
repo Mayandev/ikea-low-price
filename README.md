@@ -111,7 +111,7 @@ Netlify 的 `ikea-lp` 只发布 `legacy-netlify/` 中的跳转文件，根目录
 
 运行 `yarn sync` 从宜家中国[低价优选](https://www.ikea.cn/cn/zh/landing-page/cn--zh--8b08af400ac511ec909ec36c6e99b004/)和旧站货号清单取并集，再读取商品详情页的主商品、人民币展示价格、单位、会员限制和优惠日期。新快照写入 `public/data.json`。未核实的商品保留原核对日期、单独列为历史价，无历史记录时跳过。专题为空、货号数量或有效报价骤降时拒绝覆盖。商品图片取自宜家中国，首屏部分缩略图保存在 `public/featured/cn`，按图片文件名匹配。
 
-`yarn check:cn` 可离线检查旧货号、价格、房间和解析逻辑。工作流 `sync_data.yml` 每周日 00:00 UTC 或手动运行，只更新中国快照。工作流需合入默认分支，更新后的价格仍需重新构建发布。
+`yarn check:cn` 可离线检查旧货号、价格、房间和解析逻辑。工作流 `sync_data.yml` 每周日 00:00 UTC 或手动运行，只更新中国快照。每次同步同时提交价格快照和历史记录，推送到 main 后由 Workers Builds 发布。
 
 ## 更新全球价格
 
@@ -141,3 +141,10 @@ GitHub Actions 的 `sync_global.yml` 支持手动触发和每周一 04:25 UTC �
 
 <a href='https://ko-fi.com/S6S16CGTC' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://cdn.ko-fi.com/cdn/kofi5.png?v=3' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
 
+
+
+### 中国站货号与价格记录
+
+- `data/cn-related.json` 是按系列及规格人工核对的关联表。旧货号未核实时才展示对应的在售款。不同货号不合并，规格差异单独说明，价格和跳转取自关联货号自己的官网详情页。
+- `data/cn-history.json` 以中国货号为键，每项依次记录采集日期、人民币价格、报价类型、计价单位。首次回填使用 Git 中 2022-04-04 至 2023-07-16 的 `public/data.json` 旧快照，按提交日期和原始货号去重，取 CNY 展示价。2023 年之后的缺口不插值。
+- 每周的中国站同步只为核实成功的货号写入历史。同日重新采集替换当天记录。页面折叠展示首次、发生变化时以及末次的报价。价格类型 FAM 代表会员价，PMP 代表活动价。

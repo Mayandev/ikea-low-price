@@ -224,3 +224,53 @@ a.cn-item:hover h3 {
     border-color: #ffda00;
   }
 }
+.cn-grid {
+  align-items: start;
+}
+.cn-entry {
+  background: #fff;
+  border-radius: 14px;
+  color: #111;
+  max-width: 525px;
+}
+.cn-alternative,
+.cn-changes {
+  display: block;
+  border-top: 1px solid #e5e7eb;
+  margin: 0 16px;
+  padding: 12px 0;
+  font-size: 13px;
+}
+.cn-alternative {
+  display: grid;
+  gap: 5px;
+  line-height: 1.5;
+}
+.cn-alternative strong,
+.cn-changes summary {
+  color: #0058a3;
+  cursor: pointer;
+}
+.cn-alternative:hover strong,
+.cn-changes summary:hover {
+  text-decoration: underline;
+}
+.cn-alternative small,
+.cn-changes p {
+  font-size: 12px;
+  color: #626975;
+}
+.cn-alternative .price-tag {
+  font-size: 22px;
+  margin: 4px 5px 3px 0;
+}
+.cn-changes div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.cn-changes p {
+  margin-top: 6px;
+}
