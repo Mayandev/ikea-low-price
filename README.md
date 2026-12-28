@@ -57,15 +57,15 @@ yarn start
 | 设置 | 值 |
 | --- | --- |
 | Production branch | `main` |
-| Root directory | `cloudflare` |
-| Build command | `npm run build` |
-| Deploy command | `npm run deploy` |
-| Node.js | 24（见 `cloudflare/.node-version`） |
+| Root directory | 仓库根目录 `/` |
+| Build command | `yarn run build` |
+| Deploy command | `npx wrangler deploy` |
+| Node.js | 24，根目录 `package.json` 固定 Yarn Classic 1.22.22 |
 | Watch paths | `*`（包含根目录的源码和商品快照） |
 
-在 `cloudflare/` 下运行 `npm run build` 可本地复现。构建脚本从仓库根目录按锁文件安装 Yarn Classic 依赖，跳过静态站无需的原生安装脚本和 Git 钩子。商品、类型、SEO 和静态打包检查均通过后才可部署。每次推送到 `main` 后在 Builds 核对提交号和状态，发布后在仓库根目录运行 `yarn check:live --www --netlify`。需要回滚时在 Deployments 选择上一个通过检查的版本，并在 Git 中修复后再推送。
+在 Workers Builds 中，`WORKERS_CI=1` 会让根目录构建命令检查全球和中国价格，执行 Next.js 静态构建、SEO 校验和打包。生产构建只接受 `main`，并将 `WORKERS_CI_COMMIT_SHA` 用作 Next.js 构建 ID。根目录的 `wrangler.jsonc` 指定了要发布的 `cloudflare/dist` 和主域名，不依赖 Wrangler 自动识别 Next.js 框架。
 
-Workers Builds 运行 `npm run deploy` 时会核对分支。上传成功后，脚本对比线上各语言页面的构建 ID 和本次生成的 `.next/BUILD_ID`，并校验商品数据、SEO 和静态资源。边缘节点更新期间最多重试约两分钟。若上传后检查失败，应先在 Deployments 确认当前线上版本，检查失败不会自动回滚。
+Cloudflare 的 GitHub 检查成功后，`Verify FurniRadar deployment` 工作流核对当前 `main` 提交与线上页面版本、商品数据、SEO、静态资源以及 www 和旧站跳转。也可在 Actions 手动运行，或在本地最新的 main 上运行 `EXPECTED_BUILD_ID=$(git rev-parse HEAD) node scripts/checkLive.js --release --www --netlify`。边缘节点更新期间最多重试约两分钟。检查失败不会自动回滚，需要回滚时在 Deployments 选择上一个通过检查的版本，并在 Git 中修复后再推送。
 
 ### 手动发布
 

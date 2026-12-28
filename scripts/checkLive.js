@@ -6,7 +6,8 @@ const fetch = require("node-fetch");
 const { origin } = require("./site");
 const release = process.argv.includes("--release");
 const expectedBuild = release
-  ? require("fs").readFileSync(".next/BUILD_ID", "utf8").trim()
+  ? process.env.EXPECTED_BUILD_ID ||
+    require("fs").readFileSync(".next/BUILD_ID", "utf8").trim()
   : null;
 const target = release
   ? origin

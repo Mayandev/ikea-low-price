@@ -1,0 +1,12 @@
+{
+  "name": "furniradar",
+  "compatibility_date": "2026-03-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "furniradar.com", "custom_domain": true }],
+  "assets": {
+    "directory": "./cloudflare/dist",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

@@ -17,7 +17,7 @@
   "homepage": "https://github.com/Mayandev/ikea-low-price#readme",
   "scripts": {
     "dev": "next",
-    "build": "next build",
+    "build": "if [ \"$WORKERS_CI\" = 1 ]; then npm run check:global && npm run build:cf; else next build; fi",
     "start": "next start",
     "sync": "node ./scripts/updateList.js && node scripts/checkChina.js",
     "check:cn": "node scripts/checkChina.js",

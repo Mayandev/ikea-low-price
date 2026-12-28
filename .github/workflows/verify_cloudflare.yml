@@ -1,0 +1,33 @@
+name: Verify FurniRadar deployment
+on:
+  check_run:
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.check_run.app.slug == 'cloudflare-workers-and-pages' &&
+       github.event.check_run.name == 'Workers Builds: furniradar' &&
+       github.event.check_run.conclusion == 'success' &&
+       github.event.check_run.head_sha == github.sha))
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check deployed revision, products, SEO and redirects
+        env:
+          EXPECTED_BUILD_ID: ${{ github.sha }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/live" --no-save --no-package-lock --ignore-scripts node-fetch@2.7.0
+          NODE_PATH="$RUNNER_TEMP/live/node_modules" node scripts/checkLive.js --release --www --netlify
