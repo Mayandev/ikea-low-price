@@ -1,5 +1,3 @@
-import { Dispatch, SetStateAction } from "react";
-
 export type RoomType =
   | "all"
   | "living-room"
@@ -83,17 +81,4 @@ export type PriceDisplay = {
 export type ProductTag = {
   type: string;
   name: string;
-};
-
-export type ProductContextType = {
-  category: RoomType;
-  isDark: boolean;
-  setCategory: Dispatch<SetStateAction<RoomType>>;
-};
-
-export type RoomMap = {
-  [key in RoomType]: {
-    rankingId: string;
-    subTitle: string;
-  }[];
 };

@@ -1,0 +1,5 @@
+# Keep future Netlify builds redirect-only. Production HTML is on Workers.
+[build]
+  base = "legacy-netlify"
+  publish = "."
+  command = "test -f _redirects"

@@ -1,0 +1,364 @@
+import PriceTag from "@/components/PriceTag";
+import { event as track } from "@/utils/ga";
+import { languages, locales, pageUrl, useLocale } from "@/i18n";
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  ReactNode,
+} from "react";
+import Head from "next/head";
+import Link from "next/link";
+import { useRouter } from "next/router";
+import { siteUrl } from "@/const";
+import {
+  Market,
+  marketKeys,
+  departmentKeys,
+  departments,
+  Section,
+  Product,
+  current,
+  Meta,
+} from "@/world";
+import { Icon, Mark } from "./Icon";
+
+const storageKey = "ikea-low-price.saved";
+export const Favorites = createContext({
+  ids: [] as string[],
+  toggle: (_id: string) => {},
+});
+export function FavoriteProvider({ children }: { children: ReactNode }) {
+  const [ids, setIds] = useState<string[]>([]);
+  useEffect(() => {
+    function read() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(storageKey) || "[]");
+        if (Array.isArray(raw))
+          setIds(raw.filter((v) => typeof v === "string"));
+      } catch {
+        /* Storage may be disabled. Keep session favorites available. */
+      }
+    }
+    read();
+    window.addEventListener("storage", read);
+    return () => window.removeEventListener("storage", read);
+  }, []);
+  function toggle(id: string) {
+    const next = ids.includes(id) ? ids.filter((i) => i !== id) : [id, ...ids];
+    setIds(next);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {}
+  }
+  return (
+    <Favorites.Provider value={{ ids, toggle }}>{children}</Favorites.Provider>
+  );
+}
+const flags = { jp: "🇯🇵", gb: "🇬🇧", us: "🇺🇸", de: "🇩🇪", au: "🇦🇺" };
+export function Flag({ code }: { code: Market }) {
+  return (
+    <span className="flag" aria-hidden="true">
+      {flags[code]}
+    </span>
+  );
+}
+export function Header({
+  query,
+  search,
+}: {
+  query?: string;
+  search?: (q: string) => void;
+}) {
+  const { ids } = useContext(Favorites);
+  const router = useRouter();
+  const [text, setText] = useState("");
+  const { locale, t } = useLocale();
+  const guide =
+    router.pathname === "/cn" || router.pathname.startsWith("/rooms/");
+  const nav = [
+    ["/", t("discover")],
+    ["/compare", t("compare")],
+    locale === "zh-CN" ? ["/cn", "中国站"] : ["#categories", t("directory")],
+  ];
+  const active =
+    router.pathname === "/[market]"
+      ? "/"
+      : router.pathname.startsWith("/rooms/")
+      ? "/cn"
+      : router.pathname;
+  return (
+    <header className="world-header">
+      <div className="world-wrap top-line">
+        <Link href="/">
+          <a className="wordmark">
+            <Mark />
+            {t("brand")}
+          </a>
+        </Link>
+        <nav aria-label={t("nav")}>
+          {nav.map(([path, name]) => (
+            <Link href={path} key={path}>
+              <a aria-current={active === path ? "page" : undefined}>{name}</a>
+            </Link>
+          ))}
+        </nav>
+        <form
+          role="search"
+          className="search-box"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!search)
+              router.push({
+                pathname: "/",
+                query: text.trim() ? { q: text.trim() } : {},
+              });
+          }}
+        >
+          <button aria-label={t("search")} type="submit">
+            <Icon name="search" />
+          </button>
+          <input
+            type="search"
+            aria-label={guide ? "搜索中国站商品" : t("placeholder")}
+            value={query ?? text}
+            placeholder={guide ? "搜索本页商品、系列或货号" : t("placeholder")}
+            onChange={(e) => (search || setText)(e.target.value)}
+          />
+        </form>
+        <label className="locale-picker">
+          <Icon name="globe" size={17} />
+          {locales[locale].short}
+          <Icon name="down" size={12} />
+          <select
+            aria-label={t("language")}
+            value={locale}
+            onChange={(e) =>
+              router.push(guide ? "/" : router.asPath, undefined, {
+                locale: e.target.value,
+              })
+            }
+          >
+            {languages.map((l) => (
+              <option lang={l} key={l} value={l}>
+                {locales[l].name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Link href="/saved">
+          <a
+            className="saved-link"
+            aria-label={t("saved") + " " + ids.length}
+            aria-current={active === "/saved" ? "page" : undefined}
+          >
+            <Icon name="heart" size={22} />
+            <span>{t("saved")}</span>
+            {ids.length > 0 && <b>{ids.length}</b>}
+          </a>
+        </Link>
+      </div>
+    </header>
+  );
+}
+
+export function Footer({ meta }: { meta: Meta }) {
+  const { t, label, locale } = useLocale();
+  const { asPath } = useRouter();
+  return (
+    <footer className="world-wrap world-footer" id="categories">
+      <nav aria-label={t("directory")}>
+        <strong>{t("directory")}</strong>
+        {departmentKeys.map((key) => (
+          <Link key={key} href={"/category/" + key} prefetch={false}>
+            {label(departments[key])}
+          </Link>
+        ))}
+      </nav>
+      <nav className="languages" aria-label={t("language")}>
+        {languages.map((l) => (
+          <Link key={l} href={asPath} locale={l} prefetch={false}>
+            <a
+              lang={l}
+              hrefLang={l}
+              aria-current={locale === l ? "page" : undefined}
+            >
+              {locales[l].name}
+            </a>
+          </Link>
+        ))}
+      </nav>
+      <p>
+        {t("snapshot")} · {meta.date} ·{" "}
+        <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html">
+          {t("rates")} {meta.rateDate}
+        </a>
+      </p>
+      <p>
+        {t("disclaimer")}{" "}
+        <a href="https://github.com/Mayandev/ikea-low-price">GitHub</a>
+      </p>
+    </footer>
+  );
+}
+export function Seo({
+  title,
+  description,
+  path,
+  image = "/social-preview.png",
+  schema,
+}: {
+  title: string;
+  description: string;
+  path: string;
+  image?: string;
+  schema: object;
+}) {
+  const { locale, t } = useLocale();
+  const url = pageUrl(locale, path);
+  const picture = image.startsWith("/") ? siteUrl + image : image;
+  return (
+    <Head>
+      <title>{title}</title>
+      <meta name="description" content={description} />
+      <link rel="canonical" href={url} />
+      {path !== "/saved" &&
+        [...languages, "x-default" as const].map((l) => (
+          <link
+            rel="alternate"
+            key={l}
+            hrefLang={l}
+            href={pageUrl(l === "x-default" ? "zh-CN" : l, path)}
+          />
+        ))}
+      <meta property="og:locale" content={locales[locale].og} />
+      {path === "/saved" && <meta name="robots" content="noindex,follow" />}
+      <meta property="og:url" content={url} />
+      <meta property="og:site_name" content={t("brand")} />
+      <meta property="og:title" content={title} />
+      <meta property="og:description" content={description} />
+      <meta property="og:image" content={picture} />
+      <meta property="og:type" content="website" />
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:image" content={picture} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            ...schema,
+          }).replace(/</g, "\\u003c"),
+        }}
+      />
+    </Head>
+  );
+}
+export function Save({ product }: { product: Product }) {
+  const { ids, toggle } = useContext(Favorites);
+  const active = ids.includes(product.id);
+  const { t } = useLocale();
+  const action = t(active ? "remove" : "save") + " " + product.name;
+  return (
+    <button
+      className="save"
+      type="button"
+      title={action}
+      aria-label={action}
+      aria-pressed={active}
+      onClick={() => {
+        if (!active)
+          track("add_to_wishlist", {
+            items: [{ item_id: product.id, item_name: product.name }],
+          });
+        toggle(product.id);
+      }}
+    >
+      <Icon name="heart" filled={active} size={19} />
+    </button>
+  );
+}
+export function Photo({
+  product,
+  priority = false,
+}: {
+  product: Product;
+  priority?: boolean;
+}) {
+  const { productLabel } = useLocale();
+  const [error, setError] = useState("");
+  if (error === product.image)
+    return <span className="no-image">{product.name}</span>;
+  return (
+    // Images are already sized on IKEA's CDN. Avoid a second image proxy.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      width="500"
+      height="500"
+      alt={product.name + " " + productLabel(product)}
+      loading={priority ? "eager" : "lazy"}
+      src={product.image}
+      onError={() => setError(product.image)}
+    />
+  );
+}
+export function Tile({
+  product: p,
+  meta,
+  section = "all",
+  priority = false,
+}: {
+  product: Product;
+  meta: Meta;
+  section?: Section;
+  priority?: boolean;
+}) {
+  const { t, productLabel, unit, money, reference, locale } = useLocale();
+  const offer = current(p, section);
+  const estimate = reference(offer, meta);
+  const count = p.offers.length;
+  const regional = marketKeys.includes(section as Market);
+  return (
+    <article className="product-card">
+      <Link href={"/product/" + p.id} prefetch={false}>
+        <a>
+          <div className="photo">
+            <Photo product={p} priority={priority} />
+            <span className="flag-label">
+              <Flag code={offer.key} />
+              {t(offer.key)}
+            </span>
+          </div>
+          <div className="product-title">
+            <h3>{p.name}</h3>
+            {count > 1 && (
+              <span>
+                <Icon name="compare" size={14} />
+                {t("countries", count)}
+              </span>
+            )}
+          </div>
+          <p className="product-kind">
+            {productLabel(p)}
+            {offer.unit && " · " + unit(offer.unit)}
+          </p>
+          <div className="tile-price">
+            {!regional &&
+              count > 1 &&
+              (locale === "en" || locale === "de-DE") && (
+                <small>{t("from")}</small>
+              )}
+            <PriceTag value={money(offer)} />
+            {estimate && <span>{estimate}</span>}
+            {!regional &&
+              count > 1 &&
+              (locale === "zh-CN" || locale === "ja") && (
+                <small>{t("from")}</small>
+              )}
+          </div>
+        </a>
+      </Link>
+      <Save product={p} />
+    </article>
+  );
+}

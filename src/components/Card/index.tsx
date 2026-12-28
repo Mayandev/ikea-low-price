@@ -1,0 +1,148 @@
+import PriceTag from "@/components/PriceTag";
+import { useEffect, useState } from "react";
+import { event } from "@/utils/ga";
+import type { PageData } from "@/utils/catalog";
+
+type Item = PageData["products"][number];
+const money = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 });
+const normalize = (s: string) =>
+  s
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f\s.，,-]/g, "")
+    .toLowerCase();
+
+function Card({ product: p }: { product: Item }) {
+  const [error, setError] = useState(false);
+  const body = (
+    <>
+      <div className="cn-picture">
+        {!error ? (
+          // These are already sized by IKEA. Workers has no Next image optimizer.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            loading="lazy"
+            width={140}
+            height={140}
+            src={p.image}
+            alt={p.name}
+            onError={() => setError(true)}
+          />
+        ) : (
+          <span>暂无图片</span>
+        )}
+      </div>
+      <div className="cn-details">
+        <div>
+          <h3>{p.name}</h3>
+          <p>{p.description}</p>
+          <small>货号 {p.id}</small>
+        </div>
+        <div>
+          {!p.verified && <small>历史价 · {p.date}</small>}
+          {p.member && <strong className="cn-member">宜家会员价</strong>}
+          <PriceTag value={"¥" + money.format(p.price)} />
+          {p.unit && <small className="cn-unit"> / {p.unit}</small>}
+          {p.expires && <small>优惠至 {p.expires}</small>}
+        </div>
+      </div>
+    </>
+  );
+  return p.verified ? (
+    <a
+      className="cn-item"
+      href={"https://www.ikea.cn/cn/zh/p/" + p.id + "/"}
+      onClick={() =>
+        event("ikea_offer_click", {
+          market: "cn",
+          item_id: p.id,
+          currency: "CNY",
+          value: p.price,
+        })
+      }
+    >
+      {body}
+    </a>
+  ) : (
+    <article className="cn-item">{body}</article>
+  );
+}
+
+type Props = Pick<PageData, "products" | "date" | "source"> & { query: string };
+export default function CardList({ products, date, source, query }: Props) {
+  const [originals, setOriginals] = useState(false);
+  const [limit, setLimit] = useState(24);
+  useEffect(() => setLimit(24), [query]);
+  const term = normalize(query);
+  const matches = products.filter((p) =>
+    normalize(p.name + p.description + p.id).includes(term)
+  );
+  const old = matches.filter((p) => p.original);
+  const list = originals ? old : matches;
+  const current = list.filter((p) => p.verified);
+  const history = list.filter((p) => !p.verified);
+  return (
+    <section aria-label="中国站商品">
+      <div className="cn-filters">
+        <div className="cn-tabs">
+          <button
+            aria-pressed={!originals}
+            onClick={() => {
+              setOriginals(false);
+              setLimit(24);
+            }}
+          >
+            全部好物 {matches.length}
+          </button>
+          <button
+            aria-pressed={originals}
+            onClick={() => {
+              setOriginals(true);
+              setLimit(24);
+            }}
+          >
+            旧站商品 {old.length}
+          </button>
+        </div>
+        <p aria-live="polite">
+          官网报价 {current.length} 件 · {date} 核对
+          {history.length > 0 && (
+            <>
+              {" "}
+              · <a href="#history">历史价 {history.length} 件</a>
+            </>
+          )}
+        </p>
+      </div>
+      {list.length === 0 && (
+        <p className="py-8">没有匹配的商品，试试其他名称或货号。</p>
+      )}
+      <div className="cn-grid">
+        {current.slice(0, limit).map((p) => (
+          <Card product={p} key={p.id} />
+        ))}
+      </div>
+      {current.length > limit && (
+        <button className="cn-more" onClick={() => setLimit(limit + 24)}>
+          查看更多商品（{limit} / {current.length}）
+        </button>
+      )}
+      {history.length > 0 && (
+        <section id="history">
+          <h2>历史价格 · {history.length} 件</h2>
+          <p>
+            本次未能核实这些商品的官网售价。以下仅展示上次记录，商品可能已下架。
+          </p>
+          <div className="cn-grid">
+            {history.map((p) => (
+              <Card product={p} key={p.id} />
+            ))}
+          </div>
+        </section>
+      )}
+      <p className="cn-note">
+        价格以人民币计，实际售价和库存以宜家中国官网为准。
+        <a href={source}>查看官网低价优选 ↗</a>
+      </p>
+    </section>
+  );
+}

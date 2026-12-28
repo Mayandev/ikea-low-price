@@ -31,3 +31,7 @@ export const CategoryColorMap = {
   balcony: "#cf7474",
   other: "#1a52bf",
 } as { [key in RoomType]: string };
+
+export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL!;
+export const roomPath = (room: RoomType) =>
+  room === "all" ? "/cn" : "/rooms/" + room;

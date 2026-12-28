@@ -1,0 +1,137 @@
+// Read-only checks against Workers, with opt-in alias checks after cutover. Do not follow redirects
+// when validating aliases: the path and query must survive the first hop.
+const assert = require("assert").strict;
+const checkLowPrice = require("./checkLowPrice");
+const fetch = require("node-fetch");
+const { origin } = require("./site");
+const target = new URL(process.env.CHECK_ORIGIN || origin).origin;
+const aliases = [];
+if (process.argv.includes("--www")) aliases.push("https://www.furniradar.com");
+if (process.argv.includes("--netlify"))
+  aliases.push("https://ikea-lp.netlify.app");
+const measurementId =
+  process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS || "G-608XD1X6ET";
+async function get(path) {
+  const r = await fetch(target + path, { redirect: "manual", timeout: 15000 });
+  assert.equal(r.status, 200, path + " HTTP " + r.status);
+  return r.text();
+}
+async function check() {
+  assert((await get("/favicon/furniradar.svg")).includes("<svg"));
+  const robots = await get("/robots.txt");
+  assert(
+    robots.includes("Sitemap: " + origin + "/sitemap.xml"),
+    "Wrong sitemap in robots.txt"
+  );
+  const xml = await get("/sitemap.xml");
+  const pages = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), (m) => m[1]);
+  assert(
+    pages.length && pages.every((p) => p.startsWith(origin + "/")),
+    "Check sitemap origins"
+  );
+  const product = pages.find((p) => p.startsWith(origin + "/en/product/"));
+  assert(product, "Missing English product page");
+  const path = new URL(product).pathname;
+  const products = JSON.parse(await get("/market-index.json"));
+  assert(
+    products.some((p) => path.endsWith("/" + p.id)),
+    "Search index mismatch"
+  );
+  for (const page of [
+    "/",
+    "/en",
+    "/ja",
+    "/de-DE",
+    "/de",
+    "/cn",
+    "/ja/compare",
+    "/en/category/storage",
+    path,
+  ]) {
+    const html = await get(page);
+    checkLowPrice(page, html);
+    assert(
+      html.includes('href="/favicon/furniradar.svg"'),
+      page + " missing favicon"
+    );
+    assert(html.includes('class="price-tag"'), page + " missing prices");
+    assert(
+      !html.includes("/_next/image?"),
+      "Image optimizer required by " + page
+    );
+    const data = JSON.parse(
+      html.match(/<script id="__NEXT_DATA__"[^>]*>([^<]+)<\/script>/)[1]
+    );
+    if (page === "/cn") {
+      const { products } = data.props.pageProps;
+      const china = require("../public/data.json");
+      assert.equal(products.length, china.products.length);
+      assert.equal(products.filter((p) => p.verified).length, china.verified);
+      assert.equal(products.filter((p) => p.original).length, 156);
+      assert(
+        html.includes("https://www.ikea.cn/cn/zh/p/"),
+        "Missing CN product links"
+      );
+      if (products[0].image.startsWith("/")) await get(products[0].image);
+    }
+    const route =
+      data.locale === "zh-CN" ? "/zh-CN" + (page === "/" ? "" : page) : page;
+    const payload = JSON.parse(
+      await get("/_next/data/" + data.buildId + route + ".json")
+    );
+    assert.deepEqual(
+      payload.pageProps,
+      data.props.pageProps,
+      "Wrong route data for " + page
+    );
+    if (page === path) {
+      const chunk = html.match(/src="(\/_next\/static\/[^"]+\.js)"/);
+      assert(
+        chunk && (await get(chunk[1])).length > 100,
+        "Missing client javascript"
+      );
+    }
+    assert(
+      html.includes('rel="canonical" href="' + origin + page + '"'),
+      "Wrong canonical " + page
+    );
+    assert(
+      html.includes("gtag/js?id=" + measurementId),
+      "Missing GA4 tag " + page
+    );
+  }
+  const missing = await fetch(target + "/product/00000000", {
+    redirect: "manual",
+    timeout: 15000,
+  });
+  assert.equal(missing.status, 404);
+  for (const alias of aliases) {
+    if (alias === origin) continue;
+    for (const test of ["/", path + "?utm_source=domain_check"]) {
+      const res = await fetch(alias + test, {
+        redirect: "manual",
+        timeout: 15000,
+      });
+      assert(
+        [301, 308].includes(res.status),
+        alias + test + " expected permanent redirect, received " + res.status
+      );
+      assert.equal(
+        res.headers.get("location"),
+        origin + test,
+        "Wrong redirect for " + alias + test
+      );
+    }
+  }
+  console.log(
+    "Live checks passed for",
+    target,
+    "with",
+    pages.length,
+    "sitemap entries"
+  );
+}
+check().catch((e) => {
+  console.error(e.message);
+  process.exitCode = 1;
+});

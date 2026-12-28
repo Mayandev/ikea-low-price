@@ -1,12 +1,136 @@
-# ikea-low-price
+# FurniRadar
 
-[![Netlify Status](https://api.netlify.com/api/v1/badges/db931ab6-7a62-4775-95d7-b0dec76beb12/deploy-status)](https://app.netlify.com/sites/ikea-lp/deploys)
+[FurniRadar](https://furniradar.com) · [旧版 Netlify 项目](https://app.netlify.com/sites/ikea-lp/deploys)
 
 ![social privew image](./public/social-preview.png)
 
-Showcasing IKEA's low-priced items.Product data will sync every week.
+浏览日本、美国、英国、德国、澳大利亚五个宜家官网低价专区，搜索系列和货号，比较同一货号在不同市场的标价。收藏仅保存在浏览器本地。中国大陆的商品和房间指南单独保留在 `/cn` 和 `/rooms/*`。
 
-一个宜家低价清单，数据每周自动同步。
+## 开发与验证
+
+沿用仓库的 Node 14 和 Yarn Classic 构建环境。全球版读取已提交的快照，开发和构建不需要实时访问宜家或汇率服务。
+
+```sh
+yarn install --frozen-lockfile
+yarn dev
+```
+
+停止开发服务后运行生产检查。
+
+```sh
+yarn type-check --incremental false
+yarn lint
+yarn check:global
+yarn build
+yarn check:seo
+yarn start
+```
+
+- `/`、`/jp`、`/us`、`/gb`、`/de`、`/au` 支持搜索、分类和价格排序。跨币种排序按同一货号的最低折算价，单一市场按本地售价排序。
+- `/compare` 仅展示至少两个市场收录的货号。`/product/{id}` 保留前导零和组合商品的 s 前缀。未收录的市场可能仍然销售相同商品。
+- `/category/{department}` 通过普通链接列出该品类全部商品。`/saved` 不参与索引。站点地图和规范网址默认使用 https://furniradar.com 。
+- `scripts/prepare.js` 在开发启动和构建前生成搜索索引、版本信息和站点地图。分类依据 `data/categories.json` 的官网类型词典。精选货号列表和对应首屏缩略图在 `data/featured.json`、`public/featured/`。其他商品图片来自各地宜家官网。
+
+## 多语言和搜索
+
+| 界面语言 | 首页 | 德国市场示例 | 参考货币 |
+| --- | --- | --- | --- |
+| 简体中文 | `/` | `/de` | 人民币 |
+| English | `/en` | `/en/de` | 美元 |
+| 日本語 | `/ja` | `/ja/de` | 日元 |
+| Deutsch | `/de-DE` | `/de-DE/de` | 欧元 |
+
+语言和市场独立。Next.js 预生成各语言的首页、市场、比价、分类和商品页。未启用按浏览器语言自动跳转。每页使用自身的 canonical，提供四种语言的双向 hreflang，x-default 指向原中文地址。中国大陆指南只提供中文版。四种语言的收藏页均为 noindex，收藏在同一浏览器、同一域名内共享。
+
+语言配置在 `data/locales.json`，界面文案和分类翻译在 `src/i18n.ts` 和 `src/labels.ts`。商品名称、报价和规格来自各地官网，详情中保留原始规格以便核对。搜索支持译名、原始类型、系列名和货号。运行 `yarn check:seo` 检查生产构建中的语言标记、规范地址、站点地图、互链、结构化报价及收藏页索引规则。
+
+旧站首页通过 301 指向 `https://furniradar.com/`。保留原首页标题 `IKEA Low Price Products | 宜家低价好物`，并在中英文首页和中国站首屏保留 `IKEA Low Price`。构建和线上检查会验证这三个页面的预渲染内容。
+
+## FurniRadar 生产配置
+
+生产网站使用 Cloudflare Workers Static Assets。Next.js 只在构建时运行。浏览器端搜索、收藏、语言切换和比价依赖静态文件。示例 API `/api/hello` 不发布。新增 SSR、ISR 或图片优化接口需要重新评估运行环境。
+
+### GitHub 自动发布
+
+在已有 Worker `furniradar` 的 Settings → Builds 中连接 GitHub 仓库 `Mayandev/ikea-low-price`。只授权这个仓库，使用 Cloudflare 托管的构建令牌，关闭非生产分支构建。不要把令牌写入仓库。
+
+| 设置 | 值 |
+| --- | --- |
+| Production branch | `main` |
+| Root directory | `cloudflare` |
+| Build command | `npm run build` |
+| Deploy command | `npm run deploy` |
+| Node.js | 24（见 `cloudflare/.node-version`） |
+| Watch paths | `*`（包含根目录的源码和商品快照） |
+
+在 `cloudflare/` 下运行 `npm run build` 可本地复现。构建脚本从仓库根目录按锁文件安装 Yarn Classic 依赖，跳过静态站无需的原生安装脚本和 Git 钩子。商品、类型、SEO 和静态打包检查均通过后才可部署。每次推送到 `main` 后在 Builds 核对提交号和状态，发布后在仓库根目录运行 `yarn check:live --www --netlify`。需要回滚时在 Deployments 选择上一个通过检查的版本，并在 Git 中修复后再推送。
+
+### 手动发布
+
+也可以用项目的 Node 14 和 Yarn Classic 构建，再使用 Node 24 和 Cloudflare 官方 CLI 1.4.0 部署。CLI 与项目依赖分开安装。部署账户须拥有 Workers 编辑、路由和区域读取权限。只选择拥有 `furniradar.com` 的账户。保持 CLI 登录信息和令牌在仓库之外。
+
+```sh
+# Node 14
+yarn install --frozen-lockfile
+yarn check:global
+yarn build:cf
+
+# Node 24，首次发布先验证临时 workers.dev 站点
+cd cloudflare
+npx --yes cf@1.4.0 deploy ./dist --mode staging
+# 将以下地址替换为 CLI 返回的测试站地址
+cd ..
+CHECK_ORIGIN=https://furniradar-staging.example.workers.dev yarn check:live
+
+# 主站及 www 跳转
+cd cloudflare
+npx --yes cf@1.4.0 deploy ./dist
+cd www
+npx --yes cf@1.4.0 deploy ./redirects
+cd ../..
+yarn check:live --www
+```
+
+`scripts/cloudflare.js` 只打包公开文件、Next 静态资源、预渲染 HTML 及各语言对应的路由 JSON。主站使用 Workers Custom Domains 自动管理根域名 DNS 和证书。`furniradar-www` 单独负责将 www 永久跳转至根域名。保留 Google 的 TXT 验证记录，不要给这些主机名添加 Netlify CNAME。
+
+Netlify 的 `ikea-lp` 只发布 `legacy-netlify/` 中的跳转文件，根目录的 `netlify.toml` 让后续 Netlify 构建继续使用这个目录。主站验证通过后，用 `yarn check:live --www --netlify` 验证两组跳转。旧站上线前的部署是 [6264a3b6c36a7f00087a40ae](https://app.netlify.com/sites/ikea-lp/deploys/6264a3b6c36a7f00087a40ae)。紧急回滚可在 Netlify 中重新发布该版本，浏览器仍可能缓存永久重定向。至少保留旧域名重定向一年。收藏存于浏览器本地，不会跨域自动迁移。
+
+启用 Workers Builds 后，价格同步任务推送到 `main` 的快照也由 Cloudflare 构建。无需重新发布 www 和旧站，除非跳转规则有变。测试结束后在 Cloudflare 的 `furniradar-staging` 设置中关闭 workers.dev 测试地址，避免搜索引擎抓取多份相同内容。
+
+### 搜索与统计
+
+1. 在 [Search Console](https://search.google.com/search-console) 添加网域资源 `furniradar.com`，把 Google 提供的验证 TXT 加到 Cloudflare 根域，验证成功后保留记录并提交 `https://furniradar.com/sitemap.xml`。只有网址前缀资源才可改用 `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` 设置 HTML 验证码。保留旧站资源，符合条件时提交地址变更，观察点击、展示、索引覆盖和抓取错误。参见 [Google 迁移指南](https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes)。
+2. 在 [GA4](https://analytics.google.com/) 中沿用旧站数据流 `G-608XD1X6ET`，将网站网址改为新主域名。该公开测量 ID 由 `yarn build:cf` 的生产配置提供。应用手动记录页面切换，请在数据流增强型衡量中关闭基于浏览器历史记录的页面变更和自动站内搜索，以免重复计数或采集查询参数。上线前按目标地区确认统计同意设置。
+3. 使用 GA4 实时报告核对 `page_view`、`catalog_search`（结果数）、`view_item`、`add_to_wishlist` 和 `ikea_offer_click`（市场、货号、原价和币种）。在 GA4 管理中关联 Search Console，便于对照搜索入口和站内行为。
+
+## 更新宜家中国价格
+
+中文导航的「中国站」进入 `/cn`。原 Netlify 线上版本的 156 个货号和房间归属保存在 `data/cn-legacy.json`，源自 Git 提交 `4b780e6`（2022-04-24）。用「旧站商品」筛选原清单。中国站搜索限定在当前房间，独立于五国比价。
+
+运行 `yarn sync` 从宜家中国[低价优选](https://www.ikea.cn/cn/zh/landing-page/cn--zh--8b08af400ac511ec909ec36c6e99b004/)和旧站货号清单取并集，再读取商品详情页的主商品、人民币展示价格、单位、会员限制和优惠日期。新快照写入 `public/data.json`。未核实的商品保留原核对日期、单独列为历史价，无历史记录时跳过。专题为空、货号数量或有效报价骤降时拒绝覆盖。商品图片取自宜家中国，首屏部分缩略图保存在 `public/featured/cn`，按图片文件名匹配。
+
+`yarn check:cn` 可离线检查旧货号、价格、房间和解析逻辑。工作流 `sync_data.yml` 每周日 00:00 UTC 或手动运行，只更新中国快照。工作流需合入默认分支，更新后的价格仍需重新构建发布。
+
+## 更新全球价格
+
+`scripts/sync-global.js` 使用独立的 Node 22+、curl、Playwright 和 Chromium。它通过各市场公开的 `/cat/lowest-price/` 页面逐次点击加载更多。普通 HTTP 请求的 `?page=2` 可能仍返回首屏。下列命令在仓库根目录执行，安装工具到临时目录，不改变项目依赖。
+
+```sh
+tools=$(mktemp -d)
+npm install --prefix "$tools" --no-save --no-package-lock playwright@1.62.1
+"$tools/node_modules/.bin/playwright" install chromium
+NODE_PATH="$tools/node_modules" node scripts/sync-global.js
+node scripts/prepare.js
+node scripts/checkGlobal.js
+```
+
+可通过 `CHROMIUM_PATH` 指定现有浏览器。若系统已提供 Playwright 和 Chromium，也可以直接用维护环境运行 `yarn sync:global`。更新后重启开发服务或重新构建。
+
+数据存放在 `data/global.json`。只有五个市场全部采集成功并通过完整性、币种、货号和价格检查才会替换快照。任一市场的商品数较上次下降超过 30% 时，脚本会停止并提示核对来源。价格历史按市场和货号记录，每个 UTC 日期保留一次实际观察到的本币报价，无数据时不补值。
+
+汇率来自[欧洲央行](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml)，使用各币种兑欧元的交叉汇率。折算价格只作参考，未统一包装、运费或额外税费。用户可在详情页查看当地规格和原始商品链接。本项目与 IKEA 无隶属关系。上线前请核对当地网站的使用条款与图片使用许可。
+
+GitHub Actions 的 `sync_global.yml` 支持手动触发和每周一 04:25 UTC 执行。工作流在默认分支生效后，需要仓库允许 Actions 写入目标分支。仅提交验证后的数据快照、站点地图和 robots.txt。原有 `yarn sync` 仍只更新中国大陆数据。
 
 ## Contact
 

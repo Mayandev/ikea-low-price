@@ -1,0 +1,676 @@
+{
+  "纺织": {
+    "窗帘": [
+      "1 Gardinenschal (verdunk.)",
+      "2 Gardinenschals",
+      "Black-out pleated blind",
+      "Blackout curtain",
+      "Block-out curtain",
+      "Block-out pleated blind",
+      "Curtain rod set",
+      "Curtains",
+      "Net curtains",
+      "Pleated blind",
+      "Pleated shade",
+      "Room darkening curtains",
+      "Sheer curtains"
+    ],
+    "被套组合": [
+      "2-piece bedlinen set",
+      "Bettwäsche-Set",
+      "Duvet cover 1 pillowcase for cot",
+      "Duvet cover and 2 pillowcases",
+      "Duvet cover and pillowcase(s)",
+      "Duvet cover and pillowcase",
+      "Duvet cover/pillowcase toddler bed"
+    ],
+    "地毯与地垫": [
+      "Bath mat",
+      "Door mat",
+      "Rug",
+      "Teppich flach gewebt"
+    ],
+    "毛巾": [
+      "Bath towel",
+      "Dish towel",
+      "Hand towel",
+      "Tea towel",
+      "Washcloth"
+    ],
+    "床上用品": [
+      "Bedspread",
+      "Comforter",
+      "Decke",
+      "Duvet insert",
+      "Duvet",
+      "Matratzenschoner",
+      "Mattress protector",
+      "Throw"
+    ],
+    "椅垫": [
+      "Chair pad",
+      "Stuhlkissen"
+    ],
+    "床单与床笠": [
+      "Crib fitted sheet",
+      "Fitted sheet",
+      "Sheet set",
+      "Spannbettlaken"
+    ],
+    "枕头与靠垫": [
+      "Cushion",
+      "Ergonomic pillow",
+      "Kissen erg./Seiten-/Rückenschläfer",
+      "Kissen",
+      "Kopfkissen",
+      "Pillow"
+    ],
+    "浴帘": [
+      "Duschvorhang",
+      "Shower curtain"
+    ],
+    "枕套": [
+      "Kopfkissenbezug",
+      "Pillowcase for ergonomic pillow",
+      "Pillowcase"
+    ],
+    "织物": [
+      "Net",
+      "Pre-cut fabric"
+    ]
+  },
+  "其他": {
+    "工具": [
+      "15-piece tool set",
+      "Scissors",
+      "Screwdriver"
+    ],
+    "儿童玩具": [
+      "20-piece basic train set",
+      "Stack &nest cups"
+    ],
+    "电子配件": [
+      "20W 1-port USB charger",
+      "45W 2-port USB-C charger",
+      "6-way adaptor plug",
+      "Battery charger",
+      "Holder for mobile phone",
+      "Ladegerät mit 1 USB-Ausgang",
+      "Ladegerät",
+      "Ladepad",
+      "Plug with remote control",
+      "Plug",
+      "Steckdose mit Fernbedienung",
+      "USB-A to USB-C",
+      "USB-C to USB-C",
+      "Wireless charger"
+    ],
+    "卫浴用品": [
+      "3-piece bathroom set",
+      "Bath faucet",
+      "Children's potty",
+      "Handdusche/1 Funktion",
+      "Shower basket",
+      "Single-spray hand held shower head",
+      "Single-spray handshower",
+      "Slippers",
+      "Soap dispenser",
+      "Toilet brush/holder"
+    ],
+    "空气净化器": [
+      "Air purifier",
+      "Luftreiniger"
+    ],
+    "垃圾桶": [
+      "Bin with lid",
+      "Trash can",
+      "Waste bin"
+    ],
+    "食品": [
+      "Crispy wafer in milk chocolate",
+      "Gemüsewürstchen",
+      "Gooey cocoa and chocolate cake",
+      "Obst-/Gemüse-Smoothie",
+      "Obstsmoothie",
+      "Rice and vegetable mix",
+      "Tomato ketchup",
+      "Vegetable balls",
+      "Vollmilchschokoladeriegel"
+    ],
+    "绘画用品": [
+      "Felt-tip pen",
+      "Portable drawing case",
+      "Wax crayon"
+    ],
+    "熨衣板": [
+      "Ironingboard",
+      "Tabletop ironing board"
+    ],
+    "清洁用品": [
+      "Lint roller",
+      "Microfiber cloth",
+      "Scrubbing pad"
+    ],
+    "伞具": [
+      "Parasol",
+      "Umbrella"
+    ],
+    "蓝牙音箱": [
+      "Portable Bluetooth speaker"
+    ],
+    "鞋拔": [
+      "Shoehorn"
+    ],
+    "毛绒玩具": [
+      "Soft toy for dog",
+      "Soft toy"
+    ],
+    "洗衣机": [
+      "Waschmaschine",
+      "Washing machine"
+    ]
+  },
+  "餐厨": {
+    "餐具": [
+      "16-piece cutlery set",
+      "16-piece flatware set",
+      "18-piece cutlery set",
+      "18-piece flatware set",
+      "Löffel",
+      "Rubber spatula",
+      "Service 18-tlg.",
+      "Spatula",
+      "Spoon for cooking",
+      "Spoon",
+      "Teigschaber"
+    ],
+    "厨房用品": [
+      "2-piece kitchen utensil set",
+      "3-piece kitchen utensil set",
+      "Apron",
+      "Baking dish",
+      "Bendable chopping board",
+      "Chef's knife",
+      "Cook's knife",
+      "Countertop",
+      "Dish brush",
+      "Dish drainer",
+      "Dish drying mat",
+      "Dish-washing brush",
+      "Einbauspüle",
+      "Flexible cutting board",
+      "Kitchen",
+      "Kitchenette",
+      "Küche",
+      "Küchenutensilien 3-tlg.",
+      "Lunch bag",
+      "Measuring jug",
+      "Milk-frother",
+      "Mini-kitchen",
+      "Napkin holder",
+      "Napkin",
+      "Oven dish",
+      "Oven glove",
+      "Oven mitt",
+      "Paper napkin",
+      "Place mat",
+      "Spaghetti server",
+      "Tablecloth",
+      "Worktop"
+    ],
+    "碗": [
+      "Bowl",
+      "Deep plate/bowl",
+      "Mixing bowl",
+      "Rice bowl",
+      "Schüssel",
+      "Serving bowl"
+    ],
+    "杯具": [
+      "Carafe",
+      "Espresso glass",
+      "Glass",
+      "Mug",
+      "Tumbler",
+      "Vacuum flask",
+      "Water bottle",
+      "Wine glass"
+    ],
+    "托盘": [
+      "Cutlery tray",
+      "Flatware tray",
+      "Tray"
+    ],
+    "餐盘": [
+      "Deep plate",
+      "Dessertteller",
+      "Plate",
+      "Side plate",
+      "Teller",
+      "Tiefer Teller"
+    ],
+    "厨电": [
+      "Dunstabzugshaube f Wandmontage",
+      "Extractor fan",
+      "Gas hob",
+      "Geschirrspüler integr.",
+      "Induktionskochfeld",
+      "Integrated dishwasher",
+      "LPG gas hob with fish grill",
+      "Microwave oven",
+      "Mikrowelle",
+      "Natural gas 13A12A hob w fish grill",
+      "Oven",
+      "Over-the-range microwave",
+      "Portable induction cooktop",
+      "Portable induction hob",
+      "Under cabinet range hood",
+      "Wall mounted extractor hood"
+    ],
+    "水龙头": [
+      "Einhand-Mischbatterie/Küche",
+      "Single lever kitchen faucet",
+      "Single-lever kitchen mixer tap",
+      "Wash-basin mixer tap"
+    ],
+    "厨房收纳": [
+      "Food container with lid",
+      "Sealing clip"
+    ],
+    "冰箱": [
+      "Freezer",
+      "Fridge",
+      "Gefrierschrank",
+      "Kühlschrank",
+      "Refrigerator",
+      "Top-freezer refrigerator"
+    ],
+    "锅具": [
+      "Frying pan",
+      "Lid",
+      "Pot with lid",
+      "Wok"
+    ]
+  },
+  "收纳": {
+    "抽屉柜": [
+      "2-drawer chest",
+      "3-drawer dresser",
+      "Chest of 2 drawers",
+      "Drawer unit",
+      "Kommode mit 2 Schubladen"
+    ],
+    "挂钩与配件": [
+      "Adjustable rack with hooks",
+      "Bracket",
+      "Clip-on hook rack",
+      "Clip-on rack with 4 hooks",
+      "Hanging organiser w magnet and hook",
+      "Hook with suction cup",
+      "Hook",
+      "Knob",
+      "Rail with 4 hooks and 2 containers"
+    ],
+    "收纳用品": [
+      "Aufbewahrungskombi",
+      "Box",
+      "Clip-on multi-purpose rack",
+      "Container",
+      "Organiser",
+      "Organizer",
+      "Plastic bag dispenser",
+      "Shoe bag",
+      "Shoe organiser",
+      "Shoe organizer",
+      "Storage combination",
+      "Storage unit",
+      "Storage with compartments",
+      "Wall grid with rail",
+      "Wall pocket",
+      "Wandaufbewahrung mit Haken"
+    ],
+    "储物柜": [
+      "Base cabinet with door and niche",
+      "Base cabinet with doors and drawer",
+      "Base cabinet with doors",
+      "Base cabinet with drawers",
+      "Base corner cabinet",
+      "Cabinet with door",
+      "Cabinet with doors",
+      "Corner base cabinet",
+      "Glass-door cabinet",
+      "High cabinet with door",
+      "Hochschrank",
+      "Sideboard",
+      "Sink base cabinet",
+      "Wall cabinet with door",
+      "Wall cabinet with doors",
+      "Wall cabinet with sliding doors"
+    ],
+    "书柜": [
+      "Bookcase",
+      "Bücherregal"
+    ],
+    "收纳盒": [
+      "Box with lid",
+      "Moving box",
+      "Storage box",
+      "Storage case",
+      "Underbed storage box"
+    ],
+    "电线收纳": [
+      "Cable management tray"
+    ],
+    "购物袋": [
+      "Carrier bag",
+      "Shopping bag"
+    ],
+    "收纳推车": [
+      "Cart",
+      "Schubladenelement auf Rollen",
+      "Trolley"
+    ],
+    "衣架": [
+      "Children's coat-hanger",
+      "Clothes rack",
+      "Hanger with 8 grip clips",
+      "Hanger",
+      "Kleiderbügelpolster",
+      "Shoulder shaper for hanger"
+    ],
+    "收纳篮": [
+      "Clip-on basket",
+      "Storage basket",
+      "Wire basket"
+    ],
+    "毛巾架": [
+      "Clip-on towel rack"
+    ],
+    "衣物收纳": [
+      "Clothes cover",
+      "Shoe shaper",
+      "Washing bag"
+    ],
+    "置物架": [
+      "Corner shelf unit",
+      "Shelf unit",
+      "Shelf",
+      "Shelf/dish drainer",
+      "Shelving unit",
+      "Wall shelf",
+      "Wandregalkombination"
+    ],
+    "晾衣架": [
+      "Drying rack"
+    ],
+    "收纳脚凳": [
+      "Hocker mit Aufbewahrung",
+      "Pouf with storage",
+      "Pouffe with storage"
+    ],
+    "纸巾架": [
+      "Kitchen roll holder",
+      "Papertowel holder"
+    ],
+    "衣柜": [
+      "Kleiderschrank mit Schiebetüren",
+      "Open wardrobe",
+      "Wardrobe with 2 doors and 2 drawers",
+      "Wardrobe"
+    ],
+    "洗衣收纳": [
+      "Laundry bag with stand",
+      "Laundry bag",
+      "Wäschesack mit Gestell"
+    ],
+    "文件盒": [
+      "Magazine file"
+    ],
+    "浴室柜": [
+      "Mirror cabinet with 1 door",
+      "Spiegelschrank",
+      "Waschkommode",
+      "Wash-basin base cabinet",
+      "Wash-stnd w slid drs/wash-basin/tap"
+    ],
+    "鞋柜": [
+      "Shoe cabinet/storage",
+      "Shoe/storage cabinet"
+    ],
+    "鞋架": [
+      "Shoe rack"
+    ],
+    "调料收纳": [
+      "Spice jar",
+      "Spice rack"
+    ]
+  },
+  "家具": {
+    "沙发": [
+      "2-seat sofa",
+      "2er-Sofa",
+      "3-seat sofa",
+      "3er-Sofa",
+      "Loveseat",
+      "Sofa",
+      "Two-seat sofa"
+    ],
+    "休闲椅": [
+      "Armchair",
+      "Easy chair",
+      "Sessel"
+    ],
+    "家具配件": [
+      "Back filler piece",
+      "Cooktop to drawer separator",
+      "Cover for outdoor furniture",
+      "Cover strip and fittings",
+      "Cover",
+      "Door",
+      "Handle",
+      "Lock for kitchen drawers/cabinets",
+      "Multi latch",
+      "Stick-on floor protectors set of 20"
+    ],
+    "凳子": [
+      "Bar stool with backrest",
+      "Hocker",
+      "Stool"
+    ],
+    "床与床架": [
+      "Bed canopy",
+      "Bed frame with slatted bed base",
+      "Bed frame",
+      "Bedroom furniture",
+      "Bettgestell",
+      "Boxbett komplett",
+      "Bunk bed frame",
+      "Cot",
+      "Crib",
+      "Federholzrahmen",
+      "Loft bed frame",
+      "Upholstered bed frame"
+    ],
+    "床头柜": [
+      "Bedside table",
+      "Nightstand"
+    ],
+    "沙发床": [
+      "Bettsofa",
+      "Sleeper sofa",
+      "Sofa-bed"
+    ],
+    "椅子": [
+      "Chair",
+      "Child's desk chair",
+      "Children's desk chair",
+      "Folding chair",
+      "High chair with tray",
+      "Highchair with safety belt",
+      "Highchair with tray",
+      "Junior chair",
+      "Stuhl"
+    ],
+    "桌子": [
+      "Changing table",
+      "Children's table",
+      "Table"
+    ],
+    "茶几": [
+      "Coffee table"
+    ],
+    "户外地板": [
+      "Decking",
+      "Floor decking"
+    ],
+    "书桌": [
+      "Desk"
+    ],
+    "办公椅": [
+      "Drehstuhl mit Armlehnen",
+      "Drehstuhl",
+      "Gaming chair",
+      "Office chair",
+      "Swivel chair"
+    ],
+    "床垫": [
+      "Foam mattress for cot",
+      "Foam mattress for crib",
+      "Foam mattress for extendable bed",
+      "Foam mattress for junior bed",
+      "Foam mattress",
+      "Futon mattress",
+      "Mattress pad",
+      "Mattress topper",
+      "Schaummatratze Babybett",
+      "Schaummatratze Juniorbett",
+      "Schaummatratze für ausz Bettgest",
+      "Schaummatratze"
+    ],
+    "脚凳": [
+      "Footstool",
+      "Ottoman"
+    ],
+    "餐椅配件": [
+      "High chair leg",
+      "High chair tray",
+      "Highchair leg",
+      "Highchair tray",
+      "Seat shell for high chair",
+      "Seat shell for highchair",
+      "Tablett für Kinderhochstuhl"
+    ],
+    "家居家具": [
+      "Multifunctional ergonomic footrest"
+    ],
+    "桌椅组合": [
+      "Schreibtisch und Stuhl",
+      "Table and 2 chairs",
+      "Table+2 folding chairs"
+    ],
+    "边桌": [
+      "Side table"
+    ],
+    "踏脚凳": [
+      "Step stool"
+    ],
+    "电视柜": [
+      "TV bench",
+      "TV unit"
+    ]
+  },
+  "装饰": {
+    "时钟": [
+      "Alarm clock",
+      "Wall clock"
+    ],
+    "花卉绿植": [
+      "Artificial Christmas tree",
+      "Artificial flower",
+      "Artificial potted plant",
+      "Pflanze",
+      "Potted plant"
+    ],
+    "蜡烛与香氛": [
+      "Candlestick",
+      "Lavender bag",
+      "Potpourri in a bag",
+      "Scented candle in glass",
+      "Tealight holder",
+      "Unscented pillar candle"
+    ],
+    "镜子": [
+      "Floor mirror",
+      "Mirror",
+      "Standing mirror"
+    ],
+    "相框与装饰": [
+      "Frame",
+      "Picture ledge",
+      "Rahmen"
+    ],
+    "礼品包装": [
+      "Gift wrap roll"
+    ],
+    "留言板": [
+      "Noticeboard"
+    ],
+    "花盆": [
+      "Plant pot"
+    ],
+    "花架": [
+      "Plant stand"
+    ],
+    "花瓶": [
+      "Vase"
+    ]
+  },
+  "灯具": {
+    "工作灯": [
+      "Arbeitsleuchte",
+      "Work lamp"
+    ],
+    "吊灯与吸顶灯": [
+      "Ceiling fan with light",
+      "Ceiling spotlight with 2 lights",
+      "Ceiling spotlight with 2 spots",
+      "Decken-/Wandleuchte",
+      "LED ceiling/wall lamp",
+      "Pendant lamp shade",
+      "Pendant lamp"
+    ],
+    "落地灯": [
+      "Floor lamp",
+      "Standleuchte"
+    ],
+    "LED 灯": [
+      "Kerze",
+      "LED candle",
+      "Starter kit"
+    ],
+    "灯具": [
+      "LED bathroom lighting strip",
+      "LED light",
+      "LED lighting chain",
+      "LED lighting strip with USB",
+      "LED lighting with sensor",
+      "LED lighting",
+      "LED night light",
+      "LED nightlight with sensor",
+      "LED spotlight",
+      "Lantern for tealight",
+      "Lichtleiste",
+      "Starter-Set"
+    ],
+    "灯泡": [
+      "LED bulb E26 450 lumen",
+      "LED bulb E26 485 lumen",
+      "LED bulb E27 470 lumen",
+      "LED-Leuchtmittel E27 470 lm"
+    ],
+    "台灯": [
+      "Table lamp",
+      "Tischleuchte"
+    ]
+  }
+}

@@ -1,0 +1,67 @@
+import departments from "../data/sections.json";
+import markets from "../data/markets.json";
+
+export { markets };
+export type Market = keyof typeof markets;
+export const marketKeys = Object.keys(markets) as Market[];
+export type Section = Market | "all" | "compare" | "saved";
+export type Offer = { key: Market; price: number; cny: number; unit: string };
+export type Product = {
+  id: string;
+  name: string;
+  image: string;
+  type: string;
+  deType: string;
+  category: string;
+  label: string;
+  offers: Offer[];
+};
+export type Meta = {
+  date: string;
+  rateDate: string;
+  rates: Record<string, number>;
+  version: string;
+};
+export type Listing = {
+  section: Section;
+  meta: Meta;
+  initial: Product[];
+  total: number;
+};
+export type Detail = {
+  product: Product;
+  meta: Meta;
+  related: Product[];
+  sources: {
+    key: Market;
+    url: string;
+    description: string;
+    displayPrice: string;
+    history: [string, number][];
+  }[];
+};
+export const perPage = 20;
+export function inSection(p: Product, section: Section, saved: string[] = []) {
+  if (section === "saved") return saved.includes(p.id);
+  if (section === "compare") return p.offers.length > 1;
+  return section === "all" || p.offers.some((o) => o.key === section);
+}
+export function current(p: Product, section: Section) {
+  return p.offers.find((o) => o.key === section) || p.offers[0];
+}
+export const formatId = (id: string) =>
+  id.replace(/(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3");
+export const normalize = (q: string) =>
+  q
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f.\s-]/g, "");
+
+export { departments };
+export type Department = keyof typeof departments;
+export const departmentKeys = Object.keys(departments) as Department[];
+export const departmentKey = (category: string) =>
+  departmentKeys.find((k) => departments[k] === category) || "all";
+export function departmentPath(category: string) {
+  return "/category/" + departmentKey(category);
+}

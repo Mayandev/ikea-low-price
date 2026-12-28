@@ -1,0 +1,7 @@
+{
+  "jp": { "name": "日本", "path": "jp/en", "currency": "JPY", "symbol": "JP¥" },
+  "us": { "name": "美国", "path": "us/en", "currency": "USD", "symbol": "US$" },
+  "gb": { "name": "英国", "path": "gb/en", "currency": "GBP", "symbol": "£" },
+  "de": { "name": "德国", "path": "de/de", "currency": "EUR", "symbol": "€" },
+  "au": { "name": "澳大利亚", "path": "au/en", "currency": "AUD", "symbol": "A$" }
+}

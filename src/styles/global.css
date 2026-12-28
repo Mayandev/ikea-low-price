@@ -22,8 +22,8 @@ html,
 body {
   padding: 0;
   margin: 0;
-  font-family: "Quicksand", -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen,
-    Ubuntu, Cantarell, Fira Sans, Droid Sans, Helvetica Neue, sans-serif;
+  font-family: "Quicksand", -apple-system, BlinkMacSystemFont, Segoe UI, Roboto,
+    Oxygen, Ubuntu, Cantarell, Fira Sans, Droid Sans, Helvetica Neue, sans-serif;
   background-color: #f2f2f2;
 }
 
@@ -39,5 +39,188 @@ a {
 @media (prefers-color-scheme: dark) {
   body {
     background-color: #35363a;
+  }
+}
+.cn-catalog {
+  font-family: Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.cn-filters,
+.cn-tabs,
+.cn-item {
+  display: flex;
+  align-items: center;
+}
+.cn-filters {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 4px 0 20px;
+}
+.cn-tabs {
+  gap: 24px;
+}
+.cn-tabs button {
+  padding-bottom: 6px;
+  border-bottom: 3px solid transparent;
+  color: #626975;
+  font-weight: 700;
+}
+.cn-tabs button[aria-pressed="true"] {
+  border-color: #0957c6;
+  color: inherit;
+}
+.cn-filters p,
+.cn-note,
+#history p {
+  font-size: 14px;
+}
+.cn-filters a,
+.cn-note a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cn-grid {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+.cn-item {
+  background: white;
+  color: #111;
+  border-radius: 14px;
+  padding: 18px 16px;
+  gap: 16px;
+  max-width: 525px;
+  min-height: 192px;
+}
+a.cn-item:hover {
+  box-shadow: 0 5px 18px #12233812;
+}
+a.cn-item:hover h3 {
+  text-decoration: underline;
+}
+.cn-picture {
+  flex: 0 0 39%;
+  text-align: center;
+  color: #666;
+}
+.cn-picture img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.cn-details {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  align-self: stretch;
+}
+.cn-details h3 {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.cn-details p {
+  font-size: 14px;
+  margin-top: 4px;
+  color: #424853;
+  line-height: 1.4;
+}
+.cn-details small,
+.cn-member {
+  display: block;
+  color: #626975;
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+.cn-member {
+  color: #0058a3;
+}
+.price-tag {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.09em;
+  width: fit-content;
+  flex: none;
+  padding: 0.21em 0.34em;
+  margin: 0 2px 2px 0;
+  background: #ffda00;
+  color: #101010;
+  box-shadow: 2px 2px 0 #e00000;
+  font: 900 17px/1 Arial, sans-serif;
+  letter-spacing: -0.03em;
+  -webkit-text-stroke: 0.02em;
+  white-space: nowrap;
+}
+.price-tag sup {
+  position: static;
+  font-size: max(10px, 0.55em);
+  margin-top: 0.1em;
+  line-height: 1;
+  letter-spacing: 0;
+}
+.cn-details .price-tag {
+  margin: 4px 4px 4px 0;
+  box-shadow: 3px 3px 0 #e00000;
+  font-size: 32px;
+}
+.cn-details .price-tag sup {
+  font-size: 16px;
+}
+.cn-details .cn-unit {
+  display: inline-block;
+  margin-left: 2px;
+}
+.cn-more {
+  background: #151515;
+  color: white;
+  padding: 11px 22px;
+  border-radius: 24px;
+  display: block;
+  margin: 24px auto;
+  font-size: 14px;
+}
+.cn-note {
+  margin-top: 22px;
+}
+#history {
+  margin-top: 36px;
+  scroll-margin-top: 20px;
+}
+#history h2 {
+  font-size: 20px;
+  font-weight: bold;
+}
+#history > p {
+  margin: 6px 0 16px;
+}
+@media (max-width: 480px) {
+  .cn-grid {
+    gap: 12px;
+  }
+  .cn-item {
+    min-height: 174px;
+    gap: 12px;
+    padding: 16px 14px;
+  }
+  .cn-picture {
+    flex-basis: 36%;
+  }
+  .cn-details .price-tag {
+    font-size: 30px;
+  }
+  .cn-filters {
+    margin-bottom: 14px;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .cn-tabs button {
+    color: #ddd;
+  }
+  .cn-tabs button[aria-pressed="true"] {
+    border-color: #ffda00;
   }
 }

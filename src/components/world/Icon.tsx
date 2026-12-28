@@ -1,0 +1,77 @@
+const paths = {
+  search: "M20.5 20.5 16 16 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z",
+  heart:
+    "M20.8 5.9a5.3 5.3 0 0 0-7.6 0L12 7.2l-1.2-1.3a5.3 5.3 0 0 0-7.6 7.5L12 22l8.8-8.6a5.3 5.3 0 0 0 0-7.5Z",
+  globe:
+    "M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0ZM2 12h20M12 2c6 5 6 15 0 20-6-5-6-15 0-20Z",
+  compare: "M3 7h17l-4-4m5 14H4l4 4",
+  out: "M6 18 18 6M6 6h12v12",
+  right: "m9 5 7 7-7 7",
+  back: "M21 12H3l7-7M3 12l7 7",
+  down: "m6 9 6 6 6-6",
+  close: "m6 6 12 12M6 18 18 6",
+  sort: "M3 6h18M6 12h12M9 18h6",
+  all: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+  furniture:
+    "M5 10V7a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M5 18v2m14-2v2M2 12a2 2 0 0 1 4 0v2h12v-2a2 2 0 0 1 4 0v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z",
+  storage: "M2.5 5h19v4h-19zM4 9v10h16V9m-10 4h4",
+  kitchen: "M3 3v5a3 3 0 0 0 6 0V3M6 3v18m13 0V3c-3 1-5 5-5 10h5",
+  lamp: "M8 3h8l4 11H4zM12 14v7m-5 0h10m0-7v3",
+  textile:
+    "M8 6c-3-4-7-1-5 2a11 11 0 0 1 0 8c-2 3 2 6 5 3h8c3 3 7 0 5-3a11 11 0 0 1 0-8c2-3-2-6-5-2Z",
+  decor:
+    "M12 13V8C6 9 4 6 4 3c5 0 8 1 8 5Zm0 3c0-5 3-6 8-6-1 4-3 6-8 6Zm-6 3h12l-2 8H8z",
+  other:
+    "M5 12a1 1 0 1 1-2 0 1 1 0 1 1 2 0Zm8 0a1 1 0 1 1-2 0 1 1 0 1 1 2 0Zm8 0a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z",
+  clock: "M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0ZM12 6v6l4 2",
+};
+export type IconName = keyof typeof paths;
+export function Icon({
+  name,
+  size = 20,
+  filled = false,
+}: {
+  name: IconName;
+  size?: number;
+  filled?: boolean;
+}) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={filled ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth="1.85"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={paths[name]} />
+    </svg>
+  );
+}
+export function Mark() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="42"
+      height="42"
+      viewBox="0 0 48 48"
+      fill="none"
+    >
+      <circle cx="22" cy="24" r="18" fill="#1156C3" />
+      <g transform="rotate(24 22 24)" stroke="white" strokeWidth="1.65">
+        <ellipse cx="22" cy="24" rx="8.2" ry="17.5" />
+        <path d="M4 24h36M7 15q15 4 30 0M7 33q15-4 30 0" />
+      </g>
+      <circle cx="22" cy="24" r="17.4" stroke="#1156C3" strokeWidth="2" />
+      <path
+        d="M37 1q1.5 9 11 11-9.5 1.5-11 11-2-9.5-11-11Q35.5 10 37 1Z"
+        fill="#ffcf21"
+        stroke="white"
+        strokeWidth="1.4"
+      />
+    </svg>
+  );
+}

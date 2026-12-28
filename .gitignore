@@ -34,3 +34,12 @@ yarn-error.log*
 
 # js map
 *.js.map
+# Derived at Next.js startup from the verified global snapshot
+/public/market-index.json
+/data/index-meta.json
+/data/global.json.tmp
+
+# Cloudflare deployment artifacts
+/cloudflare/dist/
+.cloudflare/
+.wrangler/

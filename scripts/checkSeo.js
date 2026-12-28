@@ -1,0 +1,171 @@
+// Run after yarn build. Check what crawlers see before JavaScript executes.
+const assert = require("assert").strict;
+const checkLowPrice = require("./checkLowPrice");
+const { readFileSync } = require("fs");
+const { routes } = require("../.next/prerender-manifest.json");
+const { locales, defaultLocale, localPath, origin } = require("./site");
+const products = require("../public/market-index.json");
+const markets = require("../data/markets.json");
+const byPath = new Map(products.map((p) => ["/product/" + p.id, p]));
+const globalPaths = [
+  "/",
+  "/compare",
+  ...Object.keys(markets).map((m) => "/" + m),
+  ...byPath.keys(),
+  ...Object.keys(require("../data/sections.json")).map(
+    (key) => "/category/" + key
+  ),
+];
+const guides = [
+  "/cn",
+  ...Object.keys(require("../public/roomMap.json")).map(
+    (room) => "/rooms/" + room
+  ),
+];
+const pages = locales.flatMap((locale) =>
+  [...globalPaths, ...(locale === defaultLocale ? guides : [])].map((path) => ({
+    locale,
+    path,
+  }))
+);
+const paths = pages.map(({ locale, path }) => localPath(locale, path));
+const read = (file) => readFileSync(file, "utf8");
+const sitemap = read("public/sitemap.xml");
+const urls = Array.from(
+  sitemap.matchAll(/<loc>([^<]+)<\/loc>/g),
+  (match) => match[1]
+);
+assert.deepEqual(urls.sort(), paths.map((path) => origin + path).sort());
+assert(
+  read("public/robots.txt").includes("Sitemap: " + origin + "/sitemap.xml")
+);
+
+const titles = new Set();
+const descriptions = new Set();
+for (const { locale, path } of pages) {
+  const route = "/" + locale + (path === "/" ? "" : path);
+  const canonical = origin + localPath(locale, path);
+  assert(routes[route], "Missing static route: " + route);
+  const html = read(".next/server/pages" + route + ".html");
+  checkLowPrice(localPath(locale, path), html);
+  assert.equal(
+    one(/<link rel="icon" type="image\/svg\+xml" sizes="any" href="([^"]+)"/g),
+    "/favicon/furniradar.svg"
+  );
+  assert(html.includes('class="price-tag"'), route + " missing price tag");
+  function one(pattern) {
+    const matches = Array.from(html.matchAll(pattern));
+    assert.equal(matches.length, 1, route + " expected one " + pattern);
+    return matches[0][1];
+  }
+  assert.equal(one(/<html lang="([^"]+)"/g), locale);
+  const alternates = Array.from(
+    html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/gi),
+    (m) => [m[1], m[2]]
+  );
+  const expectedAlternates = guides.includes(path)
+    ? []
+    : [...locales, "x-default"].map((l) => [
+        l,
+        origin + localPath(l === "x-default" ? defaultLocale : l, path),
+      ]);
+  assert.deepEqual(alternates.sort(), expectedAlternates.sort(), route);
+  if (!guides.includes(path)) {
+    const links = Array.from(
+      html.matchAll(/<a lang="([^"]+)" hrefLang="[^"]+"[^>]+href="([^"]+)"/gi),
+      (m) => [m[1], m[2]]
+    );
+    assert.deepEqual(
+      links.sort(),
+      locales.map((l) => [l, localPath(l, path)]).sort(),
+      route + " language navigation"
+    );
+  }
+  assert.equal(one(/<meta property="og:url" content="([^"]+)"/g), canonical);
+  assert(!html.includes('name="robots" content="noindex'), route);
+  if (locale === "en" || locale === "de-DE") {
+    assert(!/[\u4e00-\u9fff]/.test(one(/<title>([^<]+)<\/title>/g)), route);
+  }
+  one(/<h1\b/g);
+  titles.add(one(/<title>([^<]+)<\/title>/g));
+  descriptions.add(one(/<meta name="description" content="([^"]+)"/g));
+  assert.equal(one(/<link rel="canonical" href="([^"]+)"/g), canonical);
+  const schema = JSON.parse(
+    one(/<script type="application\/ld\+json">([^<]+)<\/script>/g)
+  );
+  if (schema["@type"] === "WebSite" || schema["@type"] === "CollectionPage") {
+    assert.equal(schema.url, canonical);
+    assert.equal(schema.inLanguage, locale);
+  }
+  const product = byPath.get(path);
+  if (product) {
+    assert.equal(schema["@type"], "Product");
+    assert.equal(schema.sku, product.id);
+    assert.equal(schema.offers.length, product.offers.length);
+    for (const [i, offer] of product.offers.entries()) {
+      const entry = schema.offers[i];
+      assert.equal(entry.priceCurrency, markets[offer.key].currency);
+      assert.equal(entry.price, offer.price);
+      assert(
+        entry.url.endsWith("-" + product.id + "/") &&
+          html.includes('href="' + entry.url + '"')
+      );
+    }
+    continue;
+  }
+  if (guides.includes(path)) {
+    const { pageProps } = JSON.parse(
+      read(".next/server/pages" + route + ".json")
+    );
+    assert(pageProps.products.length, "Empty China listing " + route);
+    if (path === "/cn") {
+      assert.equal(pageProps.products.filter((p) => p.original).length, 156);
+      assert.equal(
+        pageProps.products.filter((p) => p.verified).length,
+        require("../public/data.json").verified
+      );
+    }
+  }
+  const isRoom = path.startsWith("/rooms/");
+  assert.equal(
+    schema["@type"],
+    path === "/" ? "WebSite" : isRoom ? "BreadcrumbList" : "CollectionPage"
+  );
+  if (path.startsWith("/category/")) {
+    const name = require("../data/sections.json")[path.split("/").pop()];
+    const items = products.filter((p) => p.category === name);
+    assert(items.length);
+    for (const item of items)
+      assert(
+        html.includes(
+          'href="' + localPath(locale, "/product/" + item.id) + '"'
+        ),
+        item.id
+      );
+    continue;
+  }
+  const expected = guides.includes(path)
+    ? guides
+    : [
+        "/",
+        "/compare",
+        ...(locale === defaultLocale ? ["/cn"] : []),
+        ...(path === "/compare"
+          ? []
+          : Object.keys(markets).map((m) => "/" + m)),
+      ];
+  for (const destination of expected) {
+    assert(
+      html.includes('href="' + localPath(locale, destination) + '"'),
+      route + " missing link to " + destination
+    );
+  }
+}
+for (const locale of locales) {
+  const saved = read(".next/server/pages/" + locale + "/saved.html");
+  assert(saved.includes('name="robots" content="noindex,follow"'));
+  assert(!saved.includes('rel="alternate"'));
+}
+assert.equal(titles.size, paths.length, "Duplicate titles");
+assert.equal(descriptions.size, paths.length, "Duplicate descriptions");
+console.log("SEO checks passed for " + paths.length + " static pages");

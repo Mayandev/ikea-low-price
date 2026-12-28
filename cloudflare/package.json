@@ -1,0 +1,9 @@
+{
+  "name": "furniradar",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "cd .. && npx --yes yarn@1.22.22 install --frozen-lockfile --production=false --ignore-scripts && npm run check:global && npm run build:cf",
+    "deploy": "npx --yes cf@1.4.0 deploy ./dist"
+  }
+}

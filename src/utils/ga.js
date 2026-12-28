@@ -1,11 +1,28 @@
-// log the pageview with their URL
-export const pageview = (url) => {
-  window.gtag("config", process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS, {
-    page_path: url,
-  });
-};
+import { siteUrl } from "@/const";
 
-// log specific events happening.
-export const event = ({ action, params }) => {
-  window.gtag("event", action, params);
-};
+const id = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS;
+let lastPage;
+
+// Keep preview traffic and free-form queries out of our GA4 events.
+function location() {
+  return window.location.origin + window.location.pathname;
+}
+
+export function event(action, params = {}) {
+  if (!id || window.location.origin !== siteUrl) return;
+  window.gtag?.("event", action, {
+    ...params,
+    page_location: location(),
+    site_language: document.documentElement.lang,
+  });
+}
+
+export function pageview() {
+  const page = location();
+  if (lastPage === page) return;
+  event("page_view", {
+    page_title: document.title,
+    page_referrer: lastPage || document.referrer.split(/[?#]/)[0],
+  });
+  lastPage = page;
+}
