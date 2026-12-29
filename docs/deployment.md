@@ -1,6 +1,6 @@
 # FurniRadar 部署与回滚
 
-生产网站使用 Cloudflare Workers Static Assets。Next.js 只在构建时运行。浏览器端搜索、收藏、语言切换和比价依赖静态文件。示例 API `/api/hello` 不发布。新增 SSR、ISR 或图片优化接口需要重新评估运行环境。
+生产网站使用 Cloudflare Workers Static Assets。Next.js 只在构建时运行。浏览器端搜索、收藏、语言切换和比价依赖静态文件。站内人气由 Worker 的 `/api/popular/{market}` 和 SQLite Durable Objects 提供，详见[热门榜说明](popularity.md)。示例 API `/api/hello` 不发布。新增 SSR、ISR 或图片优化接口需要重新评估运行环境。
 
 ## GitHub 自动发布
 
@@ -21,7 +21,7 @@ Cloudflare 的 GitHub 检查成功后，`Verify FurniRadar deployment` 工作流
 
 ## 手动发布
 
-也可以用项目的 Node 14 和 Yarn Classic 构建，再使用 Node 24 和 Cloudflare 官方 CLI 1.4.0 部署。CLI 与项目依赖分开安装。部署账户须拥有 Workers 编辑、路由和区域读取权限。只选择拥有 `furniradar.com` 的账户。保持 CLI 登录信息和令牌在仓库之外。
+也可以用项目的 Node 14 和 Yarn Classic 构建，再使用 Node 24 和 Wrangler 部署。CLI 与项目依赖分开安装。部署账户须拥有 Workers 编辑、路由和区域读取权限。只选择拥有 `furniradar.com` 的账户。保持 CLI 登录信息和令牌在仓库之外。
 
 ```sh
 # Node 14
@@ -30,17 +30,13 @@ yarn check:global
 yarn check:planner
 yarn build:cf
 
-# Node 24，首次发布先验证临时 workers.dev 站点
-cd cloudflare
-npx --yes cf@1.4.0 deploy ./dist --mode staging
-# 将以下地址替换为 CLI 返回的测试站地址
-cd ..
-CHECK_ORIGIN=https://furniradar-staging.example.workers.dev yarn check:live
+# Node 24，在根目录检查并发布主站及站内人气接口
+node --test cloudflare/popular.test.js
+npx wrangler deploy --dry-run
+npx wrangler deploy
 
-# 主站及 www 跳转
-cd cloudflare
-npx --yes cf@1.4.0 deploy ./dist
-cd www
+# 如需更新 www 跳转
+cd cloudflare/www
 npx --yes cf@1.4.0 deploy ./redirects
 cd ../..
 yarn check:live --www

@@ -1,3 +1,4 @@
+import { rankingMessages } from "./rankingMessages";
 import { plannerMessages } from "./plannerMessages";
 import { historyMessages } from "./historyMessages";
 import { watchMessages } from "./watchMessages";
@@ -22,6 +23,7 @@ export function pageUrl(locale: Language, path: string) {
 // Columns: Simplified Chinese, English, Japanese, German.
 const messages = {
   ...plannerMessages,
+  ...rankingMessages,
   ...historyMessages,
   ...watchMessages,
   analyticsPaused: [
@@ -332,10 +334,10 @@ const messages = {
   marketHero: ["{0}宜家", "IKEA finds · ", "イケア（{0}）", "IKEA-Preise · "],
   marketHighlight: ["低价好物", "{0}", "低価格商品", "{0}"],
   homeDescription: [
-    "用 IKEA Low Price Products 按地区发现宜家低价好物，查当地售价、历史价格和近期降价，比较六个地区的同款报价。",
-    "Find IKEA low prices in your market, track price changes and compare matching items across six markets.",
-    "地域別にイケアの低価格商品を探し、価格推移を確認。6つの地域で同じ商品の価格を比較できます。",
-    "Günstige IKEA-Produkte in deiner Region entdecken, Preise verfolgen und identische Artikel in sechs Märkten vergleichen.",
+    "用 IKEA Low Price Products 按预算发现宜家低价好物，浏览本地性价比榜和热门商品，查看当地售价、价格记录和近期降价。",
+    "Find IKEA low prices in your market, compare unit costs, browse popular picks and track price changes.",
+    "地域のイケアの低価格商品や人気商品を探して、単価や価格推移を確認できます。",
+    "Entdecke günstige und beliebte IKEA-Produkte in deiner Region, vergleiche Grundpreise und verfolge Preisänderungen.",
   ],
   marketDescription: [
     "收录宜家{0}站低价专区的 {1} 款商品，查看当地售价、历史价格与近期降价。",

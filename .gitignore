@@ -9,6 +9,7 @@
 
 # next.js
 /.next/
+*.tsbuildinfo
 /out/
 
 # production

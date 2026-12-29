@@ -1,0 +1,459 @@
+.other-offers summary {
+  color: #627289;
+  font-size: 14px;
+  font-weight: 500;
+}
+.rank-hero {
+  display: flex;
+  align-items: center;
+  min-height: 186px;
+  padding: 26px 4%;
+  margin-top: 26px;
+  border-radius: 22px;
+  background: #e9f3ff url(/rank-value.svg) no-repeat right 6% center / auto 96%;
+}
+.rank-popular {
+  background-color: #fff5d7;
+  background-image: url(/rank-popular.svg);
+}
+.rank-hero h1 {
+  font-size: clamp(30px, 3vw, 41px);
+  letter-spacing: -0.04em;
+}
+.rank-links,
+.rank-links a,
+.rank-tools,
+.rank-switch,
+.rank-switch button,
+.rank-filters,
+.rank-filters label,
+.rank-stat,
+.rank-comparison a,
+.rank-comparison strong,
+.rank-comparison > div {
+  display: flex;
+  align-items: center;
+}
+.rank-links {
+  margin-top: 16px;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.rank-links a {
+  gap: 4px;
+  color: #12488c;
+  font-weight: 700;
+  font-size: 14px;
+}
+.rank-links a:hover {
+  text-decoration: underline;
+}
+.rank-tools {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 24px 0 14px;
+  gap: 16px;
+}
+.rank-switch {
+  gap: 4px;
+  padding: 4px;
+  border-radius: 30px;
+  background: #f2f5fa;
+}
+.rank-switch button {
+  border-radius: 24px;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 18px;
+  color: #465971;
+  font-weight: 700;
+}
+.rank-switch button[aria-pressed="true"] {
+  background: #132d52;
+  color: white;
+}
+.rank-switch button[aria-pressed="false"]:hover {
+  color: var(--blue);
+}
+.rank-filters {
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 14px;
+}
+.rank-filters > span {
+  color: var(--sub);
+  white-space: nowrap;
+  min-width: 5em;
+  text-align: right;
+}
+.rank-filters label {
+  position: relative;
+  gap: 10px;
+  min-height: 38px;
+  padding: 7px 13px;
+  border: 1px solid #d9e1ea;
+  border-radius: 24px;
+  font-weight: 600;
+}
+.rank-filters label:hover {
+  background: #f4f8ff;
+}
+.rank-filters label:focus-within {
+  outline: 2px solid var(--blue);
+}
+.rank-filters select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.rank-rule {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 15px;
+  flex-wrap: wrap;
+  color: #54667f;
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 22px;
+}
+.rank-rule summary {
+  list-style: none;
+  cursor: pointer;
+  color: var(--blue);
+  font-weight: 600;
+}
+.rank-rule summary::-webkit-details-marker {
+  display: none;
+}
+.rank-rule details[open] p {
+  margin-top: 6px;
+  max-width: 77ch;
+}
+.rank-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 34px 21px;
+  list-style: none;
+}
+.value-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.rank-card {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.rank-link {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+.rank-name {
+  padding: 14px 2px 12px;
+  flex: 1;
+}
+.rank-name p {
+  color: #53647c;
+  font-size: 14px;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.rank-card .tile-price {
+  gap: 8px;
+}
+.rank-card .photo {
+  aspect-ratio: 1.38;
+}
+.rank-card .photo img {
+  width: 54%;
+  margin-top: 5%;
+}
+.rank-link:hover img {
+  transform: scale(1.05);
+}
+.rank-link:hover h3 {
+  color: var(--blue);
+}
+.rank-number {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #374e71;
+  background: white;
+}
+.rank-number[data-podium="true"] {
+  background: #144caa;
+  color: white;
+}
+.rank-comparison,
+.rank-stat {
+  margin-top: 14px;
+  padding: 13px 15px;
+  border-radius: 14px;
+  background: #f4f7fb;
+}
+.rank-comparison > div,
+.rank-comparison a {
+  justify-content: space-between;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+}
+.rank-comparison > div {
+  font-weight: 700;
+  color: #07674b;
+}
+.rank-comparison a {
+  border-top: 1px solid #dfe6ef;
+  color: #405775;
+  padding-top: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+.rank-comparison a span {
+  overflow-wrap: anywhere;
+}
+.rank-comparison a:hover span {
+  color: var(--blue);
+  text-decoration: underline;
+}
+.rank-comparison strong {
+  white-space: nowrap;
+  gap: 3px;
+}
+.rank-stat small,
+.rank-comparison a small {
+  display: block;
+  flex-basis: 100%;
+  color: #596b84;
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.rank-comparison .rate-warning {
+  margin-top: 7px;
+  font-size: 12px;
+}
+.rank-stat {
+  color: #234f8d;
+  font-weight: 650;
+  gap: 5px 7px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  padding: 10px 12px;
+}
+.rank-stat svg {
+  flex-shrink: 0;
+}
+.rank-stat span {
+  flex: 1;
+}
+.rank-card .save {
+  z-index: 1;
+}
+@media (min-width: 761px) {
+  .value-grid .rank-comparison {
+    min-height: 132px;
+  }
+}
+@media (max-width: 1040px) {
+  .popular-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .value-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .rank-hero {
+    margin-top: 16px;
+    min-height: 0;
+    padding: 18px 20px;
+    border-radius: 17px;
+    background-size: 42% auto;
+    background-position: right 3% center;
+  }
+  .rank-hero .eyebrow {
+    font-size: 12px;
+  }
+  .rank-hero h1 {
+    font-size: 26px;
+  }
+  .rank-links {
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .rank-links a {
+    font-size: 13px;
+  }
+  .rank-hero .market-picker {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+  .rank-tools {
+    margin: 16px 0 10px;
+    gap: 12px;
+  }
+  .rank-switch {
+    width: 100%;
+    font-size: 14px;
+  }
+  .rank-switch button {
+    flex: 1;
+    padding: 8px 5px;
+  }
+  .rank-rule {
+    font-size: 13px;
+    margin-bottom: 16px;
+    gap: 3px 8px;
+  }
+  .rank-filters {
+    width: 100%;
+    font-size: 13px;
+    gap: 8px;
+  }
+  .rank-filters > span {
+    margin-left: auto;
+  }
+  .rank-filters label {
+    padding: 7px 10px;
+    gap: 5px;
+    min-height: 35px;
+  }
+  .rank-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 23px 12px;
+  }
+  .rank-comparison {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .rank-number {
+    top: 8px;
+    left: 8px;
+    font-size: 12px;
+    padding: 3px 7px;
+  }
+  .rank-grid .photo {
+    aspect-ratio: 1.05;
+    border-radius: 13px;
+  }
+  .rank-grid .photo img {
+    width: 67%;
+    margin-top: 12%;
+  }
+  .rank-name {
+    padding: 10px 1px;
+  }
+  .rank-card h3 {
+    font-size: 16px;
+  }
+  .rank-card .price-tag {
+    font-size: 18px;
+  }
+  .rank-stat,
+  .rank-name p {
+    font-size: 13px;
+  }
+  .rank-stat {
+    padding: 8px;
+    gap: 5px;
+    margin-top: 11px;
+  }
+}
+@media (max-width: 530px) {
+  .rank-hero {
+    background-position: right 3% bottom 54%;
+    background-size: 38% auto;
+    padding: 16px;
+  }
+  .rank-hero .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .rank-links a {
+    gap: 0;
+  }
+  .rank-hero h1 {
+    font-size: 23px;
+    max-width: 64%;
+  }
+  .value-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .value-grid .rank-card {
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .value-grid .rank-link {
+    display: grid;
+    grid-template-columns: 34% minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    gap: 10px 14px;
+  }
+  .value-grid .photo {
+    grid-row: span 2;
+    aspect-ratio: 1;
+  }
+  .value-grid .photo img {
+    margin-top: 17%;
+  }
+  .value-grid .rank-number {
+    top: 6px;
+    left: 6px;
+  }
+  .value-grid .save {
+    top: 0;
+    right: 0;
+    box-shadow: none;
+    border: 1px solid var(--rule);
+  }
+  .value-grid .rank-name {
+    padding: 2px 0;
+  }
+  .value-grid .rank-name h3 {
+    padding-right: 35px;
+    min-height: 25px;
+  }
+  .value-grid .tile-price {
+    margin-bottom: 5px;
+  }
+  .rank-comparison {
+    margin-top: 10px;
+    padding: 10px 13px;
+  }
+  .rank-comparison a {
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+  .rank-stat {
+    font-size: 12px;
+  }
+  .rank-stat svg {
+    width: 14px;
+  }
+  html:not([lang="zh-CN"]) .rank-hero {
+    background-position: right 2% top 22%;
+    background-size: 30% auto;
+  }
+}
+@media (max-width: 400px) {
+  .rank-hero {
+    background-position: right 2% bottom 60%;
+    background-size: 32% auto;
+  }
+  .rank-filters label {
+    font-size: 12px;
+  }
+  .rank-filters > span {
+    font-size: 12px;
+  }
+}

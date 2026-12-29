@@ -96,3 +96,51 @@ assert(!JSON.stringify(win.dataLayer).includes("private"));
 console.log(
   "GA4 checks passed: traffic exclusions, campaign fields, page deduplication, privacy and local prices"
 );
+
+// Keep browser-side counters separate from GA4. Test the outgoing payload
+// without sending requests or recording samples against the production site.
+const requests = [];
+const current = load("/rankings/cn/popular?query=private");
+current.win.fetch = async (url, options) => requests.push({ url, ...options });
+Object.defineProperty(global, "navigator", { value: {}, configurable: true });
+global.localStorage = {
+  getItem: (key) => storage.get(key),
+  setItem: (k, v) => storage.set(k, v),
+};
+const item = { id: "00144937", name: "GLIMMA" };
+const offer = { key: "cn", price: 9.99 };
+for (const action of [
+  "select_item",
+  "view_item",
+  "view_item",
+  "add_to_wishlist",
+  "ikea_offer_click",
+])
+  ga.itemEvent(action, item, offer);
+assert.deepEqual(
+  requests.map((r) => JSON.parse(r.body)),
+  ["view", "save", "click"].map((action) => ({ id: item.id, action }))
+);
+assert(
+  requests.every(
+    (r) =>
+      r.url === "/api/popular/cn" &&
+      r.credentials === "omit" &&
+      r.referrerPolicy === "no-referrer" &&
+      r.method === "POST"
+  )
+);
+assert(!JSON.stringify(requests).includes("private"));
+ga.itemEvent("view_item", item, { ...offer, key: "us" });
+assert.equal(requests[3].url, "/api/popular/us");
+for (const field of ["webdriver", "doNotTrack", "globalPrivacyControl"]) {
+  navigator[field] = "1";
+  ga.itemEvent("view_item", item, { ...offer, key: "jp" });
+  delete navigator[field];
+}
+current.listeners.storage({ key: ga.pauseKey, newValue: "1" });
+ga.itemEvent("view_item", item, { ...offer, key: "jp" });
+assert.equal(requests.length, 4);
+console.log(
+  "Checked regional activity counts, deduplication and privacy controls"
+);

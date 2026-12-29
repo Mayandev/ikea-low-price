@@ -886,7 +886,6 @@
   align-items: center;
   margin-top: 16px;
 }
-.directory-all,
 .browse-gallery,
 .directory nav a,
 .directory summary,
@@ -896,13 +895,10 @@
   align-items: center;
   gap: 6px;
 }
-.directory-all,
 .browse-gallery {
   color: var(--blue);
   font-weight: 600;
   min-height: 36px;
-}
-.browse-gallery {
   margin-left: auto;
 }
 .directory nav {

@@ -46,8 +46,10 @@ export function unitPrice(
       );
     return;
   }
+  // A slash after dimensions can introduce total capacity. A slash
+  // between capacities (e.g. 1/0.4 L) denotes different sizes in a kit.
   const capacity = spec.match(
-    /(?:[,，/])\s*(\d+(?:\.\d+)?)\s*(ml|cl|l|毫升|厘升|公升|升|oz)$/i
+    /(?:[,，]|(?:cm|厘米|mm|毫米|")\s*\/)\s*(\d+(?:\.\d+)?)\s*(ml|cl|l|毫升|厘升|公升|升|oz)$/i
   );
   if (!capacity) return;
   const n = Number(capacity[1]);

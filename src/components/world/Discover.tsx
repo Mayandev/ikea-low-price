@@ -527,6 +527,7 @@ export default function Discover({
                 }
               >
                 {orders
+                  .filter((o) => o !== "most" || compare || order === "most")
                   .filter((o) =>
                     o === "tracked"
                       ? hasHistory || order === o

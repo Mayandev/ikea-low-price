@@ -1,3 +1,4 @@
+import { rankPath } from "@/rankings";
 import { Quantities, quantity } from "@/shopping";
 import { ideaPath, scenes } from "@/ideas";
 import { useMarket } from "./useMarket";
@@ -109,10 +110,10 @@ export function Flag({ code }: { code: Market }) {
   );
 }
 const shortNav = {
-  "zh-CN": ["发现", "专题", "新增", "降价", "比价", "指南"],
-  en: ["Explore", "Ideas", "New", "Drops", "Compare"],
-  ja: ["探す", "ヒント", "新着", "値下げ", "価格比較"],
-  "de-DE": ["Start", "Ideen", "Neu", "Rabatte", "Vergleich"],
+  "zh-CN": ["发现", "性价比", "热门", "专题", "新增", "降价", "指南"],
+  en: ["Explore", "Value", "Popular", "Ideas", "New", "Drops"],
+  ja: ["探す", "お得", "人気", "ヒント", "新着", "値下げ"],
+  "de-DE": ["Start", "Preiswert", "Beliebt", "Ideen", "Neu", "Rabatte"],
 };
 export function Header({
   market,
@@ -131,7 +132,8 @@ export function Header({
     router.pathname === "/cn" || router.pathname.startsWith("/rooms/");
   const preferred = useMarket();
   const region = guide ? "cn" : market || preferred;
-  const comparePath = "/alternatives/" + region;
+  const valuePath = rankPath(region, "value");
+  const popularPath = rankPath(region, "popular");
   const ideasPath = ideaPath(region);
   const orderedPath = (order: string) =>
     region === "cn"
@@ -141,29 +143,32 @@ export function Header({
   const recentPath = orderedPath("recent");
   const nav = [
     ["/", t("discover")],
+    [valuePath, t("value")],
+    [popularPath, t("popular")],
     [ideasPath, t("ideas")],
     [recentPath, t("recent")],
     [dropPath, t("drops")],
-    [comparePath, t("compareTools")],
     ...(locale === "zh-CN" ? [["/cn", "中国指南"]] : []),
   ];
-  const active =
-    router.pathname.startsWith("/alternatives/") ||
-    router.pathname === "/compare"
-      ? comparePath
-      : router.pathname.startsWith("/ideas/")
-      ? ideasPath
-      : router.pathname === "/saved"
-      ? "/saved"
-      : market && router.query.order === "drops"
-      ? dropPath
-      : market && router.query.order === "recent"
-      ? recentPath
-      : market
-      ? "/"
-      : guide
-      ? "/cn"
-      : router.pathname;
+  const active = router.pathname.startsWith("/rankings/")
+    ? router.query.kind === "popular"
+      ? popularPath
+      : valuePath
+    : router.pathname.startsWith("/alternatives/")
+    ? valuePath
+    : router.pathname.startsWith("/ideas/")
+    ? ideasPath
+    : router.pathname === "/saved"
+    ? "/saved"
+    : market && router.query.order === "drops"
+    ? dropPath
+    : market && router.query.order === "recent"
+    ? recentPath
+    : market && !router.pathname.startsWith("/product/")
+    ? "/"
+    : guide
+    ? "/cn"
+    : router.pathname;
   return (
     <header className="world-header">
       <div className="world-wrap top-line">
@@ -178,7 +183,7 @@ export function Header({
             <Link
               href={path}
               key={path}
-              prefetch={path === comparePath ? false : undefined}
+              prefetch={path.startsWith("/rankings/") ? false : undefined}
             >
               <a
                 aria-label={name}
@@ -253,6 +258,8 @@ export function Header({
 export function Footer({ meta, market }: { meta: Meta; market?: Market }) {
   const { t, label, locale, budgetName } = useLocale();
   const { asPath } = useRouter();
+  const preferred = useMarket();
+  const region = market || preferred;
   return (
     <footer className="world-wrap world-footer" id="categories">
       {market && (
@@ -277,13 +284,17 @@ export function Footer({ meta, market }: { meta: Meta; market?: Market }) {
             ))}
         </nav>
       )}
-      <nav aria-label={t("compareTools")}>
-        <strong>{t("compareTools")}</strong>
-        {market && (
-          <Link href={"/alternatives/" + market} prefetch={false}>
-            {t("compareLocal")}
-          </Link>
-        )}
+      <nav aria-label={t("rankLocal")}>
+        <strong>{t("rankLocal")}</strong>
+        <Link href={rankPath(region, "value")} prefetch={false}>
+          {t("value")}
+        </Link>
+        <Link href={rankPath(region, "popular")} prefetch={false}>
+          {t("popular")}
+        </Link>
+        <Link href={"/alternatives/" + region} prefetch={false}>
+          {t("compareLocal")}
+        </Link>
         <Link href="/compare" prefetch={false}>
           {t("compare")}
         </Link>
@@ -524,20 +535,12 @@ export function Tile({
                 <small>{t("from")}</small>
               )}
           </div>
-          {regional && (count > 1 || offer.history) && (
+          {regional && offer.history && (
             <div className="tile-links">
-              {offer.history && (
-                <span>
-                  <Icon name="trend" size={15} />
-                  {t("history")}
-                </span>
-              )}
-              {count > 1 && (
-                <span>
-                  <Icon name="compare" size={14} />
-                  {t("countries", count)}
-                </span>
-              )}
+              <span>
+                <Icon name="trend" size={15} />
+                {t("history")}
+              </span>
             </div>
           )}
         </a>

@@ -5,7 +5,7 @@
   "scripts": {
     "build": "cd .. && npx --yes yarn@1.22.22 install --frozen-lockfile --production=false --ignore-scripts --network-timeout 120000 && npm run check:global && npm run build:cf",
     "predeploy": "if [ \"$WORKERS_CI\" = 1 ]; then test \"$WORKERS_CI_BRANCH\" = main || { echo 'Production deploys require main' >&2; exit 1; }; fi",
-    "deploy": "npx --yes cf@1.4.0 deploy ./dist --message \"FurniRadar ${WORKERS_CI_COMMIT_SHA:-manual deploy}\"",
+    "deploy": "cd .. && npx wrangler deploy --message \"FurniRadar ${WORKERS_CI_COMMIT_SHA:-manual deploy}\"",
     "postdeploy": "if [ \"$WORKERS_CI\" = 1 ]; then cd .. && node scripts/checkLive.js --release; fi"
   }
 }

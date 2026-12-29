@@ -154,7 +154,7 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
         description={description}
         schema={schema}
       />
-      <Header />
+      <Header market={active.key} />
       <main className="world-wrap">
         <nav className="crumbs">
           <Link href="/">{t("discover")}</Link>
@@ -207,9 +207,15 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
                 {t("outsideMarket", t(market), t(active.key))}
               </p>
             )}
-            <div className="offer-list">
-              {offerRow(selected)}
-              {sources.length > 1 && (
+            <div className="offer-list">{offerRow(selected)}</div>
+            {!!active.alternatives.length && (
+              <a className="alt-jump" href="#lower-prices">
+                <Icon name="down" size={16} />
+                {t("lookForLess")} · {t(active.key)}
+              </a>
+            )}
+            {sources.length > 1 && (
+              <div className="offer-list">
                 <details
                   key={"others-" + active.key}
                   className="other-offers"
@@ -228,15 +234,9 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
                     <Icon name="down" size={16} />
                   </summary>
                   {sources.map((s, i) => i !== selected && offerRow(i))}
+                  <p className="fineprint">{t("note")}</p>
                 </details>
-              )}
-            </div>
-            <p className="fineprint">{t("note")}</p>
-            {!!active.alternatives.length && (
-              <a className="alt-jump" href="#lower-prices">
-                <Icon name="down" size={16} />
-                {t("lookForLess")} · {t(active.key)}
-              </a>
+              </div>
             )}
             <PriceWatch
               key={"watch-" + active.key}

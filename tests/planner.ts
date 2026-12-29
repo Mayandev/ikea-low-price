@@ -1,3 +1,5 @@
+import "./valueRank";
+import "./rankings";
 import "./history";
 import "./watch";
 import { directoryGroups } from "../src/directory";

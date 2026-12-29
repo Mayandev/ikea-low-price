@@ -48,6 +48,12 @@ async function check() {
     products.some((p) => path.endsWith("/" + p.id)),
     "Search index mismatch"
   );
+  if (release) {
+    const activity = JSON.parse(await get("/api/popular/cn"));
+    assert.equal(activity.days, 30);
+    assert(Array.isArray(activity.items));
+    assert(activity.items.every((row) => chinaIds.includes(row.id)));
+  }
   for (const page of [
     "/",
     "/en",
@@ -61,6 +67,9 @@ async function check() {
     "/budget/cn/up-to-10",
     "/ideas/cn/rental",
     "/alternatives/cn",
+    "/rankings/cn/value",
+    "/rankings/cn/popular",
+    "/en/rankings/us/popular",
     "/de-DE/alternatives/de",
     "/en/ideas/us/desk",
     "/en/budget/us/furniture-up-to-50",

@@ -1,3 +1,4 @@
+import { rankPath } from "@/rankings";
 import UnitRate, { Rate } from "@/components/world/UnitRate";
 import { compareUnitPrices, unitPrice } from "@/unitPrice";
 import { useRouter } from "next/router";
@@ -166,7 +167,7 @@ function Pairs({ entries, pairs, market, meta }: Props) {
             <Link href={path}>
               <a aria-current="page">{t("compareLocal")}</a>
             </Link>
-            <Link href="/compare">{t("compare")}</Link>
+            <Link href={rankPath(market, "value")}>{t("value")}</Link>
           </nav>
           <MarketPicker
             market={market}

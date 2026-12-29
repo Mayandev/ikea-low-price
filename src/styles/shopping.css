@@ -1,6 +1,6 @@
 /* Compact navigation stays on its own line on smaller screens. */
 .top-line nav {
-  gap: clamp(13px, 1.85vw, 27px);
+  gap: clamp(13px, 1.35vw, 19px);
   scrollbar-width: none;
 }
 .top-line nav a {
@@ -12,6 +12,22 @@
 .top-line .saved-link {
   white-space: nowrap;
   flex-shrink: 0;
+}
+@media (min-width: 1041px) {
+  .top-line {
+    gap: min(1.65vw, 22px);
+  }
+}
+@media (min-width: 1041px) and (max-width: 1290px) {
+  .top-line nav a {
+    font-size: 14px;
+  }
+  .top-line .search-box {
+    padding-inline: 11px;
+  }
+  .top-line .saved-link span {
+    display: none;
+  }
 }
 @media (max-width: 1040px) {
   .top-line {
@@ -46,16 +62,22 @@
     font-size: clamp(12px, 3.25vw, 14px);
   }
 }
-@media (max-width: 510px) {
+.short-nav {
+  display: none;
+}
+@media (max-width: 590px) {
   .top-line nav {
     justify-content: space-between;
     gap: 7px;
   }
+  .top-line nav span:first-child {
+    display: none;
+  }
+  .short-nav {
+    display: inline;
+  }
 }
-.short-nav {
-  display: none;
-}
-@media (max-width: 510px) {
+@media (min-width: 1041px) {
   html:not([lang="zh-CN"]) .top-line nav span:first-child {
     display: none;
   }
@@ -64,12 +86,6 @@
   }
 }
 @media (max-width: 370px) {
-  .top-line nav span:first-child {
-    display: none;
-  }
-  .short-nav {
-    display: inline;
-  }
   .top-line nav a {
     font-size: 12px;
   }

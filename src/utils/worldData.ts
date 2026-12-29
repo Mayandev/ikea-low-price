@@ -1,4 +1,6 @@
 // Server only. Ship a small initial list in the HTML and fetch the searchable index separately.
+import { buildValueRanks } from "../valueRank";
+import { List, Signal, officialPicks } from "../rankings";
 import swaps from "../../data/idea-swaps.json";
 import type { DirectoryProduct } from "@/directory";
 import type { Budget } from "@/budget";
@@ -55,9 +57,11 @@ type Source = {
   id: string;
   description: string;
   url: string;
+  popularity?: Signal;
 };
 const snapshot: {
   entries: Record<Market, Source[]>;
+  china: { products: Omit<Source, "url">[] };
   history: Record<string, Observation[]>;
 } = read("data/.feed/display.json");
 const sourcesById = new Map<string, Source>();
@@ -181,4 +185,39 @@ export function getAlternatives(market: Market) {
     })
     .sort((a, b) => b.difference - a.difference);
   return { market, entries, pairs, meta };
+}
+
+// Ship only the selected local offer. Full price logs stay on the detail page.
+export function getRankings(market: Market, kind: List) {
+  const raw =
+    market === "cn" ? snapshot.china.products : snapshot.entries[market];
+  const bySku = new Map(raw.map((p) => [p.id, p]));
+  const local: Alternative[] = products.flatMap((p) => {
+    const offer = p.offers.find((o) => o.key === market);
+    if (!offer) return [];
+    return [
+      {
+        product: { ...p, offers: [offer] },
+        description: bySku.get(p.id)!.description,
+      },
+    ];
+  });
+  const base = { market, meta };
+  if (kind === "value") {
+    return { ...base, kind, rows: buildValueRanks(local, market) } as const;
+  }
+  const picks = officialPicks(
+    local.flatMap((entry) => {
+      const signal = bySku.get(entry.product.id)?.popularity;
+      return signal ? [{ ...entry, signal }] : [];
+    }),
+    market
+  );
+  // Releases without official signals still have a usable, clearly unranked shelf.
+  return {
+    ...base,
+    kind,
+    rows: picks,
+    fallback: picks.length ? [] : local.slice(0, 8),
+  } as const;
 }

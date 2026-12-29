@@ -1,0 +1,151 @@
+// node --test cloudflare/popular.test.js (Node 22.13+)
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import worker, { MarketPopularity } from "./popular.js";
+
+const origin = "https://furniradar.com";
+const products = [
+  { id: "00000001", offers: [{ key: "cn" }, { key: "jp" }] },
+  { id: "s00000020", offers: [{ key: "cn" }] },
+  { id: "00000003", offers: [{ key: "cn" }] },
+];
+
+function setup(t) {
+  const objects = new Map();
+  const env = {
+    ASSETS: {
+      fetch: (url) =>
+        url === origin + "/market-index.json"
+          ? Response.json(products)
+          : new Response("static", { status: 404 }),
+    },
+    POPULAR_LIMIT: { limit: () => ({ success: true }) },
+    POPULAR: {
+      getByName(market) {
+        if (!objects.has(market)) {
+          const db = new DatabaseSync(":memory:");
+          t.after(() => db.close());
+          let alarm = null;
+          const storage = {
+            sql: {
+              exec(query, ...params) {
+                const rows = db.prepare(query).all(...params);
+                return { toArray: () => rows };
+              },
+            },
+            getAlarm: () => alarm,
+            setAlarm: (timestamp) => {
+              alarm = timestamp;
+            },
+          };
+          const counter = new MarketPopularity({ storage });
+          objects.set(market, {
+            db,
+            counter,
+            storage,
+            fetch: (...args) => counter.fetch(new Request(...args)),
+          });
+        }
+        return objects.get(market);
+      },
+    },
+  };
+  const api = (market, init) =>
+    worker.fetch(new Request(origin + "/api/popular/" + market, init), env);
+  const post = (data, headers, market = "cn") =>
+    api(market, {
+      method: "POST",
+      headers: { origin, "Content-Type": "application/json", ...headers },
+      body: typeof data === "string" ? data : JSON.stringify(data),
+    });
+  const record = async (id, action) => {
+    assert.equal((await post({ id, action })).status, 204);
+  };
+  const read = async (market = "cn") => (await api(market)).json();
+  return { env, objects, api, post, record, read };
+}
+
+test("rank actual local events, hide sparse products and remove inactive products", async (t) => {
+  const { read, record, objects } = setup(t);
+  const [a, b, c] = products.map((p) => p.id);
+  await record(a, "save");
+  await record(a, "click");
+  assert.deepEqual(await read(), { items: [], days: 30 });
+  await record(a, "save");
+  for (let i = 0; i < 3; i++) await record(b, "click");
+  for (let i = 0; i < 4; i++) await record(c, "view");
+  // A once-active product has been removed by a catalogue release.
+  objects
+    .get("cn")
+    .db.prepare("INSERT INTO activity VALUES (?, '99999999', 100, 0, 0)")
+    .run(Math.floor(Date.now() / 86400000));
+  assert.deepEqual(await read(), {
+    days: 30,
+    items: [
+      { id: a, views: 0, saves: 2, clicks: 1 },
+      { id: b, views: 0, saves: 0, clicks: 3 },
+      { id: c, views: 4, saves: 0, clicks: 0 },
+    ],
+  });
+  assert.deepEqual(await read("jp"), { items: [], days: 30 });
+});
+
+test("UTC calendar days roll over independently of alarm delivery", async (t) => {
+  const { record, read, objects } = setup(t);
+  const day = 86400000;
+  let now = 12345;
+  t.mock.method(Date, "now", () => now);
+  const id = products[0].id;
+  await record(id, "save");
+  now = 29 * day;
+  await record(id, "view");
+  await record(id, "click");
+  assert.equal((await read()).items.length, 1);
+  const { storage, counter, db } = objects.get("cn");
+  assert.equal(storage.getAlarm(), 30 * day);
+  now = 30 * day;
+  assert.equal((await read()).items.length, 0);
+  const count = () => db.prepare("SELECT COUNT(*) AS n FROM activity").get().n;
+  assert.equal(count(), 2);
+  await counter.alarm();
+  assert.equal(count(), 1);
+  assert.equal(storage.getAlarm(), 59 * day);
+  now = 59 * day;
+  await counter.alarm();
+  assert.equal(count(), 0);
+});
+
+test("validate origin, action and local offer, limit bursts and isolate API outages", async (t) => {
+  const { post, api, env, read } = setup(t);
+  const ok = { id: products[1].id, action: "view" };
+  assert.equal((await post(ok, { origin: "https://example.com" })).status, 403);
+  assert.equal(
+    (await post(ok, { "Sec-Fetch-Site": "cross-site" })).status,
+    403
+  );
+  assert.equal((await post(ok, { "Content-Type": "text/plain" })).status, 415);
+  assert.equal((await post(ok, {}, "jp")).status, 400);
+  for (const data of [
+    "{",
+    " ".repeat(129),
+    { ...ok, price: 50 },
+    { ...ok, id: "12345678" },
+    { ...ok, action: "other" },
+  ]) {
+    assert.equal((await post(data)).status, 400);
+  }
+  assert.equal((await api("cn", { method: "PUT" })).status, 405);
+  env.POPULAR_LIMIT.limit = () => ({ success: false });
+  assert.equal((await post(ok)).status, 429);
+  assert.equal((await read()).items.length, 0);
+  env.POPULAR.getByName = () => {
+    throw new Error("Storage unavailable");
+  };
+  assert.equal((await api("cn")).status, 503);
+  assert.equal((await api("unknown")).status, 404);
+  assert.equal(
+    await (await worker.fetch(new Request(origin + "/missing"), env)).text(),
+    "static"
+  );
+});

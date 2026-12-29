@@ -128,6 +128,9 @@ function prepare() {
     ...Object.keys(markets).map((key) => "/" + key),
     "/compare",
     ...["cn", ...Object.keys(markets)].map((key) => "/alternatives/" + key),
+    ...["cn", ...Object.keys(markets)].flatMap((key) =>
+      ["value", "popular"].map((kind) => "/rankings/" + key + "/" + kind)
+    ),
     ...budgets.map((b) => b.path),
     ...Object.entries(ideas).flatMap(([scene, plans]) =>
       Object.keys(plans).map((market) => "/ideas/" + market + "/" + scene)

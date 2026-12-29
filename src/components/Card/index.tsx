@@ -2,7 +2,7 @@ import Link from "next/link";
 import PriceTag from "@/components/PriceTag";
 import { useEffect, useState } from "react";
 import { useSearchAnalytics } from "@/components/world/useSearchAnalytics";
-import { event } from "@/utils/ga";
+import { itemEvent } from "@/utils/ga";
 import type { PageData } from "@/utils/catalog";
 
 type Item = PageData["products"][number];
@@ -63,15 +63,12 @@ function Card({ product: p }: { product: Item }) {
           className="cn-item"
           href={"https://www.ikea.cn/cn/zh/p/" + p.id + "/"}
           onClick={() =>
-            event("ikea_offer_click", {
-              market: "cn",
-              item_id: p.id,
-              currency: "CNY",
-              value: p.price,
-              price: p.price,
-              placement: "guide",
-              items: [{ item_id: p.id, item_name: p.name, price: p.price }],
-            })
+            itemEvent(
+              "ikea_offer_click",
+              p,
+              { key: "cn", price: p.price },
+              { placement: "guide" }
+            )
           }
         >
           {body}
@@ -84,15 +81,12 @@ function Card({ product: p }: { product: Item }) {
           className="cn-alternative"
           href={"https://www.ikea.cn/cn/zh/p/" + other.id + "/"}
           onClick={() =>
-            event("ikea_offer_click", {
-              market: "cn",
-              item_id: other.id,
-              currency: "CNY",
-              value: other.price,
-              price: other.price,
-              placement: "guide_alternative",
-              items: [{ item_id: other.id, price: other.price }],
-            })
+            itemEvent(
+              "ikea_offer_click",
+              other,
+              { key: "cn", price: other.price },
+              { placement: "guide_alternative" }
+            )
           }
         >
           <strong>同系列在售款 · {other.id} ↗</strong>

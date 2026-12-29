@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370 174" fill="none" stroke="#17335b" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.6">
+  <defs>
+    <path id="shine" d="M0-9Q1-1 8 0 1 1 0 9-1 1-8 0-1-1 0-9Z" fill="#ffd22b"/>
+    <g id="box">
+      <path d="m0 0 5 34h90l5-34" fill="#fff"/>
+      <path d="m98 6-4 27H78l4-27" fill="#c0dcff" stroke="none"/>
+      <rect x="-2" y="-4" width="104" height="11" fill="#fef9e7" rx="4"/>
+      <path d="M38 14h22v8H38Z" fill="#90baf9"/>
+    </g>
+  </defs>
+  <ellipse cx="189" cy="146" rx="152" ry="11" fill="#c4ddfc" stroke="none"/>
+  <path d="M25 146h299m9 0h9"/>
+  <g transform="translate(31 8)">
+    <path d="M34 102Q27 62 12 50Q-7 32 2 23q27-6 34 54Q29 8 53 14q19 6 2 44l-12 32q22-54 38-37 13 14-35 46" fill="#68be86"/>
+    <path d="m37 101-1-19m3 19 9-67m-18 47L12 40m33 52 23-30" stroke-width="1.8"/>
+    <path d="M11 87h54l-7 51H19Z" fill="#fc9569"/>
+    <rect x="8" y="85" width="61" height="10" rx="4" fill="#ffb795"/>
+  </g>
+  <use href="#box" x="116" y="75"/>
+  <use href="#box" x="116" y="112"/>
+  <use href="#box" x="122" y="38" transform="rotate(-5 168 72)"/>
+  <g transform="translate(248 32) rotate(10 33 58)">
+    <path d="M7 0h54v110H7z" fill="#ffdc45"/>
+    <path d="M7 10h20M7 21h11M7 32h11M7 43h20M7 54h11M7 65h11M7 76h20M7 87h11M7 98h11"/>
+    <circle cx="48" cy="13" r="4" fill="white"/>
+  </g>
+  <g transform="rotate(-11 237 124)">
+    <rect x="201" y="106" width="77" height="41" rx="10" fill="#2969d6"/>
+    <rect x="211" y="116" width="57" height="9" rx="2" fill="#fff"/>
+    <path d="M213 136h6m8 0h6m8 0h6m8 0h10" stroke="#fff" stroke-width="5"/>
+  </g>
+  <use href="#shine" x="229" y="28"/><use href="#shine" x="318" y="71"/><use href="#shine" x="102" y="25"/>
+</svg>

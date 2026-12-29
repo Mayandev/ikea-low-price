@@ -1,4 +1,5 @@
 import { markets, Offer, Product } from "../world";
+import { countActivity } from "./popularity";
 import { siteUrl } from "../const";
 
 const id = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS;
@@ -25,6 +26,7 @@ function pageGroup() {
   if (["cn", "rooms"].includes(first)) return "china_guide";
   return [
     "ideas",
+    "rankings",
     "product",
     "budget",
     "category",
@@ -76,6 +78,19 @@ export function itemEvent(
     market_count?: number;
   } = {}
 ) {
+  if (action !== "select_item") {
+    countActivity(
+      offer.key,
+      product.id,
+      (
+        {
+          view_item: "view",
+          add_to_wishlist: "save",
+          ikea_offer_click: "click",
+        } as const
+      )[action]
+    );
+  }
   const item = {
     item_id: product.id,
     item_name: product.name,

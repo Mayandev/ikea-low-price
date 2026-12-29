@@ -17,6 +17,9 @@ const scenePaths = Object.keys(ideas).flatMap((scene) =>
 const globalPaths = [
   ...scenePaths,
   ...["cn", ...Object.keys(markets)].map((key) => "/alternatives/" + key),
+  ...["cn", ...Object.keys(markets)].flatMap((key) =>
+    ["value", "popular"].map((kind) => "/rankings/" + key + "/" + kind)
+  ),
   "/",
   "/compare",
   ...budgetByPath.keys(),
@@ -126,6 +129,48 @@ for (const { locale, path } of pages) {
       );
     }
     continue;
+  }
+  if (path.startsWith("/rankings/")) {
+    const [, , market, kind] = path.split("/");
+    const { pageProps } = JSON.parse(
+      read(".next/server/pages" + route + ".json")
+    );
+    assert.equal(pageProps.kind, kind);
+    assert.equal(pageProps.market, market);
+    assert.equal(schema.mainEntity["@type"], "ItemList");
+    const rows = pageProps.rows.length ? pageProps.rows : pageProps.fallback;
+    assert(rows?.length, route + " empty ranking");
+    const ids = new Set();
+    const units = rows.filter((r) => r.basis && r.basis !== "pack");
+    const initial = (units.length ? units : rows).slice(0, 12);
+    for (const row of rows) {
+      const { product } = row.entry || row;
+      assert(!ids.has(product.id), route + " duplicate " + product.id);
+      ids.add(product.id);
+      assert.deepEqual(
+        product.offers.map((o) => o.key),
+        [market],
+        route
+      );
+      if (kind === "value") {
+        assert(row.price < row.otherPrice);
+        assert.equal(row.other.product.offers[0].key, market);
+      } else if (row.signal) {
+        assert(market === "cn" ? row.signal.rank > 0 : row.signal.reviews > 0);
+      }
+    }
+    assert.deepEqual(
+      schema.mainEntity.itemListElement.map((r) => r.url),
+      initial.map((r) => {
+        const href = localPath(locale, "/product/" + (r.entry || r).product.id);
+        assert(
+          html.includes('href="' + href + "?market=" + market + '"'),
+          route
+        );
+        return origin + href;
+      }),
+      route
+    );
   }
   if (path.startsWith("/alternatives/")) {
     const key = path.split("/").pop();
@@ -242,6 +287,15 @@ for (const { locale, path } of pages) {
     const { pageProps } = JSON.parse(
       read(".next/server/pages" + route + ".json")
     );
+    const header = one(/<header class="world-header">([\s\S]+?)<\/header>/g);
+    assert(!header.includes('href="' + localPath(locale, "/compare") + '"'));
+    for (const kind of ["value", "popular"]) {
+      const href = localPath(locale, "/rankings/" + key + "/" + kind);
+      assert(
+        header.includes('href="' + href + '"'),
+        route + " missing " + href
+      );
+    }
     assert.equal(pageProps.total, regional.length);
     assert(pageProps.initial.length, route + " empty collection");
     if (budget) {

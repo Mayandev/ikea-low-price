@@ -182,19 +182,6 @@ export default function Directory({
             />
             <span aria-live="polite">{t("seriesCount", series, count)}</span>
             {!global && (
-              <button
-                type="button"
-                className="directory-all"
-                onClick={() => {
-                  track("select_market", { market: "all" });
-                  select("all");
-                }}
-              >
-                <Icon name="globe" size={16} />
-                {t("allMarkets")}
-              </button>
-            )}
-            {!global && (
               <Link
                 href={{
                   pathname: "/",
