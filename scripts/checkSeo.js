@@ -299,7 +299,7 @@ for (const { locale, path } of pages) {
       assert.equal(pageProps.products.filter((p) => p.original).length, 156);
       assert.equal(
         pageProps.products.filter((p) => p.verified).length,
-        require("../public/data.json").verified
+        require("../data/.feed/display.json").china.verified
       );
     }
   }

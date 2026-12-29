@@ -34,10 +34,17 @@ yarn-error.log*
 
 # js map
 *.js.map
-# Derived at Next.js startup from the verified global snapshot
+# Generated from a pinned public display file
 /public/market-index.json
 /data/index-meta.json
-/data/global.json.tmp
+/data/.feed/
+/public/sitemap.xml
+
+# Never commit raw collection files to the site
+/data/global.json*
+/data/cn-history.json*
+/data/cn-legacy.json
+/public/data.json*
 
 # Cloudflare deployment artifacts
 /cloudflare/dist/

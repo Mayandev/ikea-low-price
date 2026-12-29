@@ -28,6 +28,10 @@ function tree(source, dest) {
   }
 }
 fs.rmSync(output, { force: true, recursive: true });
+assert(
+  !fs.existsSync("public/data.json"),
+  "Remove the legacy raw catalogue before publishing"
+);
 tree("public", "");
 tree(".next/static", "_next/static");
 copy("cloudflare/_headers", "_headers");

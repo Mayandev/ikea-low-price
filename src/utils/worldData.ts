@@ -59,26 +59,17 @@ type Source = {
 const snapshot: {
   entries: Record<Market, Source[]>;
   history: Record<string, Observation[]>;
-} = read("data/global.json");
-const cnHistory: Record<string, Observation[]> = read("data/cn-history.json");
+} = read("data/.feed/display.json");
 const sourcesById = new Map<string, Source>();
 for (const [key, rows] of Object.entries(snapshot.entries)) {
   for (const row of rows) sourcesById.set(key + "/" + row.id, row);
-}
-// Bound the payload per offer as daily observations accumulate. Keep the
-// original dated Chinese archive visible without treating it as a current run.
-function visibleHistory(rows: Observation[]) {
-  const cutoff = Date.parse(rows[rows.length - 1][0]) - 89 * 86400000;
-  return rows.filter(
-    ([day]) => day <= "2023-07-16" || Date.parse(day) >= cutoff
-  );
 }
 function source(product: Product, key: Market) {
   if (key === "cn")
     return {
       url: "https://www.ikea.cn/cn/zh/p/" + product.id + "/",
       description: product.cnDescription!,
-      history: cnHistory[product.id],
+      history: snapshot.history["cn/" + product.id],
     };
   const code = key + "/" + product.id;
   const { url, description } = sourcesById.get(code)!;
@@ -92,7 +83,7 @@ export function getDetail(id: string): Detail {
       key,
       description,
       url,
-      history: visibleHistory(history),
+      history,
       alternatives: (alternatives || []).map((other) => {
         const item = byId.get(other)!;
         return { product: item, description: source(item, key).description };

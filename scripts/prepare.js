@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const { buildMatches } = require("./alternatives");
 const crypto = require("crypto");
-const { trend, priceUnit, recentAddition } = require("./priceHistory");
+const { loadFeed } = require("./feed");
 const classifyChina = require("./chinaCategories");
 const classify = require("./categories");
 const { locales, origin, localPath } = require("./site");
@@ -14,9 +14,8 @@ const ideas = require("../data/ideas.json");
 const picks = require("../data/featured.json");
 
 function prepare() {
-  const { entries, date, exchange, history } = JSON.parse(
-    fs.readFileSync(path.join(root, "data/global.json"), "utf8")
-  );
+  const { entries, date, exchange, history, china, started, stats } =
+    loadFeed();
   const groups = new Map();
   // Interleave markets so the global list does not start with a single region.
   for (
@@ -30,21 +29,6 @@ function prepare() {
       if (!groups.has(r.id)) groups.set(r.id, {});
       groups.get(r.id)[key] = r;
     }
-  }
-  const china = JSON.parse(
-    fs.readFileSync(path.join(root, "public/data.json"))
-  );
-  const cnHistory = JSON.parse(
-    fs.readFileSync(path.join(root, "data/cn-history.json"))
-  );
-  const started = { cn: china.date };
-  for (const rows of Object.values(cnHistory)) {
-    if (rows[0][0] < started.cn) started.cn = rows[0][0];
-  }
-  for (const [code, rows] of Object.entries(history)) {
-    const market = code.split("/")[0];
-    const day = rows[0][0];
-    if (!started[market] || day < started[market]) started[market] = day;
   }
   for (const item of china.products) {
     if (!item.verified) continue;
@@ -82,17 +66,15 @@ function prepare() {
             price: r.price,
             cny: r.price,
             unit: r.unit,
-            ...trend(cnHistory[id]),
-            ...recentAddition(cnHistory[id], started.cn, china.date),
+            ...stats["cn/" + id],
             ...(r.expires && { expires: r.expires, member: r.member }),
           };
         }
         return {
           key,
           price: r.price,
-          unit: priceUnit(r.displayPrice),
-          ...trend(history[key + "/" + id]),
-          ...recentAddition(history[key + "/" + id], started[key], date),
+          unit: r.unit,
+          ...stats[key + "/" + id],
           cny:
             Math.round(
               (100 * r.price * exchange.rates.CNY) / exchange.rates[r.currency]
@@ -174,6 +156,8 @@ function prepare() {
     if (!fs.existsSync(dest) || fs.readFileSync(dest, "utf8") !== content)
       fs.writeFileSync(dest, content);
   }
+  // Only the bounded public display window is available to static page generation.
+  write("data/.feed/display.json", JSON.stringify({ entries, history, china }));
   write("public/sitemap.xml", xml);
   write(
     "public/robots.txt",

@@ -6,7 +6,7 @@
 
 ## 本地运行
 
-使用 Node.js 24 和 Yarn Classic。仓库已包含商品数据。
+使用 Node.js 24、Yarn Classic 和 curl。首次启动会下载公开展示数据。
 
 ```sh
 yarn install --frozen-lockfile

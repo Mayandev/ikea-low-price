@@ -1,140 +1,59 @@
 const assert = require("assert").strict;
-const { validate, snapshot } = require("./sync-global");
-const {
-  trend,
-  priceUnit,
-  priceKind,
-  recentAddition,
-} = require("./priceHistory");
-const data = require("../data/global.json");
-const markets = require("../data/markets.json");
+const data = require("../data/.feed/display.json");
 const products = require("../public/market-index.json");
 const unique = new Map(products.map((p) => [p.id, p]));
-assert.equal(products.length, unique.size);
-const chinaHistory = require("../data/cn-history.json");
+const markets = require("../data/markets.json");
 const meta = require("../data/index-meta.json");
-for (const [code, rows] of Object.entries(data.history)) {
-  const [key, id] = code.split("/");
-  assert(markets[key] && /^s?\d{8}$/.test(id) && rows.length, code);
-  let previous = "";
-  for (const row of rows) {
-    const [day, price, kind, unit] = row;
-    assert(
-      day > previous && day <= data.date && /^\d{4}-\d{2}-\d{2}$/.test(day),
-      code
-    );
-    assert(Number.isFinite(price) && price > 0, code);
-    // The first global import contained just day and price.
-    assert(
-      row.length === 2 || (kind === "REG" && typeof unit === "string"),
-      code
-    );
-    previous = day;
-  }
-}
-function checkAdded(offer, rows, date) {
-  assert.equal(offer.comparableSince, trend(rows).comparableSince);
-  const first = rows[0][0];
-  const cutoff = new Date(Date.parse(date) - 29 * 86400000)
-    .toISOString()
-    .slice(0, 10);
-  const recent =
-    first > meta.started[offer.key] && first >= cutoff && first <= date;
-  assert.equal(offer.added, recent ? first : undefined);
+const china = data.china;
+const originals = require("../data/cn-originals.json");
+assert.equal(unique.size, products.length);
+assert.equal(new Set(originals).size, 156);
+const guide = new Map(china.products.map((p) => [p.id, p]));
+for (const id of originals) assert(guide.has(id), id);
+for (const [id, link] of Object.entries(require("../data/cn-related.json"))) {
+  assert(
+    originals.includes(id) && id !== link.id && link.note && guide.has(link.id),
+    id
+  );
+  assert.equal(
+    guide.get(link.id).name.split(" ")[0],
+    guide.get(id).name.split(" ")[0]
+  );
 }
 let count = 0;
-for (const [key, market] of Object.entries(markets)) {
-  const rows = data.entries[key];
-  validate(key, rows, rows.length);
-  count += rows.length;
+for (const [key, rows] of Object.entries({
+  ...data.entries,
+  cn: china.products,
+})) {
   for (const r of rows) {
     const p = unique.get(r.id);
-    const offer = p.offers.find((o) => o.key === key);
+    const offer = p?.offers.find((o) => o.key === key);
+    if (key === "cn" && !r.verified) {
+      assert(!offer, r.id);
+      continue;
+    }
+    count++;
     assert.equal(offer.price, r.price);
+    assert.equal(offer.unit, r.unit);
+    const currency = key === "cn" ? "CNY" : markets[key].currency;
     assert(
-      Math.abs(
-        offer.cny -
-          (r.price * data.exchange.rates.CNY) /
-            data.exchange.rates[market.currency]
-      ) < 0.00501
+      Math.abs(offer.cny - (r.price * meta.rates.CNY) / meta.rates[currency]) <
+        0.00501
     );
-    checkAdded(offer, data.history[key + "/" + r.id], data.date);
-    const last = data.history[key + "/" + r.id].slice(-1)[0];
-    assert.deepEqual(last.slice(0, 2), [data.date, r.price]);
-    if (last.length > 2) assert.equal(last[3], priceUnit(r.displayPrice));
     assert(p.offers.every((o, i) => !i || o.cny >= p.offers[i - 1].cny));
+    if (key === "cn") assert.equal(!!offer.member, r.member);
   }
-  const row = rows[0];
-  assert.throws(() => validate(key, [row, row], 2), /duplicate/);
-  assert.throws(() => validate(key, [row], 2), /incomplete/);
-  assert.throws(() => validate(key, [{ ...row, price: 0 }], 1), /price/);
-  assert.throws(() => validate(key, [{ ...row, currency: "XXX" }], 1), /price/);
 }
-const china = require("../public/data.json");
-for (const row of china.products) {
-  const offer = unique.get(row.id)?.offers.find((o) => o.key === "cn");
-  if (!row.verified) {
-    assert(!offer, row.id + " archived price");
-    continue;
-  }
-  checkAdded(offer, chinaHistory[row.id], china.date);
-  assert.equal(chinaHistory[row.id].slice(-1)[0][2], priceKind(row));
-  count++;
-  assert.equal(offer.price, row.price);
-  assert.equal(offer.cny, row.price);
-  assert.equal(offer.unit, row.unit);
-  assert.equal(!!offer.member, row.member);
-}
-const before = ["2026-01-01", 100, "REG", ""];
-const after = ["2026-01-08", 80, "REG", ""];
-const consecutive = ["2026-01-02", 80, "REG", ""];
-// Importing a catalogue, repricing or relisting an old article cannot create a new arrival.
-assert.deepEqual(recentAddition([before, after], before[0], after[0]), {});
-assert.deepEqual(recentAddition([after], before[0], before[0]), {});
-assert.deepEqual(recentAddition([after], before[0], "2026-02-06"), {
-  added: after[0],
-});
-assert.deepEqual(recentAddition([after], before[0], "2026-02-07"), {});
-assert.deepEqual(
-  recentAddition([after, ["2026-02-18", 75]], before[0], "2026-02-18"),
-  {}
-);
-assert.deepEqual(trend([before, consecutive]).drop, {
-  since: before[0],
-  previous: 100,
-});
-for (const series of [
-  [before],
-  [before, after],
-  [after, ["2026-01-12", 90, "REG", ""]],
-  [before, ["2026-01-08", 80, "FAM", ""]],
-  [before, ["2026-01-08", 80, "REG", "2 pack"]],
-  [before, ["2026-02-15", 80, "REG", ""]],
-  [before, ["2026-01-18", 80, "REG", ""]],
-])
-  assert(!trend(series).drop);
 assert.equal(
   count,
   products.reduce((sum, p) => sum + p.offers.length, 0)
 );
-const rerun = snapshot(data, data.entries, data.exchange, data.date);
-assert.deepEqual(rerun.history, data.history);
-const nextDay = new Date(Date.parse(data.date) + 86400000)
-  .toISOString()
-  .slice(0, 10);
-const next = snapshot(data, data.entries, data.exchange, nextDay);
-const code = "jp/" + data.entries.jp[0].id;
-assert.equal(next.history[code].length, data.history[code].length + 1);
-assert.throws(
-  () => snapshot(data, { ...data.entries, gb: [] }, data.exchange, nextDay),
-  /drop/
-);
 console.log(
-  "Validated",
+  "Verified",
   count,
-  "prices across",
+  "public quotes across",
   products.length,
-  "products plus daily history and failure cases"
+  "products"
 );
 
 // Every indexed alternative must carry a cheaper, comparable local quote.

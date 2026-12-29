@@ -40,6 +40,10 @@ async function check() {
   assert(product, "Missing English product page");
   const path = new URL(product).pathname;
   const products = JSON.parse(await get("/market-index.json"));
+  const chinaIds = products
+    .filter((p) => p.offers.some((o) => o.key === "cn"))
+    .map((p) => p.id)
+    .sort();
   assert(
     products.some((p) => path.endsWith("/" + p.id)),
     "Search index mismatch"
@@ -116,9 +120,13 @@ async function check() {
     }
     if (page === "/cn") {
       const { products } = data.props.pageProps;
-      const china = require("../public/data.json");
-      assert.equal(products.length, china.products.length);
-      assert.equal(products.filter((p) => p.verified).length, china.verified);
+      assert.deepEqual(
+        products
+          .filter((p) => p.verified)
+          .map((p) => p.id)
+          .sort(),
+        chinaIds
+      );
       assert.equal(products.filter((p) => p.original).length, 156);
       assert(
         html.includes("https://www.ikea.cn/cn/zh/p/"),
@@ -138,7 +146,8 @@ async function check() {
     );
     if (page === path) {
       assert(
-        html.includes('id="price-watch"') && html.includes('class="price-history"'),
+        html.includes('id="price-watch"') &&
+          html.includes('class="price-history"'),
         "Missing local price history or watch"
       );
       const chunk = html.match(/src="(\/_next\/static\/[^"]+\.js)"/);

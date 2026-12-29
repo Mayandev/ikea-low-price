@@ -1,0 +1,300 @@
+// The public site consumes one pinned display snapshot. Never fetch the archive
+// or use GitHub credentials in a frontend build.
+const assert = require("assert").strict;
+const fs = require("fs");
+const path = require("path");
+const { execFileSync } = require("child_process");
+const { createHash } = require("crypto");
+const { gunzipSync } = require("zlib");
+const markets = require("../data/markets.json");
+const rooms = require("../public/roomMap.json");
+
+const dayMs = 86400000;
+const maxBytes = 8 * 1024 * 1024;
+const data = path.resolve(__dirname, "../data");
+const release =
+  "https://github.com/Mayandev/ikea-low-price/releases/download/catalog-v1/";
+
+function fields(obj, names) {
+  assert(
+    obj && typeof obj === "object" && !Array.isArray(obj),
+    "Invalid record"
+  );
+  assert.deepEqual(
+    Object.keys(obj).sort(),
+    names.split(" ").sort(),
+    "Unexpected feed fields"
+  );
+}
+
+function time(day) {
+  assert(
+    typeof day === "string" && /^\d{4}-\d\d-\d\d$/.test(day),
+    "Invalid date"
+  );
+  const t = Date.parse(day);
+  assert(
+    Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === day,
+    "Invalid date"
+  );
+  return t;
+}
+
+function positive(n) {
+  assert(Number.isFinite(n) && n > 0, "Invalid price or exchange rate");
+}
+
+function checkManifest(m) {
+  fields(m, "schema sha256 date cnDate");
+  assert.equal(m.schema, 1);
+  assert(
+    typeof m.sha256 === "string" && /^[0-9a-f]{64}$/.test(m.sha256),
+    "Invalid feed hash"
+  );
+  time(m.date);
+  time(m.cnDate);
+}
+
+// Expand runs within the displayed window only. A gap stays a gap.
+function expand(runs, day, p, kind) {
+  assert(
+    Array.isArray(runs) && runs.length && runs.length <= 90,
+    "Invalid chart"
+  );
+  const end = time(day);
+  const rows = [];
+  let last = end - 90 * dayMs;
+  for (const run of runs) {
+    assert(Array.isArray(run) && run.length === 5, "Invalid chart run");
+    const [start, stop, price, type, unit] = run;
+    const from = time(start);
+    const to = time(stop);
+    assert(last < from && from <= to && to <= end, "Invalid chart range");
+    positive(price);
+    assert(
+      ["REG", "FAM", "PMP", "NLP"].includes(type) && typeof unit === "string"
+    );
+    for (let t = from; t <= to; t += dayMs)
+      rows.push([new Date(t).toISOString().slice(0, 10), price, type, unit]);
+    last = to;
+  }
+  assert.deepEqual(
+    rows[rows.length - 1],
+    [day, p.price, kind, p.unit],
+    "Chart and current quote disagree"
+  );
+  return rows;
+}
+
+function checkStats(s, rows, baseline, day) {
+  assert(
+    s &&
+      typeof s === "object" &&
+      !Array.isArray(s) &&
+      Object.keys(s).every((k) =>
+        ["history", "comparableSince", "added", "drop"].includes(k)
+      ),
+    "Unexpected offer fields"
+  );
+  if (rows.length > 1 || s.history !== undefined) assert.equal(s.history, true);
+  if (s.added !== undefined)
+    assert(
+      s.added === rows[0][0] &&
+        s.added > baseline &&
+        time(day) - time(s.added) < 30 * dayMs
+    );
+  // A streak may predate the rolling window.
+  if (s.comparableSince !== undefined)
+    assert(
+      s.history &&
+        time(s.comparableSince) >= time(baseline) &&
+        s.comparableSince < day
+    );
+  if (s.drop !== undefined) {
+    fields(s.drop, "since previous");
+    const { since, previous } = s.drop;
+    assert(
+      s.comparableSince &&
+        since >= s.comparableSince &&
+        since < day &&
+        time(day) - time(since) < 30 * dayMs
+    );
+    assert(
+      previous > rows[rows.length - 1][1] &&
+        rows.some(([d, n]) => d === since && n === previous)
+    );
+  }
+}
+
+function decodeFeed(bytes, manifest) {
+  checkManifest(manifest);
+  assert(Buffer.isBuffer(bytes) && bytes.length <= maxBytes, "Feed too large");
+  assert.equal(
+    createHash("sha256").update(bytes).digest("hex"),
+    manifest.sha256,
+    "Feed checksum mismatch"
+  );
+  const feed = JSON.parse(
+    gunzipSync(bytes, { maxOutputLength: 32 * 1024 * 1024 })
+  );
+  fields(feed, "schema date exchange entries china started stats charts");
+  const { date, exchange, entries, china, started, stats, charts } = feed;
+  assert.equal(feed.schema, 1);
+  assert.equal(date, manifest.date);
+  assert.equal(china.date, manifest.cnDate);
+  fields(china, "date source verified products");
+  assert(china.source.startsWith("https://www.ikea.cn/cn/zh/landing-page/"));
+  fields(exchange, "date rates");
+  assert(time(exchange.date) <= time(date));
+  fields(exchange.rates, "EUR USD GBP CNY JPY AUD");
+  Object.values(exchange.rates).forEach(positive);
+  assert.equal(exchange.rates.EUR, 1);
+  const keys = Object.keys(markets).join(" ");
+  fields(entries, keys);
+  fields(started, "cn " + keys);
+  const history = {};
+  for (const [key, products] of Object.entries({
+    ...entries,
+    cn: china.products,
+  })) {
+    const domestic = key === "cn";
+    const day = domestic ? china.date : date;
+    assert(time(started[key]) <= time(day));
+    assert(Array.isArray(products) && products.length, "Missing market " + key);
+    const seen = new Set();
+    for (const p of products) {
+      const code = key + "/" + p.id;
+      assert(
+        typeof p.id === "string" && /^s?\d{8}$/.test(p.id) && !seen.has(p.id),
+        "Invalid or duplicate ID " + code
+      );
+      seen.add(p.id);
+      assert(
+        [p.name, p.description, p.image].every(
+          (s) => typeof s === "string" && s.length
+        )
+      );
+      assert.equal(typeof p.unit, "string");
+      positive(p.price);
+      let kind = "REG";
+      if (domestic) {
+        fields(
+          p,
+          "id name price unit description image rooms member expires date campaign verified"
+        );
+        assert(/^\d{8}$/.test(p.id) && time(p.date) <= time(day));
+        assert(
+          Array.isArray(p.rooms) &&
+            p.rooms.length &&
+            p.rooms.every(
+              (r) => typeof r === "string" && Array.isArray(rooms[r])
+            )
+        );
+        assert(
+          [p.verified, p.campaign, p.member].every(
+            (v) => typeof v === "boolean"
+          )
+        );
+        assert(
+          /^https:\/\/www\.ikea\.cn\/cn\/zh\/images\/products\/[^/?#]+\.jpg$/.test(
+            p.image
+          )
+        );
+        if (p.expires !== "") time(p.expires);
+        if (!p.verified) continue;
+        assert(p.date === day && (!p.expires || p.expires >= day));
+        kind = p.member ? "FAM" : p.expires ? "PMP" : "REG";
+      } else {
+        fields(p, "id name price currency description url image unit");
+        const base = "https://www.ikea.com/" + markets[key].path + "/";
+        assert.equal(p.currency, markets[key].currency, "Wrong currency");
+        assert(
+          p.url.startsWith(base + "p/") && p.url.endsWith("-" + p.id + "/"),
+          "Invalid product URL"
+        );
+        assert(
+          p.image.startsWith(base + "images/products/"),
+          "Invalid image URL"
+        );
+      }
+      const rows = expand(charts[code], day, p, kind);
+      checkStats(stats[code], rows, started[key], day);
+      history[code] = rows;
+    }
+  }
+  assert(
+    china.verified > 0 &&
+      china.verified === china.products.filter((p) => p.verified).length
+  );
+  for (const records of [stats, charts])
+    assert.equal(
+      Object.keys(records).length,
+      Object.keys(history).length,
+      "Unexpected inactive quote"
+    );
+  return { date, exchange, entries, china, started, stats, history };
+}
+
+function loadFeed() {
+  const m = JSON.parse(
+    fs.readFileSync(path.join(data, "release.json"), "utf8")
+  );
+  checkManifest(m);
+  const file = m.sha256 + ".json.gz";
+  const cache = path.join(data, ".feed");
+  const target = path.join(cache, file);
+  const read = (name) => {
+    assert(fs.statSync(name).size <= maxBytes, "Feed too large");
+    return decodeFeed(fs.readFileSync(name), m);
+  };
+  if (fs.existsSync(target)) return read(target);
+  fs.mkdirSync(cache, { recursive: true });
+  const tmp = fs.mkdtempSync(path.join(cache, "fetch-"));
+  const pending = path.join(tmp, file);
+  try {
+    // Download anonymously. Do not inherit tokens or user curl configuration.
+    const env = {};
+    for (const name of [
+      "PATH",
+      "SystemRoot",
+      "HTTPS_PROXY",
+      "https_proxy",
+      "NO_PROXY",
+      "no_proxy",
+      "SSL_CERT_DIR",
+      "SSL_CERT_FILE",
+      "CURL_CA_BUNDLE",
+    ])
+      if (process.env[name]) env[name] = process.env[name];
+    execFileSync(
+      "curl",
+      [
+        "-q",
+        "-fsSL",
+        "--proto",
+        "=https",
+        "--proto-redir",
+        "=https",
+        "--retry",
+        "2",
+        "--connect-timeout",
+        "10",
+        "--max-time",
+        "45",
+        "--max-filesize",
+        String(maxBytes),
+        "-o",
+        pending,
+        release + file,
+      ],
+      { env, timeout: 145000 }
+    );
+    const feed = read(pending);
+    fs.renameSync(pending, target);
+    return feed;
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+module.exports = { loadFeed, decodeFeed };

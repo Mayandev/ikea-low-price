@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from "fs";
 import catalog from "@/public/catalog.json";
-import productsData from "@/public/data.json";
-import legacy from "../../data/cn-legacy.json";
+import originals from "../../data/cn-originals.json";
 import relations from "../../data/cn-related.json";
 import { guides, Room } from "@/guides";
 import type { RoomType } from "@/types";
@@ -22,7 +21,7 @@ function indexCategories(items: Category[]) {
 }
 indexCategories(catalog);
 
-const original = new Set(legacy.products.map((p) => p.id));
+const original = new Set(originals);
 
 function thumbnail(image: string) {
   const path = "/featured/cn/" + image.split("/").pop();
@@ -30,9 +29,27 @@ function thumbnail(image: string) {
 }
 
 type Observation = [string, number, string, string];
-const history: Record<string, Observation[]> = JSON.parse(
-  readFileSync("data/cn-history.json", "utf8")
-);
+type ChinaItem = {
+  id: string;
+  price: number;
+  name: string;
+  description: string;
+  unit: string;
+  image: string;
+  rooms: string[];
+  date: string;
+  member: boolean;
+  verified: boolean;
+  expires: string;
+  campaign: boolean;
+};
+const {
+  china: productsData,
+  history,
+}: {
+  china: { date: string; source: string; products: ChinaItem[] };
+  history: Record<string, Observation[]>;
+} = JSON.parse(readFileSync("data/.feed/display.json", "utf8"));
 const related = new Map(Object.entries(relations));
 const offers = new Map(
   productsData.products.filter((p) => p.verified).map((p) => [p.id, p])
@@ -48,7 +65,7 @@ function alternative(id: string) {
 
 // Only include changes and the last observation in the page payload.
 function changes(id: string) {
-  const rows = history[id] || [];
+  const rows = history["cn/" + id] || [];
   if (rows.length < 2) return [];
   return rows.filter(
     (row, i) =>

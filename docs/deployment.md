@@ -13,7 +13,7 @@
 | Build command | `yarn run build` |
 | Deploy command | `npx wrangler deploy` |
 | Node.js | 24，根目录 `package.json` 固定 Yarn Classic 1.22.22 |
-| Watch paths | `*`（包含根目录的源码和商品快照） |
+| Watch paths | `*`（包含根目录的源码和展示版本清单） |
 
 在 Workers Builds 中，`WORKERS_CI=1` 会让根目录构建命令检查全球和中国价格，执行 Next.js 静态构建、SEO 校验和打包。生产构建只接受 `main`，并将 `WORKERS_CI_COMMIT_SHA` 用作 Next.js 构建 ID。根目录的 `wrangler.jsonc` 指定了要发布的 `cloudflare/dist` 和主域名，不依赖 Wrangler 自动识别 Next.js 框架。
 
@@ -50,7 +50,7 @@ yarn check:live --www
 
 Netlify 的 `ikea-lp` 只发布 `legacy-netlify/` 中的跳转文件，根目录的 `netlify.toml` 让后续 Netlify 构建继续使用这个目录。主站验证通过后，用 `yarn check:live --www --netlify` 验证两组跳转。紧急回滚可在 Netlify 中重新发布迁移前的版本，浏览器仍可能缓存永久重定向。至少保留旧域名重定向一年。收藏存于浏览器本地，不会跨域自动迁移。
 
-启用 Workers Builds 后，价格同步任务推送到 `main` 的快照也由 Cloudflare 构建。无需重新发布 www 和旧站，除非跳转规则有变。测试结束后在 Cloudflare 的 `furniradar-staging` 设置中关闭 workers.dev 测试地址，避免搜索引擎抓取多份相同内容。
+展示文件发布并校验后，`main` 上的 `data/release.json` 更新会触发自动构建。Cloudflare 只读取公开展示数据。无需重新发布 www 和旧站，除非跳转规则有变。测试结束后在 Cloudflare 的 `furniradar-staging` 设置中关闭 workers.dev 测试地址，避免搜索引擎抓取多份相同内容。
 
 ## 搜索与统计
 
