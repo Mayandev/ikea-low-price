@@ -3,7 +3,7 @@ import { useRouter } from "next/router";
 import { defaultMarket, isMarket, Market } from "@/world";
 
 const key = "furniradar.market";
-function preferred(locale?: string) {
+export function preferred(locale?: string) {
   try {
     const saved = localStorage.getItem(key);
     if (isMarket(saved)) return saved;

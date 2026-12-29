@@ -3,7 +3,8 @@ import { ideaPath, scenes } from "@/ideas";
 import { useMarket } from "./useMarket";
 import { collections } from "@/budget";
 import PriceTag from "@/components/PriceTag";
-import { event as track } from "@/utils/ga";
+import { rememberPrices, clearWatches } from "@/watch";
+import { event as track, itemEvent } from "@/utils/ga";
 import { languages, locales, pageUrl, useLocale } from "@/i18n";
 import {
   createContext,
@@ -18,6 +19,7 @@ import { useRouter } from "next/router";
 import { siteUrl } from "@/const";
 import {
   Market,
+  Offer,
   marketKeys,
   marketLink,
   marketDate,
@@ -76,14 +78,21 @@ export function FavoriteProvider({ children }: { children: ReactNode }) {
     if (!ids.includes(id)) return add([id]);
     const counts = { ...quantities };
     delete counts[id];
+    clearWatches(id);
+    track("remove_from_wishlist", { item_id: id, items: [{ item_id: id }] });
     store(
       ids.filter((i) => i !== id),
       counts
     );
   }
   function change(id: string, n: number) {
-    if (ids.includes(id) && n === quantity(n))
+    if (ids.includes(id) && n === quantity(n)) {
+      track("change_quantity", {
+        item_id: id,
+        direction: n > quantity(quantities[id]) ? "more" : "less",
+      });
       store(ids, { ...quantities, [id]: n });
+    }
   }
   return (
     <Favorites.Provider value={{ ids, quantities, toggle, add, change }}>
@@ -211,11 +220,12 @@ export function Header({
           <select
             aria-label={t("language")}
             value={locale}
-            onChange={(e) =>
+            onChange={(e) => {
+              track("select_language", { language: e.target.value });
               router.push(guide ? "/" : router.asPath, undefined, {
                 locale: e.target.value,
-              })
-            }
+              });
+            }}
           >
             {languages.map((l) => (
               <option lang={l} key={l} value={l}>
@@ -372,7 +382,15 @@ export function Seo({
     </Head>
   );
 }
-export function Save({ product }: { product: Product }) {
+export function Save({
+  product,
+  offer,
+  meta,
+}: {
+  product: Product;
+  offer: Offer;
+  meta: Meta;
+}) {
   const { ids, toggle } = useContext(Favorites);
   const active = ids.includes(product.id);
   const { t } = useLocale();
@@ -385,10 +403,10 @@ export function Save({ product }: { product: Product }) {
       aria-label={action}
       aria-pressed={active}
       onClick={() => {
-        if (!active)
-          track("add_to_wishlist", {
-            items: [{ item_id: product.id, item_name: product.name }],
-          });
+        if (!active) {
+          rememberPrices([product], offer.key, meta);
+          itemEvent("add_to_wishlist", product, offer, { method: "heart" });
+        }
         toggle(product.id);
       }}
     >
@@ -447,7 +465,13 @@ export function Tile({
   return (
     <article className="product-card">
       <Link href={href} prefetch={false}>
-        <a>
+        <a
+          onClick={() =>
+            itemEvent("select_item", p, offer, {
+              item_list_id: "grid",
+            })
+          }
+        >
           <div className="photo">
             <Photo product={p} priority={priority} />
             {added && (
@@ -518,7 +542,7 @@ export function Tile({
           )}
         </a>
       </Link>
-      <Save product={p} />
+      <Save product={p} offer={offer} meta={meta} />
     </article>
   );
 }

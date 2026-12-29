@@ -2,7 +2,7 @@ import UnitRate from "./UnitRate";
 import { compareUnitPrices, unitPrice } from "@/unitPrice";
 import Link from "next/link";
 import { useLocale } from "@/i18n";
-import { Product, Detail, current } from "@/world";
+import { Product, Detail, current, Meta } from "@/world";
 import { cents } from "@/planning";
 import { event as track } from "@/utils/ga";
 import PriceTag from "@/components/PriceTag";
@@ -15,7 +15,9 @@ export function descriptionLanguage(key: string) {
 export default function Alternatives({
   product,
   source,
+  meta,
 }: {
+  meta: Meta;
   product: Product;
   source: Detail["sources"][number];
 }) {
@@ -85,7 +87,7 @@ export default function Alternatives({
                   </div>
                 </a>
               </Link>
-              <Save product={p} />
+              <Save product={p} offer={offer} meta={meta} />
             </article>
           );
         })}

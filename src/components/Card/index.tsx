@@ -1,6 +1,7 @@
 import Link from "next/link";
 import PriceTag from "@/components/PriceTag";
 import { useEffect, useState } from "react";
+import { useSearchAnalytics } from "@/components/world/useSearchAnalytics";
 import { event } from "@/utils/ga";
 import type { PageData } from "@/utils/catalog";
 
@@ -67,6 +68,9 @@ function Card({ product: p }: { product: Item }) {
               item_id: p.id,
               currency: "CNY",
               value: p.price,
+              price: p.price,
+              placement: "guide",
+              items: [{ item_id: p.id, item_name: p.name, price: p.price }],
             })
           }
         >
@@ -85,6 +89,9 @@ function Card({ product: p }: { product: Item }) {
               item_id: other.id,
               currency: "CNY",
               value: other.price,
+              price: other.price,
+              placement: "guide_alternative",
+              items: [{ item_id: other.id, price: other.price }],
             })
           }
         >
@@ -107,7 +114,7 @@ function Card({ product: p }: { product: Item }) {
               prefetch={false}
             >
               <a className="block mt-2 text-ikea-blue hover:underline">
-                查看完整价格走势 →
+                查看近期价格走势 →
               </a>
             </Link>
           )}
@@ -142,6 +149,7 @@ export default function CardList({ products, date, source, query }: Props) {
   );
   const old = matches.filter((p) => p.original);
   const list = originals ? old : matches;
+  useSearchAnalytics(query, list.length, "china_guide", "cn");
   const current = list.filter((p) => p.verified);
   const history = list.filter((p) => !p.verified);
   return (

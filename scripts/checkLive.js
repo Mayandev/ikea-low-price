@@ -137,6 +137,10 @@ async function check() {
       "Wrong route data for " + page
     );
     if (page === path) {
+      assert(
+        html.includes('id="price-watch"') && html.includes('class="price-history"'),
+        "Missing local price history or watch"
+      );
       const chunk = html.match(/src="(\/_next\/static\/[^"]+\.js)"/);
       assert(
         chunk && (await get(chunk[1])).length > 100,
@@ -148,7 +152,8 @@ async function check() {
       "Wrong canonical " + page
     );
     assert(
-      html.includes("gtag/js?id=" + measurementId),
+      html.includes('id="site-analytics"') &&
+        html.includes("gtag/js?id=" + measurementId),
       "Missing GA4 tag " + page
     );
   }

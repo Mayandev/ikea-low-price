@@ -1,6 +1,11 @@
 const assert = require("assert").strict;
 const { validate, snapshot } = require("./sync-global");
-const { trend, priceUnit, recentAddition } = require("./priceHistory");
+const {
+  trend,
+  priceUnit,
+  priceKind,
+  recentAddition,
+} = require("./priceHistory");
 const data = require("../data/global.json");
 const markets = require("../data/markets.json");
 const products = require("../public/market-index.json");
@@ -8,7 +13,27 @@ const unique = new Map(products.map((p) => [p.id, p]));
 assert.equal(products.length, unique.size);
 const chinaHistory = require("../data/cn-history.json");
 const meta = require("../data/index-meta.json");
+for (const [code, rows] of Object.entries(data.history)) {
+  const [key, id] = code.split("/");
+  assert(markets[key] && /^s?\d{8}$/.test(id) && rows.length, code);
+  let previous = "";
+  for (const row of rows) {
+    const [day, price, kind, unit] = row;
+    assert(
+      day > previous && day <= data.date && /^\d{4}-\d{2}-\d{2}$/.test(day),
+      code
+    );
+    assert(Number.isFinite(price) && price > 0, code);
+    // The first global import contained just day and price.
+    assert(
+      row.length === 2 || (kind === "REG" && typeof unit === "string"),
+      code
+    );
+    previous = day;
+  }
+}
 function checkAdded(offer, rows, date) {
+  assert.equal(offer.comparableSince, trend(rows).comparableSince);
   const first = rows[0][0];
   const cutoff = new Date(Date.parse(date) - 29 * 86400000)
     .toISOString()
@@ -53,6 +78,7 @@ for (const row of china.products) {
     continue;
   }
   checkAdded(offer, chinaHistory[row.id], china.date);
+  assert.equal(chinaHistory[row.id].slice(-1)[0][2], priceKind(row));
   count++;
   assert.equal(offer.price, row.price);
   assert.equal(offer.cny, row.price);
@@ -61,6 +87,7 @@ for (const row of china.products) {
 }
 const before = ["2026-01-01", 100, "REG", ""];
 const after = ["2026-01-08", 80, "REG", ""];
+const consecutive = ["2026-01-02", 80, "REG", ""];
 // Importing a catalogue, repricing or relisting an old article cannot create a new arrival.
 assert.deepEqual(recentAddition([before, after], before[0], after[0]), {});
 assert.deepEqual(recentAddition([after], before[0], before[0]), {});
@@ -72,12 +99,13 @@ assert.deepEqual(
   recentAddition([after, ["2026-02-18", 75]], before[0], "2026-02-18"),
   {}
 );
-assert.deepEqual(trend([before, after]).drop, {
+assert.deepEqual(trend([before, consecutive]).drop, {
   since: before[0],
   previous: 100,
 });
 for (const series of [
   [before],
+  [before, after],
   [after, ["2026-01-12", 90, "REG", ""]],
   [before, ["2026-01-08", 80, "FAM", ""]],
   [before, ["2026-01-08", 80, "REG", "2 pack"]],

@@ -2,6 +2,7 @@ import { AppProps } from "next/app";
 import { useRouter } from "next/router";
 import { useEffect } from "react";
 
+import AnalyticsStatus from "@/components/world/AnalyticsStatus";
 import * as ga from "@/utils/ga";
 
 import "@/styles/global.css";
@@ -9,6 +10,8 @@ import "@/styles/world.css";
 import "@/styles/shopping.css";
 import "@/styles/planner.css";
 import "@/styles/alternatives.css";
+import "@/styles/history.css";
+import "@/styles/watch.css";
 import { FavoriteProvider } from "@/components/world/Shell";
 
 export default function MyApp({ Component, pageProps }: AppProps) {
@@ -21,6 +24,7 @@ export default function MyApp({ Component, pageProps }: AppProps) {
   }, [router.events]);
   return (
     <FavoriteProvider>
+      <AnalyticsStatus />
       <Component {...pageProps} />
     </FavoriteProvider>
   );

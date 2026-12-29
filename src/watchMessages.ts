@@ -1,0 +1,73 @@
+export const watchMessages = {
+  watchTitle: ["降价提醒", "Price alerts", "値下げ通知", "Preisalarm"],
+  watchLocal: [
+    "降到目标价时，打开此浏览器的收藏清单即可查看。",
+    "Check your saved list in this browser to see when the price reaches your target.",
+    "目標価格に達したら、このブラウザの保存リストで確認できます。",
+    "Ob dein Preis erreicht ist, siehst du in deiner Merkliste in diesem Browser.",
+  ],
+  watchTarget: ["目标价", "Target", "目標価格", "Wunschpreis"],
+  watchSet: [
+    "设置目标价",
+    "Set a target",
+    "目標価格を設定",
+    "Wunschpreis setzen",
+  ],
+  watchEdit: ["修改目标价", "Edit target", "目標価格を変更", "Preis ändern"],
+  watchCancel: [
+    "取消目标价",
+    "Remove target",
+    "目標価格を削除",
+    "Wunschpreis löschen",
+  ],
+  watchSave: [
+    "收藏并提醒",
+    "Save and track",
+    "保存して通知",
+    "Merken und beobachten",
+  ],
+  watchStarting: ["参考价", "Starting price", "記録開始時", "Startpreis"],
+  watchReset: [
+    "以当前价重新记录",
+    "Start from this price",
+    "現在価格で再開",
+    "Mit diesem Preis neu starten",
+  ],
+  watchReached: [
+    "已达目标价",
+    "Target reached",
+    "目標価格に到達",
+    "Wunschpreis erreicht",
+  ],
+  watchDrop: ["已降价", "Price dropped", "値下げ", "Preis gesunken"],
+  watchChanged: [
+    "包装或优惠条件已变，暂停比价。",
+    "Pack size or offer terms changed. Tracking paused.",
+    "入数または割引条件が変わり、比較を停止しました。",
+    "Packung oder Angebot geändert. Vergleich pausiert.",
+  ],
+  watchGap: [
+    "连续报价中断，暂停比价。",
+    "Price records have a gap. Tracking paused.",
+    "記録が途切れたため、比較を停止しました。",
+    "Preisdaten lückenhaft. Vergleich pausiert.",
+  ],
+  watchMissing: [
+    "暂无当地报价，提醒已暂停。",
+    "No local price. Alert paused.",
+    "この地域の価格がないため、通知を停止しました。",
+    "Kein lokaler Preis. Alarm pausiert.",
+  ],
+  watchUnavailable: [
+    "无法保存，请检查浏览器的本地存储权限并刷新。",
+    "Unable to save. Check browser storage permissions and reload.",
+    "保存できません。ブラウザの保存許可を確認し、再読み込みしてください。",
+    "Speichern fehlgeschlagen. Prüfe den lokalen Browserspeicher und lade die Seite neu.",
+  ],
+  watchBelow: [
+    "请输入低于 {0} 的正数",
+    "Enter a positive amount below {0}",
+    "0より大きく{0}未満の価格を入力してください",
+    "Gib einen positiven Betrag unter {0} ein",
+  ],
+};

@@ -524,7 +524,7 @@
   justify-content: space-between;
   margin: 28px 0 12px;
 }
-.history-title select {
+.offer-heading select {
   border: 1px solid #dce1e7;
   font-size: 14px;
   background: white;
@@ -1695,5 +1695,92 @@ html:not([lang="zh-CN"]) .hero-text {
     .product-grid {
       --card-gap: 24px;
     }
+  }
+}
+
+.analytics-status {
+  background: #eff5fd;
+  color: #183451;
+  padding: 9px 14px;
+  font: 500 14px/1.5 Arial, sans-serif;
+  text-align: center;
+}
+.analytics-status button {
+  margin-inline-start: 14px;
+  text-decoration: underline;
+  color: #0957c6;
+}
+
+.offer-heading,
+.other-offers summary,
+.offer-list .offer-cta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.offer-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.offer-heading select {
+  color: var(--blue);
+  max-width: 100%;
+  cursor: pointer;
+}
+.detail-layout section {
+  min-width: 0;
+}
+.detail-layout .offer-list {
+  border: none;
+}
+.offer-list a.main-offer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  background: #f6f8fb;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--rule);
+}
+.offer-list .main-offer .price-tag {
+  font-size: 24px;
+}
+.offer-list .offer-cta {
+  grid-column: 1 / -1;
+  padding: 11px 14px;
+  justify-content: center;
+  background: var(--blue);
+  color: white;
+  border-radius: 24px;
+}
+.offer-list .main-offer:hover .offer-cta {
+  background: #064099;
+}
+.other-offers summary {
+  cursor: pointer;
+  color: var(--blue);
+  font-weight: 600;
+  margin-top: 6px;
+  padding: 10px 0;
+}
+.other-offers summary::-webkit-details-marker {
+  display: none;
+}
+.other-offers summary svg:last-child {
+  margin-left: auto;
+}
+.other-offers[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+@media (max-width: 420px) {
+  .offer-list a.main-offer {
+    padding: 12px;
+  }
+  .offer-list .main-offer .price-tag {
+    font-size: 20px;
+  }
+  .offer-list a {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
   }
 }

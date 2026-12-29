@@ -1,0 +1,144 @@
+.price-watch,
+.watch-notices {
+  margin-top: 18px;
+  scroll-margin-top: 18px;
+  border-radius: 14px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.price-watch {
+  padding: 12px 16px;
+  background: #eff5fc;
+}
+.price-watch p,
+.watch-state,
+.watch-editor > span {
+  color: #475a75;
+  font-size: 13px;
+}
+.price-watch p {
+  margin-top: 5px;
+}
+.price-watch a,
+.watch-state button,
+.watch-notices button {
+  font-weight: 600;
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.price-watch [role="alert"],
+.watch-notices [role="alert"] {
+  color: #9d3410;
+}
+.watch-line,
+.watch-line strong,
+.watch-toggle,
+.watch-state,
+.watch-editor,
+.watch-editor label,
+.watch-notices > div,
+.watch-notices a {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.watch-line {
+  justify-content: space-between;
+}
+.watch-line strong,
+.watch-toggle,
+.watch-editor label {
+  gap: 6px;
+}
+.watch-toggle,
+.watch-editor button {
+  padding: 7px 13px;
+  color: var(--blue);
+  background: white;
+  border-radius: 24px;
+  font-weight: bold;
+  min-height: 36px;
+}
+.watch-toggle:hover,
+.watch-editor button:hover {
+  box-shadow: 0 0 0 1px var(--blue);
+}
+.watch-state:not(:empty),
+.watch-editor {
+  margin-top: 8px;
+}
+.watch-state b,
+.watch-notices b {
+  color: #8b4818;
+}
+.price-watch[data-status="reached"],
+.price-watch[data-status="drop"],
+.watch-notices [data-hit="true"] {
+  background: #e7f6ee;
+}
+.price-watch[data-status="reached"] b,
+.price-watch[data-status="drop"] b,
+.watch-notices [data-hit="true"] b {
+  color: #066244;
+}
+.watch-editor {
+  gap: 8px;
+}
+.watch-editor label {
+  font-weight: 600;
+}
+.watch-editor input {
+  font-size: 16px;
+  min-width: 0;
+  width: 104px;
+  border: 1px solid #afc4df;
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+.watch-editor button[type="submit"] {
+  background: var(--blue);
+  color: white;
+}
+.watch-editor > span {
+  flex-basis: 100%;
+}
+.watch-notices > div {
+  background: #fff5e5;
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-top: 6px;
+}
+.watch-notices a {
+  flex: 1;
+}
+.watch-notices a:hover {
+  color: var(--blue);
+}
+.watch-notices svg {
+  margin-left: auto;
+}
+.shopping-list .line-watch {
+  color: var(--blue);
+  margin: 5px 0 0 117px;
+  width: fit-content;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: bold;
+}
+.shopping-list .line-watch:hover {
+  text-decoration: underline;
+}
+@media (max-width: 760px) {
+  .shopping-list .line-watch {
+    margin-left: 88px;
+    font-size: 12px;
+  }
+  .price-watch {
+    padding: 12px;
+  }
+  .watch-notices > div {
+    font-size: 13px;
+  }
+}

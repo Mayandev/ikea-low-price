@@ -1,0 +1,90 @@
+.price-history {
+  color: #455a76;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.history-quote,
+.history-quote > div,
+.history-ranges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.history-quote {
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: #f4f8ff;
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+.history-quote time {
+  color: var(--ink);
+  font-weight: 700;
+}
+.history-quote > div + div {
+  margin-left: auto;
+  gap: 6px;
+}
+.history-quote .price-tag {
+  font-size: 19px;
+}
+.history-ranges {
+  margin-block: 12px;
+  gap: 6px;
+}
+.history-ranges button {
+  border-radius: 24px;
+  padding: 9px 14px;
+  background: #f3f5f8;
+  font-weight: 600;
+}
+.history-ranges button[aria-pressed="true"] {
+  background: var(--blue);
+  color: white;
+}
+.price-history :focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.price-history .price-chart,
+.price-history .fineprint {
+  color: #4a6079;
+}
+.price-history .price-chart figcaption span:last-child b {
+  color: var(--ink);
+}
+.price-chart .history-inspect {
+  padding-top: 10px;
+  margin-top: 12px;
+  border-top: 1px solid #d7e3f3;
+}
+.history-inspect span:last-child,
+.history-drop span:last-child {
+  margin-left: auto;
+  color: var(--blue);
+  font-weight: bold;
+}
+.history-result {
+  color: var(--ink);
+  font-weight: bold;
+  font-size: 14px;
+}
+.history-drop {
+  margin-top: 5px;
+}
+.price-history .price-chart + p {
+  margin-top: 8px;
+}
+.price-history .price-log .history {
+  overscroll-behavior: contain;
+}
+@media (max-width: 480px) {
+  .history-quote {
+    padding: 11px 12px;
+    font-size: 13px;
+  }
+  .price-history .price-chart b {
+    font-size: 16px;
+  }
+}

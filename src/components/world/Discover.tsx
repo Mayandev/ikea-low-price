@@ -4,7 +4,8 @@ import { ListSummary, ListRows } from "./ShoppingList";
 import { ideaPath } from "@/ideas";
 import BudgetPicker from "./BudgetPicker";
 import PriceTag from "@/components/PriceTag";
-import { event as track } from "@/utils/ga";
+import { useSearchAnalytics } from "./useSearchAnalytics";
+import { event as track, itemEvent } from "@/utils/ga";
 import { useState, useEffect, useContext, useMemo } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
@@ -103,13 +104,21 @@ function ComparisonRows({
   products: Product[];
   meta: Meta;
 }) {
+  const market = useMarket();
   const { t, money, unit, terms, productLabel, reference } = useLocale();
   return (
     <div className="comparison">
       {products.map((p) => (
         <article key={p.id}>
           <Link href={"/product/" + p.id} prefetch={false}>
-            <a>
+            <a
+              onClick={() => {
+                const o = current(p, market);
+                itemEvent("select_item", p, o, {
+                  item_list_id: "compare",
+                });
+              }}
+            >
               <div className="compare-name">
                 <div className="photo">
                   <Photo product={p} />
@@ -138,7 +147,7 @@ function ComparisonRows({
               <Icon name="right" />
             </a>
           </Link>
-          <Save product={p} />
+          <Save product={p} offer={current(p, market)} meta={meta} />
         </article>
       ))}
     </div>
@@ -233,6 +242,16 @@ export default function Discover({
   }
   function update(changes: Partial<Filter>, ceiling = max) {
     const next = { ...filters, limit: perPage, ...changes };
+    if (next.category !== filters.category)
+      track("select_category", {
+        market: compare ? "all" : market,
+        category: departmentKey(next.category),
+      });
+    if (next.order !== filters.order)
+      track("select_sort", {
+        market: compare ? "all" : market,
+        sort_order: next.order,
+      });
     const target = destination(next, ceiling);
     if (target.pathname !== path || ceiling !== max) {
       router.push(target, undefined, { scroll: false });
@@ -306,19 +325,12 @@ export default function Discover({
     compare,
     market,
   ]);
-  // Report the settled result count, never the visitor's raw search text.
-  useEffect(() => {
-    if (!q.trim() || !index) return;
-    const timer = window.setTimeout(
-      () =>
-        track("catalog_search", {
-          result_count: results.length,
-          section: scope,
-        }),
-      750
-    );
-    return () => window.clearTimeout(timer);
-  }, [q, index, results.length, scope]);
+  useSearchAnalytics(
+    q,
+    index ? results.length : undefined,
+    scope,
+    compare ? "all" : market
+  );
   const shown = results.slice(0, limit);
   const count = index
     ? max || recent

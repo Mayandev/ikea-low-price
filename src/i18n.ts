@@ -1,4 +1,6 @@
 import { plannerMessages } from "./plannerMessages";
+import { historyMessages } from "./historyMessages";
+import { watchMessages } from "./watchMessages";
 import { useRouter } from "next/router";
 import type { Budget } from "@/budget";
 import { markets, Market, departments, Offer, Meta, Product } from "@/world";
@@ -20,6 +22,38 @@ export function pageUrl(locale: Language, path: string) {
 // Columns: Simplified Chinese, English, Japanese, German.
 const messages = {
   ...plannerMessages,
+  ...historyMessages,
+  ...watchMessages,
+  analyticsPaused: [
+    "本浏览器已暂停访问统计",
+    "Analytics paused in this browser",
+    "このブラウザのアクセス解析を停止中",
+    "Besuchsstatistik in diesem Browser pausiert",
+  ],
+  resumeAnalytics: [
+    "恢复统计",
+    "Resume analytics",
+    "解析を再開",
+    "Statistik fortsetzen",
+  ],
+  ikeaLink: [
+    "去宜家官网",
+    "View at IKEA",
+    "イケア公式サイトへ",
+    "Bei IKEA ansehen",
+  ],
+  outsideMarket: [
+    "暂无{0}的报价，当前显示{1}的价格。",
+    "No price recorded for {0}. Showing {1}.",
+    "{0}の価格は未記録のため、{1}の価格を表示しています。",
+    "Für {0} liegt kein Preis vor. Angezeigt wird der Preis für {1}.",
+  ],
+  otherOffers: [
+    "其他地区报价",
+    "Other markets",
+    "ほかの地域の価格",
+    "Preise in anderen Ländern",
+  ],
   brand: [
     "宜家低价好物",
     "IKEA Price Finder",
@@ -200,10 +234,10 @@ const messages = {
     "Keine bestätigten Preissenkungen in dieser Region in den letzten 30 Tagen",
   ],
   tracking: [
-    "每周更新。只有一次报价或采集中断的商品暂不上榜。",
-    "Updated weekly. Items with a single price or gaps in tracking are excluded.",
-    "毎週更新。記録が1件のみ、または途切れている場合は対象外です。",
-    "Wöchentliche Aktualisierung. Einzelpreise und lückenhafte Daten werden ausgeschlossen.",
+    "每天尝试核价。至少需要连续两天的可比报价才能判断降价。",
+    "We check daily. A drop needs comparable prices on at least two consecutive days.",
+    "毎日価格を確認します。値下げの判定には、同じ条件で2日以上連続した記録が必要です。",
+    "Wir prüfen täglich. Für einen Preisrückgang brauchen wir vergleichbare Preise an mindestens zwei aufeinanderfolgenden Tagen.",
   ],
   tracked: [
     "有价格记录",
@@ -402,8 +436,8 @@ const messages = {
   ],
   history: ["价格记录", "Price history", "価格推移", "Preisverlauf"],
   historyMarket: [
-    "价格记录市场",
-    "Market for price history",
+    "报价和价格记录地区",
+    "Market for price and history",
     "価格推移の対象国",
     "Land für den Preisverlauf",
   ],

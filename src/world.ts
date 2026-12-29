@@ -18,6 +18,8 @@ export type Offer = {
   member?: boolean;
   expires?: string;
   history?: boolean;
+  // Absent for a single observation. Compare saved prices only within this run.
+  comparableSince?: string;
   added?: string;
   alternatives?: string[];
   drop?: { since: string; previous: number };

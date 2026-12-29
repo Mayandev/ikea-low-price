@@ -1,3 +1,4 @@
+import { itemEvent } from "@/utils/ga";
 import Link from "next/link";
 import { useContext, useState, useEffect } from "react";
 import { readMax } from "@/budget";
@@ -9,6 +10,8 @@ import { quantity, quote } from "@/shopping";
 import { Favorites, Photo } from "./Shell";
 import { Icon } from "./Icon";
 import MarketPicker from "./MarketPicker";
+import { watchId } from "@/watch";
+import { PriceNotices, useWatches } from "./PriceWatch";
 
 type Props = { market: Market; products: Product[] };
 
@@ -81,6 +84,7 @@ export function ListSummary({
         </div>
         {!!units && <ListBudget key={market} total={total} market={market} />}
       </section>
+      <PriceNotices products={products} market={market} meta={meta} />
       {excluded > 0 && (
         <details className="unpriced" open={!local.length}>
           <summary>{t("unavailable", excluded)}</summary>
@@ -126,6 +130,7 @@ export function ListSummary({
 }
 
 export function ListRows({ market, products }: Props) {
+  const watches = useWatches();
   const { toggle, quantities, change } = useContext(Favorites);
   const { t, locale, money, productLabel, terms, unit } = useLocale();
   return (
@@ -133,6 +138,7 @@ export function ListRows({ market, products }: Props) {
       {products.map((p, i) => {
         const offer = current(p, market);
         const n = quantity(quantities[p.id]);
+        const target = watches[watchId(market, p.id)]?.target;
         const cn = locale === "zh-CN" && market === "cn";
         const name = cn ? p.cnName : p.name;
         return (
@@ -142,7 +148,13 @@ export function ListRows({ market, products }: Props) {
                 href={"/product/" + p.id + "?market=" + market}
                 prefetch={false}
               >
-                <a>
+                <a
+                  onClick={() =>
+                    itemEvent("select_item", p, offer, {
+                      item_list_id: "saved",
+                    })
+                  }
+                >
                   <div className="photo">
                     <Photo product={p} priority={i < 4} />
                   </div>
@@ -154,6 +166,19 @@ export function ListRows({ market, products }: Props) {
                       {offer.unit && " / " + unit(offer.unit)} {terms(offer)}
                     </small>
                   </div>
+                </a>
+              </Link>
+              <Link
+                href={"/product/" + p.id + "?market=" + market + "#price-watch"}
+                prefetch={false}
+              >
+                <a className="line-watch">
+                  <Icon name={target ? "edit" : "trend"} size={15} />
+                  {target
+                    ? t("watchTarget") +
+                      " " +
+                      money({ key: market, price: target })
+                    : t("watchSet")}
                 </a>
               </Link>
               {!!offer.alternatives?.length && (

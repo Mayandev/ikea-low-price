@@ -7,5 +7,5 @@
     "module": "commonjs",
     "outDir": "../.next/planner-tests"
   },
-  "include": ["planner.ts"]
+  "include": ["planner.ts", "../src/utils/ga.ts"]
 }

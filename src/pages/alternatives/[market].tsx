@@ -3,6 +3,7 @@ import { compareUnitPrices, unitPrice } from "@/unitPrice";
 import { useRouter } from "next/router";
 import Link from "next/link";
 import { useState } from "react";
+import { useSearchAnalytics } from "@/components/world/useSearchAnalytics";
 import { useMarket } from "@/components/world/useMarket";
 import { Footer, Header, Photo, Save, Seo } from "@/components/world/Shell";
 import { descriptionLanguage } from "@/components/world/Alternatives";
@@ -12,6 +13,7 @@ import { getAlternatives } from "@/utils/worldData";
 import { languages, useLocale } from "@/i18n";
 import {
   Alternative,
+  Meta,
   current,
   Market,
   marketKeys,
@@ -35,12 +37,14 @@ export function getStaticProps({ params }: { params: { market: Market } }) {
 
 function Article({
   entry,
+  meta,
   market,
   lower,
   priority,
   rate,
 }: {
   entry: Alternative;
+  meta: Meta;
   rate: Rate;
   market: Market;
   lower: boolean;
@@ -75,7 +79,7 @@ function Article({
           </div>
         </a>
       </Link>
-      <Save product={p} />
+      <Save product={p} offer={offer} meta={meta} />
     </article>
   );
 }
@@ -124,6 +128,7 @@ function Pairs({ entries, pairs, market, meta }: Props) {
       )
     );
   });
+  useSearchAnalytics(text, results.length, "alternatives", market);
   if (cheapest)
     results.sort(
       (a, b) =>
@@ -211,6 +216,7 @@ function Pairs({ entries, pairs, market, meta }: Props) {
         {results.map(({ id, lower, difference, rates }, i) => (
           <div className="pair" key={id}>
             <Article
+              meta={meta}
               market={market}
               entry={entries[id]}
               rate={rates?.left}
@@ -227,6 +233,7 @@ function Pairs({ entries, pairs, market, meta }: Props) {
               )}
             </div>
             <Article
+              meta={meta}
               market={market}
               entry={entries[lower]}
               rate={rates?.right}

@@ -1,5 +1,6 @@
 import PriceTag from "@/components/PriceTag";
 import Link from "next/link";
+import { event as track, itemEvent } from "@/utils/ga";
 import { useRouter } from "next/router";
 import { useState } from "react";
 import { directoryGroups, DirectoryItem } from "@/directory";
@@ -114,7 +115,16 @@ function Row({
   if (family) return <summary className="directory-line">{content}</summary>;
   return (
     <Link href={"/product/" + id + "?market=" + offer.key} prefetch={false}>
-      <a className="directory-line">{content}</a>
+      <a
+        className="directory-line"
+        onClick={() =>
+          itemEvent("select_item", item, offer, {
+            item_list_id: "directory",
+          })
+        }
+      >
+        {content}
+      </a>
     </Link>
   );
 }
@@ -175,7 +185,10 @@ export default function Directory({
               <button
                 type="button"
                 className="directory-all"
-                onClick={() => select("all")}
+                onClick={() => {
+                  track("select_market", { market: "all" });
+                  select("all");
+                }}
               >
                 <Icon name="globe" size={16} />
                 {t("allMarkets")}
@@ -216,7 +229,17 @@ export default function Directory({
                   {variants.length === 1 ? (
                     <Row item={variants[0]} global={global} />
                   ) : (
-                    <details className="directory-family">
+                    <details
+                      className="directory-family"
+                      onToggle={(e) => {
+                        if (e.currentTarget.open)
+                          track("expand_series", {
+                            market: scope,
+                            category: departmentKey(name),
+                            variant_count: variants.length,
+                          });
+                      }}
+                    >
                       <Row
                         item={variants[0]}
                         family={variants}

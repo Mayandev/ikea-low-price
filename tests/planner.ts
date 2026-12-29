@@ -1,3 +1,5 @@
+import "./history";
+import "./watch";
 import { directoryGroups } from "../src/directory";
 import { unitPrice, compareUnitPrices } from "../src/unitPrice";
 import { strict as assert } from "assert";

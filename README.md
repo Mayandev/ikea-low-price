@@ -6,7 +6,7 @@
 
 按地区浏览中国大陆、日本、美国、英国、德国、澳大利亚的宜家低价商品，搜索系列和货号，查看价格走势和跨国报价。浏览器本地保存所选地区和收藏。中国大陆房间指南及历史商品保留在 `/cn` 和 `/rooms/*`。
 
-[查看八周产品规划和评估指标](./ROADMAP.md)
+[查看八周产品规划和评估指标](./ROADMAP.md) · [每日采价与异常处理](./docs/daily-prices.md) · [GA4 事件和内部访问排除](./docs/analytics.md)
 
 ## 开发与验证
 
@@ -38,8 +38,9 @@ yarn start
 - 近期新增（如 `/?market=cn&order=recent`）按当地最新快照往前数 30 天，以首次收录该地区报价的日期为准。排除首批导入，重新收录和价格变化不会重置日期。
 - 收藏清单 `/saved` 按所选地区的整件或整包价格计算，数量为 1–99，缺少当地报价的商品单独列出。搜索和分页不改变合计。收藏货号及数量只保存在当前浏览器，整套收藏保留已有数量。
 - 自定义上限可通过 `/?market=cn&max=9.99` 等链接分享，日元只支持整数。任意筛选组合不单独生成索引页。GA4 事件 `select_budget` 记录地区、币种和所选档位，自定义值统一标记为 `custom`。
-- `?order=drops` 降价榜以该地区最新采价日为准，比较近 30 天内最早的连续可比报价和现价，按降幅百分比排序。采样相隔超过 14 天、包装或价格类型变化时重新计算。只有一次报价的商品不会上榜。
-- `?order=tracked` 筛选有多次采价的商品。详情页按选定地区和最新报价类型及包装显示走势和记录最低价，采价间隔超过 14 天时断开折线。明细保留所有报价类型。
+- `?order=drops` 降价榜以该地区最新采价日为准，比较近 30 天内最早的连续可比报价和现价，按降幅百分比排序。缺采一天、包装或价格类型变化时重新计算。只有一次报价的商品不会上榜。
+- `?order=tracked` 筛选有多次采价的商品。商品详情页按当地连续可比的实际采价日显示低、均、高价和最近一次降价。两天起展示曲线，超过 30 天可切换近 30/90 天。页面只加载最近 90 天与中国旧站存档，完整记录在 Git 中。
+- 收藏时记录当地报价。可在详情页设定低于当前报价的目标价，下次在此浏览器打开收藏清单时查看已降价或达标的商品。断档、包装或报价条件变化时暂停对比。清除收藏同时清除对应货号各地的提醒。目标价存于本机 `furniradar.price-watches.v1`，没有邮件或后台推送。
 - `/compare` 仅展示至少两个市场收录的货号。`/product/{id}` 保留前导零和组合商品的 s 前缀。未收录的市场可能仍然销售相同商品。
 - `/category/{department}` 通过普通链接列出该品类全部商品。`/saved` 不参与索引。站点地图和规范网址默认使用 https://furniradar.com 。
 - `scripts/prepare.js` 在开发启动和构建前生成搜索索引、版本信息和站点地图。分类依据 `data/categories.json` 和 `scripts/chinaCategories.js` 的官网类型词典。精选货号列表在 `data/featured.json`。首屏、专题和装饰目录的部分图片按货号缓存在 `public/featured/`，其余图片来自各地宜家官网。
@@ -116,17 +117,19 @@ Netlify 的 `ikea-lp` 只发布 `legacy-netlify/` 中的跳转文件，根目录
 
 ### 搜索与统计
 
+见[GA4 事件说明](./docs/analytics.md)。测试前打开[暂停本机统计](https://furniradar.com/?analytics=off)，完成后可在页面顶部恢复。
+
 1. 在 [Search Console](https://search.google.com/search-console) 添加网域资源 `furniradar.com`，把 Google 提供的验证 TXT 加到 Cloudflare 根域，验证成功后保留记录并提交 `https://furniradar.com/sitemap.xml`。只有网址前缀资源才可改用 `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` 设置 HTML 验证码。保留旧站资源，符合条件时提交地址变更，观察点击、展示、索引覆盖和抓取错误。参见 [Google 迁移指南](https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes)。
-2. 在 [GA4](https://analytics.google.com/) 中沿用旧站数据流 `G-608XD1X6ET`，将网站网址改为新主域名。该公开测量 ID 由 `yarn build:cf` 的生产配置提供。应用手动记录页面切换，请在数据流增强型衡量中关闭基于浏览器历史记录的页面变更和自动站内搜索，以免重复计数或采集查询参数。上线前按目标地区确认统计同意设置。
+2. 在 [GA4](https://analytics.google.com/) 中沿用旧站数据流 `G-608XD1X6ET`，网站网址已更新为 `https://furniradar.com`。该公开测量 ID 由 `yarn build:cf` 的生产配置提供。应用手动记录页面切换，数据流增强型衡量中已关闭基于浏览器历史记录的页面变更和自动站内搜索，以免重复计数或采集查询参数。上线前按目标地区确认统计同意设置。
 3. 使用 GA4 实时报告核对 `page_view`、`catalog_search`（结果数）、`view_item`、`add_to_wishlist` 和 `ikea_offer_click`（市场、货号、原价和币种）。在 GA4 管理中关联 Search Console，便于对照搜索入口和站内行为。
 
 ## 更新宜家中国价格
 
 中文导航的「中国指南」进入 `/cn`。原 Netlify 线上版本的 156 个货号和房间归属保存在 `data/cn-legacy.json`，源自 Git 提交 `4b780e6`（2022-04-24）。用「旧站商品」筛选原清单。指南搜索限定在当前房间。已核实的中国报价按完整货号并入六地索引。同系列不同货号不会合并，只有历史记录的货号不参与比价。
 
-运行 `yarn sync` 从宜家中国[低价优选](https://www.ikea.cn/cn/zh/landing-page/cn--zh--8b08af400ac511ec909ec36c6e99b004/)和旧站货号清单取并集，再读取商品详情页的主商品、人民币展示价格、单位、会员限制和优惠日期。新快照写入 `public/data.json`。未核实的商品保留原核对日期、单独列为历史价，无历史记录时跳过。专题为空、货号数量或有效报价骤降时拒绝覆盖。商品图片取自宜家中国，首屏部分缩略图保存在 `public/featured/cn`，按图片文件名匹配。
+在已安装 curl 的环境运行 `yarn sync` 从宜家中国[低价优选](https://www.ikea.cn/cn/zh/landing-page/cn--zh--8b08af400ac511ec909ec36c6e99b004/)和旧站货号清单取并集，再读取商品详情页的主商品、人民币展示价格、单位、会员限制和优惠日期。新快照写入 `public/data.json`。未核实的商品保留原核对日期、单独列为历史价，无历史记录时跳过。专题为空、货号数量或有效报价骤降时拒绝覆盖。商品图片取自宜家中国，首屏部分缩略图保存在 `public/featured/cn`，按图片文件名匹配。
 
-`yarn check:cn` 可离线检查旧货号、价格、房间和解析逻辑。工作流 `sync_data.yml` 每周日 00:00 UTC 或手动运行，更新中国快照。每次同步同时提交价格快照、历史记录和站点地图，推送到 main 后由 Workers Builds 发布。
+`yarn check:cn` 可离线检查旧货号、价格、房间和解析逻辑。工作流 `sync_data.yml` 每天 03:17 UTC 或手动运行，更新中国快照。每次同步同时提交价格快照、历史记录和站点地图，推送到 main 后由 Workers Builds 发布。
 
 ## 更新全球价格
 
@@ -147,7 +150,7 @@ node scripts/checkGlobal.js
 
 汇率来自[欧洲央行](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml)，使用各币种兑欧元的交叉汇率。折算价格只作参考，未统一包装、运费或额外税费。用户可在详情页查看当地规格和原始商品链接。本项目与 IKEA 无隶属关系。上线前请核对当地网站的使用条款与图片使用许可。
 
-GitHub Actions 的 `sync_global.yml` 支持手动触发和每周一 04:25 UTC 执行。工作流在默认分支生效后，需要仓库允许 Actions 写入目标分支。仅提交验证后的数据快照、站点地图和 robots.txt。原有 `yarn sync` 仍只更新中国大陆数据。
+GitHub Actions 的 `sync_global.yml` 支持手动触发和每天 04:25 UTC 执行。工作流在默认分支生效后，需要仓库允许 Actions 写入目标分支。仅提交验证后的数据快照、站点地图和 robots.txt。原有 `yarn sync` 仍只更新中国大陆数据。
 
 ## Contact
 
@@ -162,4 +165,4 @@ GitHub Actions 的 `sync_global.yml` 支持手动触发和每周一 04:25 UTC �
 
 - `data/cn-related.json` 是按系列及规格人工核对的关联表。旧货号未核实时才展示对应的在售款。不同货号不合并，规格差异单独说明，价格和跳转取自关联货号自己的官网详情页。
 - `data/cn-history.json` 以中国货号为键，每项依次记录采集日期、人民币价格、报价类型、计价单位。首次回填使用 Git 中 2022-04-04 至 2023-07-16 的 `public/data.json` 旧快照，按提交日期和原始货号去重，取 CNY 展示价。2023 年之后的缺口不插值。
-- 每周的中国站同步只为核实成功的货号写入历史。同日重新采集替换当天记录。页面折叠展示首次、发生变化时以及末次的报价。价格类型 FAM 代表会员价，PMP 代表活动价。
+- 每日的中国站同步只为核实成功的货号写入历史。同日重新采集替换当天记录。详情页可展开最近 90 天及早期存档的采价明细。价格类型 FAM 代表会员价，PMP 代表活动价。

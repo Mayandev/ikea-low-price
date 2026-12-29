@@ -1,10 +1,13 @@
 import PriceTag from "@/components/PriceTag";
-import { event as track } from "@/utils/ga";
+import { event as track, itemEvent, pageview } from "@/utils/ga";
 import { useLocale } from "@/i18n";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
+import { useRouter } from "next/router";
 import { siteUrl } from "@/const";
 import {
+  current,
+  isMarket,
   inSection,
   Detail,
   marketDate,
@@ -12,7 +15,8 @@ import {
   formatId,
   departmentPath,
 } from "@/world";
-import { useMarket } from "./useMarket";
+import PriceWatch from "./PriceWatch";
+import { useMarket, preferred } from "./useMarket";
 import Alternatives from "./Alternatives";
 import PriceHistory from "./PriceHistory";
 import { Icon } from "./Icon";
@@ -23,14 +27,13 @@ export default function Details(props: Detail) {
 }
 function ProductPage({ product: p, meta, sources, related }: Detail) {
   const market = useMarket();
-  const [choice, setChoice] = useState<number>();
-  const selected =
-    choice ??
-    Math.max(
-      0,
-      sources.findIndex((s) => s.key === market)
-    );
+  const router = useRouter();
+  const selected = Math.max(
+    0,
+    sources.findIndex((s) => s.key === market)
+  );
   const active = sources[selected];
+  const offer = p.offers[selected];
   const more = related
     .filter(
       (item) =>
@@ -38,12 +41,6 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
         !active.alternatives.some((a) => a.product.id === item.id)
     )
     .slice(0, 4);
-  useEffect(() => {
-    track("view_item", {
-      items: [{ item_id: p.id, item_name: p.name }],
-      market_count: p.offers.length,
-    });
-  }, [p.id, p.name, p.offers.length]);
   const path = "/product/" + p.id;
   const {
     t,
@@ -56,6 +53,22 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
     money,
     reference,
   } = useLocale();
+  // Resolve the landing market before Next has hydrated the query and preference.
+  // Changing the price selector is an interaction, not another product view.
+  const viewedLocale = useRef<string>();
+  useEffect(() => {
+    if (viewedLocale.current === locale) return;
+    viewedLocale.current = locale;
+    const requested = new URLSearchParams(window.location.search).get("market");
+    const entry = current(
+      p,
+      isMarket(requested) ? requested : preferred(locale)
+    );
+    pageview();
+    itemEvent("view_item", p, entry, {
+      market_count: p.offers.length,
+    });
+  }, [p, locale]);
   const label =
     (locale === "zh-CN" && p.cnName ? p.cnName : p.name) +
     " " +
@@ -81,6 +94,57 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
       seller: { "@type": "Organization", name: "IKEA " + t(s.key) },
     })),
   };
+  function offerRow(i: number) {
+    const source = sources[i];
+    const price = p.offers[i];
+    const primary = selected === i;
+    return (
+      <a
+        key={source.key}
+        className={primary ? "main-offer" : undefined}
+        href={source.url}
+        onClick={() =>
+          itemEvent("ikea_offer_click", p, price, {
+            placement: primary ? "primary" : "comparison",
+          })
+        }
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <span>
+          <b>
+            <Flag code={source.key} />
+            {t(source.key)}
+          </b>
+          <small
+            lang={
+              source.key === "de" ? "de" : source.key === "cn" ? "zh-CN" : "en"
+            }
+          >
+            {source.description}
+          </small>
+          <small>{t("checked", marketDate(source.key, meta))}</small>
+        </span>
+        <span>
+          {terms(price) && (
+            <small>
+              {terms(price)} · {t("until", price.expires!)}
+            </small>
+          )}
+          <PriceTag value={money(price)} />
+          {price.unit && <small>/ {unit(price.unit)}</small>}
+          <small>{reference(price, meta)}</small>
+        </span>
+        {primary ? (
+          <strong className="offer-cta">
+            {t("ikeaLink")} <Icon name="out" size={16} />
+          </strong>
+        ) : (
+          <Icon name="out" size={18} />
+        )}
+      </a>
+    );
+  }
   return (
     <div className="world">
       <Seo
@@ -104,73 +168,68 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
             <div className="photo">
               <Photo product={p} priority />
             </div>
-            <Save product={p} />
+            <Save product={p} offer={offer} meta={meta} />
           </div>
           <section>
             <h1>{label}</h1>
             <p className="sku">
               {t("item")} {formatId(p.id)}
             </p>
-            <h2>{p.offers.length > 1 ? t("sameItem") : t("price")}</h2>
+            <div className="offer-heading">
+              <h2>{t("price")}</h2>
+              {sources.length > 1 && (
+                <select
+                  aria-label={t("historyMarket")}
+                  value={active.key}
+                  onChange={(e) => {
+                    const key = e.target.value;
+                    track("select_price_market", {
+                      market: key,
+                      item_id: p.id,
+                    });
+                    router.replace(
+                      { pathname: path, query: { market: key } },
+                      undefined,
+                      { shallow: true, scroll: false }
+                    );
+                  }}
+                >
+                  {sources.map(({ key }) => (
+                    <option key={key} value={key}>
+                      {t(key)} · {markets[key].currency}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+            {active.key !== market && (
+              <p className="fineprint">
+                {t("outsideMarket", t(market), t(active.key))}
+              </p>
+            )}
             <div className="offer-list">
-              {sources
-                .map((source, i) => ({ source, i }))
-                .sort(
-                  (a, b) =>
-                    Number(b.source.key === market) -
-                    Number(a.source.key === market)
-                )
-                .map(({ source, i }) => (
-                  <a
-                    key={source.key}
-                    href={source.url}
-                    onClick={() =>
-                      track("ikea_offer_click", {
+              {offerRow(selected)}
+              {sources.length > 1 && (
+                <details
+                  key={"others-" + active.key}
+                  className="other-offers"
+                  onToggle={(e) => {
+                    if (e.currentTarget.open)
+                      track("compare_prices", {
                         item_id: p.id,
-                        market: source.key,
-                        currency: markets[source.key].currency,
-                        price: p.offers[i].price,
-                      })
-                    }
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <span>
-                      <b>
-                        <Flag code={source.key} />
-                        {t(source.key)}
-                      </b>
-                      <small
-                        lang={
-                          source.key === "de"
-                            ? "de"
-                            : source.key === "cn"
-                            ? "zh-CN"
-                            : "en"
-                        }
-                      >
-                        {source.description}
-                      </small>
-                      <small>
-                        {t("checked", marketDate(source.key, meta))}
-                      </small>
-                    </span>
-                    <span>
-                      {terms(p.offers[i]) && (
-                        <small>
-                          {terms(p.offers[i])} ·{" "}
-                          {t("until", p.offers[i].expires!)}
-                        </small>
-                      )}
-                      <PriceTag value={money(p.offers[i])} />
-                      {p.offers[i].unit && (
-                        <small>/ {unit(p.offers[i].unit)}</small>
-                      )}
-                      <small>{reference(p.offers[i], meta)}</small>
-                    </span>
-                    <Icon name="out" size={18} />
-                  </a>
-                ))}
+                        market: active.key,
+                        market_count: sources.length,
+                      });
+                  }}
+                >
+                  <summary>
+                    <Icon name="globe" size={17} />
+                    {t("otherOffers")} ({sources.length - 1})
+                    <Icon name="down" size={16} />
+                  </summary>
+                  {sources.map((s, i) => i !== selected && offerRow(i))}
+                </details>
+              )}
             </div>
             <p className="fineprint">{t("note")}</p>
             {!!active.alternatives.length && (
@@ -179,31 +238,26 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
                 {t("lookForLess")} · {t(active.key)}
               </a>
             )}
+            <PriceWatch
+              key={"watch-" + active.key}
+              product={p}
+              offer={offer}
+              meta={meta}
+            />
             <div className="history-title" id="price-history">
               <h2>
                 <Icon name="clock" size={18} />
                 {t("history")}
               </h2>
-              <select
-                aria-label={t("historyMarket")}
-                value={selected}
-                onChange={(e) => setChoice(Number(e.target.value))}
-              >
-                {sources.map(({ key }, i) => (
-                  <option key={key} value={i}>
-                    {t(key)} · {markets[key].currency}
-                  </option>
-                ))}
-              </select>
             </div>
             <PriceHistory
-              key={active.key}
+              key={"history-" + active.key}
               rows={active.history}
               offer={p.offers[selected]}
             />
           </section>
         </div>
-        <Alternatives product={p} source={active} />
+        <Alternatives product={p} source={active} meta={meta} />
         {!!more.length && (
           <>
             <h2 className="related">{t("related", translate(p.category))}</h2>

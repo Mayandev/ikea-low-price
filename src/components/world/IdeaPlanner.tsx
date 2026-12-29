@@ -14,6 +14,7 @@ import {
 } from "@/planning";
 import { quote } from "@/shopping";
 import { Market, marketDate, Meta, Product, current } from "@/world";
+import { rememberPrices } from "@/watch";
 import { event as track } from "@/utils/ga";
 import PriceTag from "@/components/PriceTag";
 import { Favorites, Photo, Tile } from "./Shell";
@@ -160,6 +161,7 @@ export default function IdeaPlanner({
               className="set-action"
               disabled={!items.length}
               onClick={() => {
+                rememberPrices(items, market, meta);
                 add(items.map((p) => p.id));
                 track("save_idea", {
                   market,

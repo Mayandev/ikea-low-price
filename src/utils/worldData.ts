@@ -65,6 +65,14 @@ const sourcesById = new Map<string, Source>();
 for (const [key, rows] of Object.entries(snapshot.entries)) {
   for (const row of rows) sourcesById.set(key + "/" + row.id, row);
 }
+// Bound the payload per offer as daily observations accumulate. Keep the
+// original dated Chinese archive visible without treating it as a current run.
+function visibleHistory(rows: Observation[]) {
+  const cutoff = Date.parse(rows[rows.length - 1][0]) - 89 * 86400000;
+  return rows.filter(
+    ([day]) => day <= "2023-07-16" || Date.parse(day) >= cutoff
+  );
+}
 function source(product: Product, key: Market) {
   if (key === "cn")
     return {
@@ -78,14 +86,19 @@ function source(product: Product, key: Market) {
 }
 export function getDetail(id: string): Detail {
   const product = byId.get(id)!;
-  const sources = product.offers.map(({ key, alternatives }) => ({
-    key,
-    ...source(product, key),
-    alternatives: (alternatives || []).map((other) => {
-      const item = byId.get(other)!;
-      return { product: item, description: source(item, key).description };
-    }),
-  }));
+  const sources = product.offers.map(({ key, alternatives }) => {
+    const { description, url, history } = source(product, key);
+    return {
+      key,
+      description,
+      url,
+      history: visibleHistory(history),
+      alternatives: (alternatives || []).map((other) => {
+        const item = byId.get(other)!;
+        return { product: item, description: source(item, key).description };
+      }),
+    };
+  });
   const candidates = products
     .filter((p) => p.id !== id && p.category === product.category)
     .sort(

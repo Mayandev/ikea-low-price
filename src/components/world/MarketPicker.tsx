@@ -23,7 +23,10 @@ export default function MarketPicker({
         aria-label={t("market")}
         value={all?.active ? "all" : market}
         onChange={(event) => {
-          if (all && event.target.value === "all") return all.select();
+          if (all && event.target.value === "all") {
+            track("select_market", { market: "all" });
+            return all.select();
+          }
           const key = event.target.value as Market;
           track("select_market", { market: key });
           onChange(key);
