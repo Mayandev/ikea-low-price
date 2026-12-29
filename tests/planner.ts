@@ -1,3 +1,4 @@
+import { directoryGroups } from "../src/directory";
 import { unitPrice, compareUnitPrices } from "../src/unitPrice";
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
@@ -165,4 +166,56 @@ console.log(
   "Verified",
   checked,
   "planner selections and limits, sharing, pack totals and currency boundaries"
+);
+
+// Partition every catalogue by market before grouping. A common family name
+// must not combine subcategories, or lose a variant from the local index.
+const directoryMarkets: Market[] = ["cn", "jp", "au", "us", "de", "gb"];
+for (const category of new Set(products.map((p) => p.category))) {
+  const items = products.filter((p) => p.category === category);
+  const groups = Array.from(new Set(items.map((p) => p.label)), (label) => ({
+    label,
+    items: items
+      .filter((p) => p.label === label)
+      .map((p) => ({
+        ...p,
+        offers: p.offers.map((o) => ({ ...o, description: p.name })),
+      })),
+  }));
+  for (const key of [...directoryMarkets, "all"] as const) {
+    const result = directoryGroups(groups, key);
+    const expected = items.filter(
+      (p) => key === "all" || p.offers.some((o) => o.key === key)
+    );
+    assert.equal(
+      result.series,
+      new Set(expected.map((p) => JSON.stringify([p.label, p.name]))).size
+    );
+    const shown = result.sections.flatMap((section) => section.rows.flat());
+    assert.equal(result.count, expected.length);
+    assert.deepEqual(
+      shown.map((p) => p.id).sort(),
+      expected.map((p) => p.id).sort()
+    );
+    assert.deepEqual(
+      result.other.flatMap((row) => row.ids).sort(),
+      items
+        .filter((p) => !expected.includes(p))
+        .map((p) => p.id)
+        .sort()
+    );
+    for (const section of result.sections) {
+      for (const variations of section.rows) {
+        for (const p of variations) {
+          assert.equal(p.name, variations[0].name);
+          if (key !== "all") assert.equal(p.offer.key, key);
+          const field = key === "all" ? "cny" : "price";
+          assert(p.offer[field] >= variations[0].offer[field]);
+        }
+      }
+    }
+  }
+}
+console.log(
+  "Checked article links, grouping and starting prices for all categories and markets"
 );

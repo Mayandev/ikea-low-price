@@ -53,6 +53,7 @@ async function check() {
     "/cn",
     "/ja/compare",
     "/en/category/storage",
+    "/category/decoration",
     "/budget/cn/up-to-10",
     "/ideas/cn/rental",
     "/alternatives/cn",
@@ -80,6 +81,23 @@ async function check() {
         data.buildId,
         expectedBuild,
         page + " still serves " + data.buildId
+      );
+    }
+    if (page === "/category/decoration") {
+      assert(
+        html.includes('class="directory-thumb"'),
+        "Missing directory images"
+      );
+      const cnDecor = products.filter(
+        (p) => p.category === "装饰" && p.offers.some((o) => o.key === "cn")
+      );
+      const series = new Set(
+        cnDecor.map((p) => JSON.stringify([p.label, p.name]))
+      );
+      assert.equal(
+        (html.match(/<li>/g) || []).length,
+        series.size,
+        "Wrong number of series"
       );
     }
     if (page.includes("/alternatives/")) {

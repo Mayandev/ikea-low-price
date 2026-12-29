@@ -7,25 +7,29 @@ import { event as track } from "@/utils/ga";
 export default function MarketPicker({
   market,
   onChange,
+  all,
 }: {
   market: Market;
+  all?: { active: boolean; select: () => void };
   onChange: (key: Market) => void;
 }) {
   const { t } = useLocale();
   return (
     <label className="market-picker">
-      <Flag code={market} />
-      {t(market)}
+      {all?.active ? <Icon name="globe" size={18} /> : <Flag code={market} />}
+      {all?.active ? t("allMarkets") : t(market)}
       <Icon name="down" size={15} />
       <select
         aria-label={t("market")}
-        value={market}
+        value={all?.active ? "all" : market}
         onChange={(event) => {
+          if (all && event.target.value === "all") return all.select();
           const key = event.target.value as Market;
           track("select_market", { market: key });
           onChange(key);
         }}
       >
+        {all && <option value="all">{t("allMarkets")}</option>}
         {marketKeys.map((key) => (
           <option value={key} key={key}>
             {t(key)} · {markets[key].currency}

@@ -48,6 +48,7 @@ assert(
   read("public/robots.txt").includes("Sitemap: " + origin + "/sitemap.xml")
 );
 
+const defaultMarkets = { "zh-CN": "cn", en: "us", ja: "jp", "de-DE": "de" };
 const titles = new Set();
 const descriptions = new Set();
 for (const { locale, path } of pages) {
@@ -227,7 +228,7 @@ for (const { locale, path } of pages) {
     const key = budget
       ? budget.market
       : path === "/"
-      ? { "zh-CN": "cn", en: "us", ja: "jp", "de-DE": "de" }[locale]
+      ? defaultMarkets[locale]
       : path.slice(1);
     const regional = products.filter(
       (p) =>
@@ -311,13 +312,39 @@ for (const { locale, path } of pages) {
     const name = sections[path.split("/").pop()];
     const items = products.filter((p) => p.category === name);
     assert(items.length);
-    for (const item of items)
-      assert(
-        html.includes(
-          'href="' + localPath(locale, "/product/" + item.id) + '"'
-        ),
-        item.id
-      );
+    const market = defaultMarkets[locale];
+    const regional = items.filter((p) =>
+      p.offers.some((o) => o.key === market)
+    );
+    const series = new Set(
+      regional.map((p) => JSON.stringify([p.label, p.name]))
+    );
+    // Every article remains linked once, including the collapsed index.
+    const hrefs = Array.from(
+      html.matchAll(/<a [^>]*href="([^"]*\/product\/[^"]+)"/g),
+      (m) => m[1]
+    );
+    const expected = items.map(
+      (p) =>
+        localPath(locale, "/product/" + p.id) +
+        (regional.includes(p) ? "?market=" + market : "")
+    );
+    assert.deepEqual(hrefs.sort(), expected.sort(), route + " item links");
+    assert.equal(
+      (html.match(/class="directory-line"/g) || []).length,
+      regional.length + (html.match(/class="directory-family"/g) || []).length,
+      route
+    );
+    assert.equal(
+      (html.match(/<li>/g) || []).length,
+      series.size,
+      route + " series"
+    );
+    assert.equal(
+      (html.match(/class="directory-thumb"/g) || []).length,
+      (html.match(/class="directory-line"/g) || []).length,
+      route + " thumbnails"
+    );
     continue;
   }
   const expected = guides.includes(path)

@@ -42,7 +42,8 @@ yarn start
 - `?order=tracked` 筛选有多次采价的商品。详情页按选定地区和最新报价类型及包装显示走势和记录最低价，采价间隔超过 14 天时断开折线。明细保留所有报价类型。
 - `/compare` 仅展示至少两个市场收录的货号。`/product/{id}` 保留前导零和组合商品的 s 前缀。未收录的市场可能仍然销售相同商品。
 - `/category/{department}` 通过普通链接列出该品类全部商品。`/saved` 不参与索引。站点地图和规范网址默认使用 https://furniradar.com 。
-- `scripts/prepare.js` 在开发启动和构建前生成搜索索引、版本信息和站点地图。分类依据 `data/categories.json` 和 `scripts/chinaCategories.js` 的官网类型词典。精选货号列表和对应首屏缩略图在 `data/featured.json`、`public/featured/`。其他商品图片来自各地宜家官网。
+- `scripts/prepare.js` 在开发启动和构建前生成搜索索引、版本信息和站点地图。分类依据 `data/categories.json` 和 `scripts/chinaCategories.js` 的官网类型词典。精选货号列表在 `data/featured.json`。首屏、专题和装饰目录的部分图片按货号缓存在 `public/featured/`，其余图片来自各地宜家官网。
+- 分类目录默认跟随购物地区，可用 `/category/decoration?market=all` 查看全部地区。目录按细分类和系列名分组，展开后保留每个货号、规格、包装和价格。其他地区的货号仍可通过底部折叠索引访问。系列分组只用于浏览，跨地区比价和历史价格仍使用原货号。
 
 ## 多语言和搜索
 

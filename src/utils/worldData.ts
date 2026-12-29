@@ -1,5 +1,6 @@
 // Server only. Ship a small initial list in the HTML and fetch the searchable index separately.
 import swaps from "../../data/idea-swaps.json";
+import type { DirectoryProduct } from "@/directory";
 import type { Budget } from "@/budget";
 import fs from "fs";
 import path from "path";
@@ -109,8 +110,24 @@ export function getDepartment(name: string) {
       label,
       items: catalogue
         .filter((p) => p.label === label)
-        .map((p) => ({ id: p.id, name: p.name, offer: p.offers[0] }))
-        .sort((a, b) => a.offer.cny - b.offer.cny),
+        .map(
+          (p): DirectoryProduct => ({
+            id: p.id,
+            name: p.name,
+            image: p.image,
+            ...(p.cnName && { cnName: p.cnName }),
+            offers: p.offers.map(
+              ({ key, price, cny, unit, member, expires }) => ({
+                key,
+                price,
+                cny,
+                unit,
+                description: source(p, key).description,
+                ...(expires && { expires, member: !!member }),
+              })
+            ),
+          })
+        ),
     }))
     .sort((a, b) => b.items.length - a.items.length);
   return { name, meta, groups, total: catalogue.length };
