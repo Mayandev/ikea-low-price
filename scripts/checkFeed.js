@@ -64,7 +64,26 @@ assert.deepEqual(
   expanded.history[jp].map(([d]) => d),
   [day(89), day(88), day(0)]
 );
+const withSignals = check((f) => {
+  f.china.products[0].popularity = { category: "餐具热销榜", rank: 1 };
+  f.entries.jp[0].popularity = { reviews: 365 };
+});
+assert.equal(withSignals.china.products[0].popularity.rank, 1);
+assert.equal(withSignals.entries.jp[0].popularity.reviews, 365);
 for (const [edit, error] of [
+  [(f) => (f.entries.jp[0].popularity = { reviews: -1 }), /review count/],
+  [
+    (f) => (f.entries.jp[0].popularity = { reviews: 12, raw: 1 }),
+    /Unexpected feed fields/,
+  ],
+  [
+    (f) => (f.china.products[0].popularity = { category: "", rank: 2 }),
+    /category rank/,
+  ],
+  [
+    (f) => (f.china.products[0].popularity = { category: "test", rank: 0 }),
+    /category rank/,
+  ],
   [(f) => (f.entries.jp[0].currency = "EUR"), /Wrong currency/],
   [(f) => (f.entries.jp[0].url = "https://example.org"), /product URL/],
   [

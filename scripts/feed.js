@@ -27,6 +27,36 @@ function fields(obj, names) {
   );
 }
 
+// Older pinned releases predate the official rankings. Only expose validated
+// local signals, never an arbitrary product payload or unverified fallback.
+function offerFields(p, names, domestic) {
+  if (p.popularity === undefined) return fields(p, names);
+  fields(p, names + " popularity");
+  const signal = p.popularity;
+  if (domestic) {
+    fields(signal, "rank category");
+    assert(
+      p.verified &&
+        Number.isInteger(signal.rank) &&
+        signal.rank > 0 &&
+        signal.rank <= 1000 &&
+        typeof signal.category === "string" &&
+        signal.category.trim() &&
+        signal.category.length <= 80 &&
+        !/[<>\x00-\x1f]/.test(signal.category),
+      "Invalid category rank"
+    );
+  } else {
+    fields(signal, "reviews");
+    assert(
+      Number.isInteger(signal.reviews) &&
+        signal.reviews > 0 &&
+        signal.reviews <= 10000000,
+      "Invalid review count"
+    );
+  }
+}
+
 function time(day) {
   assert(
     typeof day === "string" && /^\d{4}-\d\d-\d\d$/.test(day),
@@ -178,9 +208,10 @@ function decodeFeed(bytes, manifest) {
       positive(p.price);
       let kind = "REG";
       if (domestic) {
-        fields(
+        offerFields(
           p,
-          "id name price unit description image rooms member expires date campaign verified"
+          "id name price unit description image rooms member expires date campaign verified",
+          true
         );
         assert(/^\d{8}$/.test(p.id) && time(p.date) <= time(day));
         assert(
@@ -205,7 +236,11 @@ function decodeFeed(bytes, manifest) {
         assert(p.date === day && (!p.expires || p.expires >= day));
         kind = p.member ? "FAM" : p.expires ? "PMP" : "REG";
       } else {
-        fields(p, "id name price currency description url image unit");
+        offerFields(
+          p,
+          "id name price currency description url image unit",
+          false
+        );
         const base = "https://www.ikea.com/" + markets[key].path + "/";
         assert.equal(p.currency, markets[key].currency, "Wrong currency");
         assert(
