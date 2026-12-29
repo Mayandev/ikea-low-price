@@ -30,4 +30,35 @@
 
 失败时仓库仍保留上一次成功提交。先查看失败步骤日志，抽查受影响的当地商品链接、价格、币种和包装。若是临时网络故障，在对应工作流选择 Run workflow，并选择 main。若是页面结构变化或已确认的大规模调价，应先复查规则、补测试再更新。不要把失败日期写成未变价的一天。Cloudflare 若部署失败，可从对应提交查看构建结果，线上仍需按已发布版本的采价日判断新鲜度。
 
-离线回归运行 `node scripts/checkSnapshots.js`，覆盖同日覆盖、缺采、报价条件、异常拦截及存储往返。实际来源的本地采集命令见 [README](../README.md#更新宜家中国价格)。
+离线回归运行 `node scripts/checkSnapshots.js`，覆盖同日覆盖、缺采、报价条件、异常拦截及存储往返。
+
+## 本地采集
+
+以下命令均在仓库根目录运行，会更新本地文件。只需浏览已有报价时，直接启动开发服务器即可。
+
+### 中国大陆
+
+安装 curl 和项目依赖后运行 `yarn sync`，然后运行 `yarn check:cn` 和 `yarn check:global`。货号来自宜家中国[低价优选](https://www.ikea.cn/cn/zh/landing-page/cn--zh--8b08af400ac511ec909ec36c6e99b004/)、原清单和关联表。先核对详情页的主商品、人民币标价、单位、会员限制及优惠日期，再写入历史。
+
+中文导航的「中国指南」进入 `/cn`。原 Netlify 线上版本的 156 个货号和房间归属保存在 `data/cn-legacy.json`，源自 Git 提交 `4b780e6`（2022-04-24）。用「旧站商品」筛选原清单。指南搜索限定在当前房间。已核实的中国报价按完整货号并入六地索引。同系列不同货号不会合并，只有历史记录的货号不参与比价。
+
+- `data/cn-related.json` 是按系列及规格人工核对的关联表。旧货号未核实时才展示对应的在售款。不同货号不合并，规格差异单独说明，价格和跳转取自关联货号自己的官网详情页。
+- `data/cn-history.json` 以中国货号为键，每项依次记录采集日期、人民币价格、报价类型、计价单位。首次回填使用 Git 中 2022-04-04 至 2023-07-16 的 `public/data.json` 旧快照，按提交日期和原始货号去重，取 CNY 展示价。2023 年之后的缺口不插值。
+- 每日的中国站同步只为核实成功的货号写入历史。同日重新采集替换当天记录。详情页可展开最近 90 天及早期存档的采价明细。价格类型 FAM 代表会员价，PMP 代表活动价。
+
+### 其他五个市场
+
+`scripts/sync-global.js` 使用独立的 Node 22+、curl、Playwright 和 Chromium。它通过各市场公开的 `/cat/lowest-price/` 页面逐次点击加载更多。普通 HTTP 请求的 `?page=2` 可能仍返回首屏。下列命令在仓库根目录执行，安装工具到临时目录，不改变项目依赖。
+
+```sh
+tools=$(mktemp -d)
+npm install --prefix "$tools" --no-save --no-package-lock playwright@1.62.1
+"$tools/node_modules/.bin/playwright" install chromium
+NODE_PATH="$tools/node_modules" node scripts/sync-global.js
+node scripts/prepare.js
+node scripts/checkGlobal.js
+```
+
+可通过 `CHROMIUM_PATH` 指定现有浏览器。若系统已提供 Playwright 和 Chromium，也可以直接用维护环境运行 `yarn sync:global`。更新后重启开发服务或重新构建。
+
+汇率来自[欧洲央行](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml)。折算价格仅供参考，没有统一包装、运费和税费。请核对当地官网的使用条款和图片使用许可。
