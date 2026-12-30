@@ -17,7 +17,7 @@
   "homepage": "https://github.com/Mayandev/ikea-low-price#readme",
   "scripts": {
     "dev": "next",
-    "build": "if [ \"$WORKERS_CI\" = 1 ]; then npm run check:global && npm run build:cf; else next build; fi",
+    "build": "if [ \"$WORKERS_CI\" = 1 ]; then node scripts/feed.js && unset FURNIRADAR_FEED_TOKEN && npm run check:global && npm run build:cf; else next build; fi",
     "start": "next start",
     "check:global": "node scripts/prepare.js && node scripts/checkFeed.js && node scripts/checkGlobal.js && node scripts/arModels.test.js",
     "build:cf": "NEXT_PUBLIC_GOOGLE_ANALYTICS=G-608XD1X6ET next build && npm run check:planner && node scripts/checkAnalytics.js && node scripts/checkSeo.js && node scripts/cloudflare.js",

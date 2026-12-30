@@ -311,7 +311,7 @@ function loadFeed() {
       "CURL_CA_BUNDLE",
     ])
       if (process.env[name]) env[name] = process.env[name];
-    const token = process.env.FURNIRADAR_FEED_TOKEN;
+    const token = (process.env.FURNIRADAR_FEED_TOKEN || "").trim();
     const options = [
       "-q",
       "-fsS",
@@ -329,8 +329,12 @@ function loadFeed() {
       pending,
     ];
     assert(
-      token && /^[a-zA-Z0-9_]+$/.test(token),
-      "Missing valid FURNIRADAR_FEED_TOKEN for the private display file"
+      token,
+      "Set FURNIRADAR_FEED_TOKEN in Cloudflare Build > Build variables and secrets for production"
+    );
+    assert(
+      /^[a-zA-Z0-9_]+$/.test(token),
+      "Invalid FURNIRADAR_FEED_TOKEN format. Paste only the token into the production build secret"
     );
     execFileSync("curl", [...options, "--header", "@-", source + m.revision], {
       env,
@@ -350,7 +354,7 @@ function loadFeed() {
   }
 }
 
-// Run before dependency installation. The rest of the build reads the
-// verified local cache without receiving the private repository credential.
+// Fetch before running validation and Next.js. They use the verified cache
+// after the build script unsets the private repository credential.
 if (require.main === module) loadFeed();
 module.exports = { loadFeed, decodeFeed };
