@@ -3,7 +3,7 @@
 const assert = require("assert").strict;
 const checkLowPrice = require("./checkLowPrice");
 const fetch = require("node-fetch");
-const { origin } = require("./site");
+const { origin, locales, localPath } = require("./site");
 const release = process.argv.includes("--release");
 const expectedBuild = release
   ? process.env.EXPECTED_BUILD_ID ||
@@ -36,6 +36,10 @@ async function check() {
     pages.length && pages.every((p) => p.startsWith(origin + "/")),
     "Check sitemap origins"
   );
+  for (const locale of locales) {
+    const guide = origin + localPath(locale, "/ikea-ar");
+    assert(pages.includes(guide), "Missing AR guide in sitemap: " + guide);
+  }
   const product = pages.find((p) => p.startsWith(origin + "/en/product/"));
   assert(product, "Missing English product page");
   const path = new URL(product).pathname;
@@ -59,6 +63,8 @@ async function check() {
     "/en",
     "/ja",
     "/de-DE",
+    "/ikea-ar",
+    "/en/ikea-ar",
     "/de",
     "/cn",
     "/ja/compare",
@@ -94,6 +100,25 @@ async function check() {
         data.buildId,
         expectedBuild,
         page + " still serves " + data.buildId
+      );
+    }
+    if (page.endsWith("/ikea-ar")) {
+      assert(!html.includes('name="robots" content="noindex'), page);
+      assert(html.includes('class="ar-finder-card'), page + " no AR products");
+      const schema = JSON.parse(
+        html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]
+      );
+      assert.equal(schema["@type"], "CollectionPage", page);
+      assert.equal(schema.url, origin + page, page);
+      const first = schema.mainEntity.itemListElement[0];
+      assert(
+        first && pages.includes(first.url),
+        page + " product missing from sitemap"
+      );
+      const href = new URL(first.url).pathname;
+      assert(
+        html.includes('href="' + href + "?market="),
+        page + " missing " + href
       );
     }
     if (page === "/category/decoration") {

@@ -133,6 +133,7 @@ function prepare() {
     "/",
     ...Object.keys(markets).map((key) => "/" + key),
     "/compare",
+    "/ikea-ar",
     ...["cn", ...Object.keys(markets)].map((key) => "/alternatives/" + key),
     ...["cn", ...Object.keys(markets)].flatMap((key) =>
       ["value", "popular"].map((kind) => "/rankings/" + key + "/" + kind)

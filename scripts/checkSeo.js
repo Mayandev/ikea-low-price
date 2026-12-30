@@ -6,7 +6,8 @@ const { routes } = require("../.next/prerender-manifest.json");
 const { locales, defaultLocale, localPath, origin } = require("./site");
 const products = require("../public/market-index.json");
 const { groupSeries } = require("../.next/planner-tests/src/series");
-const { perPage } = require("../.next/planner-tests/src/world");
+const { perPage, formatId } = require("../.next/planner-tests/src/world");
+const models = require("../data/ar-models.json");
 const markets = require("../data/markets.json");
 const sections = require("../data/sections.json");
 const { budgets } = require("./budgets");
@@ -24,6 +25,7 @@ const globalPaths = [
   ),
   "/",
   "/compare",
+  "/ikea-ar",
   ...budgetByPath.keys(),
   ...Object.keys(markets).map((m) => "/" + m),
   ...byPath.keys(),
@@ -54,6 +56,14 @@ assert(
 );
 
 const defaultMarkets = { "zh-CN": "cn", en: "us", ja: "jp", "de-DE": "de" };
+function priceValue(markup, locale) {
+  const amount = markup.replace(/<[^>]+>/g, "").replace(/[^\d.,]/g, "");
+  return Number(
+    locale === "de-DE"
+      ? amount.replace(/\./g, "").replace(",", ".")
+      : amount.replace(/,/g, "")
+  );
+}
 const titles = new Set();
 const descriptions = new Set();
 for (const { locale, path } of pages) {
@@ -101,8 +111,10 @@ for (const { locale, path } of pages) {
     assert(!/[\u4e00-\u9fff]/.test(one(/<title>([^<]+)<\/title>/g)), route);
   }
   one(/<h1\b/g);
-  titles.add(one(/<title>([^<]+)<\/title>/g));
-  descriptions.add(one(/<meta name="description" content="([^"]+)"/g));
+  const title = one(/<title>([^<]+)<\/title>/g);
+  const description = one(/<meta name="description" content="([^"]+)"/g);
+  titles.add(title);
+  descriptions.add(description);
   assert.equal(one(/<link rel="canonical" href="([^"]+)"/g), canonical);
   const schema = JSON.parse(
     one(/<script type="application\/ld\+json">([^<]+)<\/script>/g)
@@ -112,9 +124,45 @@ for (const { locale, path } of pages) {
     assert.equal(schema.inLanguage, locale);
   }
   const product = byPath.get(path);
+  const arLink = 'href="' + localPath(locale, "/ikea-ar") + '"';
   if (product) {
+    const header = one(/<header class="world-header">([\s\S]+?)<\/header>/g);
+    assert(header.includes(arLink), route + " missing AR navigation");
     assert.equal(schema["@type"], "Product");
     assert.equal(schema.sku, product.id);
+    for (const [key, axis] of Object.entries({
+      width: "w",
+      depth: "d",
+      height: "h",
+    })) {
+      if (product.size) {
+        assert.equal(schema[key]?.["@type"], "QuantitativeValue", route);
+        assert.equal(schema[key].unitCode, "CMT", route);
+        assert.equal(schema[key].value, product.size[axis], route + " " + key);
+      } else {
+        assert.equal(schema[key], undefined, route + " unverified " + key);
+      }
+    }
+    if (product.size) {
+      const size =
+        ["w", "d", "h"]
+          .map((axis) => product.size[axis].toLocaleString(locale))
+          .join(" × ") + " cm";
+      assert(title.includes(formatId(product.id)), route);
+      assert.match(title, /\bAR\b/, route);
+      assert.match(description, /\bAR\b/, route);
+      assert(
+        description.includes(size) && schema.description.includes(size),
+        route
+      );
+      const preview = models[product.id] ? "model" : "frame";
+      const note = one(/(<p [^>]*data-ar-preview="[^"]+"[^>]*>[\s\S]*?<\/p>)/g);
+      assert(note.includes('data-ar-preview="' + preview + '"'), route);
+      assert(note.includes(arLink), route + " missing AR guide link");
+    } else {
+      assert(!html.includes("data-ar-preview="), route);
+      assert.doesNotMatch(description, /\bAR\b/, route);
+    }
     assert.equal(schema.offers.length, product.offers.length);
     for (const [i, offer] of product.offers.entries()) {
       const entry = schema.offers[i];
@@ -131,6 +179,50 @@ for (const { locale, path } of pages) {
       );
     }
     continue;
+  }
+  if (path === "/ikea-ar") {
+    const market = defaultMarkets[locale];
+    const local = products.filter(
+      (p) => p.size && p.offers.some((o) => o.key === market)
+    );
+    const cards = Array.from(
+      html.matchAll(
+        /<article\b[^>]*class="ar-finder-card\b[^"]*"[^>]*>([\s\S]*?)<\/article>/g
+      ),
+      (m) => m[1]
+    );
+    assert(local.length, route + " empty AR market");
+    assert.equal(cards.length, Math.min(12, local.length), route);
+    assert.match(title, /\bAR\b/, route);
+    assert.equal(schema.mainEntity["@type"], "ItemList", route);
+    const list = schema.mainEntity.itemListElement;
+    assert.equal(list.length, cards.length, route);
+    assert.equal(new Set(list.map((row) => row.url)).size, list.length, route);
+    for (const [i, row] of list.entries()) {
+      const p = local.find(
+        (item) => origin + localPath(locale, "/product/" + item.id) === row.url
+      );
+      assert(p, route + " nonlocal or unmeasured product " + row.url);
+      assert.equal(row["@type"], "ListItem", route);
+      assert.equal(row.position, i + 1, route);
+      assert(row.name.includes(p.name), row.url);
+      const href = localPath(locale, "/product/" + p.id) + "?market=" + market;
+      assert(
+        cards[i].includes('href="' + href + '"'),
+        route + " missing " + href
+      );
+      const tag = cards[i].match(
+        /<strong class="price-tag">([\s\S]*?)<\/strong>/
+      );
+      assert(tag, route + " missing local price " + p.id);
+      const symbol = market === "cn" ? "¥" : markets[market].symbol;
+      assert(tag[1].includes(symbol), row.url + " wrong currency");
+      assert.equal(
+        priceValue(tag[1], locale),
+        p.offers.find((o) => o.key === market).price,
+        row.url
+      );
+    }
   }
   if (path.startsWith("/rankings/")) {
     const [, , market, kind] = path.split("/");
@@ -256,14 +348,12 @@ for (const { locale, path } of pages) {
     );
     const total = one(
       /<section class="set-bar">.*?<strong class="price-tag">([\s\S]*?)<\/strong>/g
-    )
-      .replace(/<[^>]+>/g, "")
-      .replace(/[^\d.,]/g, "");
-    const value =
-      locale === "de-DE"
-        ? total.replace(/\./g, "").replace(",", ".")
-        : total.replace(/,/g, "");
-    assert.equal(Number(value), cents / 100, route + " incorrect total");
+    );
+    assert.equal(
+      priceValue(total, locale),
+      cents / 100,
+      route + " incorrect total"
+    );
     assert.equal(
       html.includes('class="idea-warning"'),
       available.length < plan.ids.length || cents > plan.budget * 100,
@@ -290,6 +380,7 @@ for (const { locale, path } of pages) {
       read(".next/server/pages" + route + ".json")
     );
     const header = one(/<header class="world-header">([\s\S]+?)<\/header>/g);
+    assert(header.includes(arLink), route + " missing AR navigation");
     assert(!header.includes('href="' + localPath(locale, "/compare") + '"'));
     for (const kind of ["value", "popular"]) {
       const href = localPath(locale, "/rankings/" + key + "/" + kind);

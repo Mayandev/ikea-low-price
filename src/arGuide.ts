@@ -1,0 +1,143 @@
+// Kept in the guide's page chunk rather than the site-wide dictionary.
+export const arGuide = {
+  "zh-CN": {
+    title: "宜家 AR 家具试摆｜按尺寸找放得下的 IKEA 低价好物 - FurniRadar",
+    description:
+      "想知道宜家的床头柜或书柜放得下吗？按宽度、深度和高度筛选当地低价商品，查看价格、3D 模型或尺寸框。用手机 AR 预览实际大小，也能计算两三件家具并排需要多宽。",
+    heading: "宜家 AR 家具试摆",
+    lead: "量好床边的空隙，按尺寸和预算选好物。手机可实景试摆，电脑可看立体模型和占地。",
+    example: "试摆示例",
+    caption: "仅预览家具本体",
+    items: "可试摆的商品",
+    models: "只看简化模型",
+    dimensions: "宽 × 深 × 高",
+    pair: "两件并排，要留多宽？",
+    previewPair: "预览这套组合",
+    pairHint:
+      "两件背面齐平，中间留 5 cm。可以在预览中调整间距，或在收藏里选 2–3 件自己搭配。",
+    questions: "在家试摆常见问题",
+    answers: [
+      [
+        "iPhone 和安卓手机怎么试摆宜家家具？",
+        "点「在我家看看」，再点「按实际尺寸摆放」。iPhone 建议用 Safari 打开，安卓手机建议用 Chrome。允许相机访问后，对准光线充足的平面并缓慢移动。电脑上可以先旋转查看，再扫码接着试。",
+      ],
+      [
+        "蓝色尺寸框和简化模型有什么区别？",
+        "蓝框按商品的成品外尺寸绘制，黄色标记指向正面。简化模型还展示大致外形。两种都可以切换到俯视图查看占地，颜色、材质和细节请参考宜家商品页。",
+      ],
+      [
+        "可以用相机测量房间吗？",
+        "在支持 WebXR 测量的手机上，打开「放得下吗」，选择「AR 测量」并标记两端。也可以手动输入尺寸。预览不包含抽屉拉出、开门和安装时需要的空间，购买前请用卷尺复核。",
+      ],
+      [
+        "和 IKEA Kreativ 有什么区别？",
+        "IKEA Kreativ 是宜家在部分市场提供的虚拟房间设计工具。FurniRadar 是独立的低价商品发现网站，可以按本地售价和可用空间选商品，直接在浏览器里查看占地。",
+      ],
+    ],
+  },
+  en: {
+    title: "IKEA furniture in AR | Check dimensions and fit – FurniRadar",
+    description:
+      "See IKEA furniture in your room at actual size. Filter low-price finds by width, depth and height, check local prices and preview two or three pieces side by side.",
+    heading: "Try IKEA furniture in AR",
+    lead: "Find low-price furniture that fits your space. Try it in your room on a phone or check its footprint on a computer.",
+    example: "Try an example",
+    caption: "Furniture only",
+    items: "Furniture and storage to try",
+    models: "Simplified models only",
+    dimensions: "Width × depth × height",
+    pair: "How wide are two pieces side by side?",
+    previewPair: "Preview this pair",
+    pairHint:
+      "The backs line up with a 5 cm gap between the items. Change the gap in the preview or choose two or three pieces from your saved list.",
+    questions: "Using AR at home",
+    answers: [
+      [
+        "How can I view IKEA furniture in my room?",
+        "Select “View in my space”, then “Place at actual size”. Try Safari on an AR-enabled iPhone or Chrome on a compatible Android phone. Allow camera access and move slowly over a well-lit surface. On a computer, rotate the preview and scan its QR code with your phone.",
+      ],
+      [
+        "What does the blue outline show?",
+        "The blue frame marks the outer dimensions of the assembled item. Yellow marks the front. A simplified model also shows its approximate shape. Both offer a top view of the footprint. Refer to the IKEA product page for colors, materials and details.",
+      ],
+      [
+        "Can I measure a space with my camera?",
+        "Open “Will it fit?” on a phone with WebXR measurement support. Choose “Measure in AR” and mark two points, or enter measurements by hand. Check with a tape measure before ordering and allow extra space for drawers, doors and assembly.",
+      ],
+      [
+        "How does this differ from IKEA Kreativ?",
+        "IKEA Kreativ is IKEA’s virtual room design tool in selected markets. FurniRadar is an independent site for finding low-price products by local price and available space. You can check the footprint in your browser.",
+      ],
+    ],
+  },
+  ja: {
+    title: "IKEAの家具をARで試し置き｜サイズと設置スペースを確認 - FurniRadar",
+    description:
+      "イケアの低価格商品を幅・奥行き・高さで絞り込み、現地価格をチェック。スマホのARで実寸を確認し、家具を2～3点並べたときに必要な幅も計算できます。",
+    heading: "IKEAの家具をARで試し置き",
+    lead: "ベッド脇のすき間に収まる低価格商品を探せます。スマホで実寸を確認したり、パソコンで真上から見て設置面積を確かめたりできます。",
+    example: "試し置きの例",
+    caption: "家具本体のみ",
+    items: "試し置きできる商品",
+    models: "簡易モデルのみ",
+    dimensions: "幅 × 奥行き × 高さ",
+    pair: "2点並べると幅はどれくらい？",
+    previewPair: "この組み合わせを見る",
+    pairHint:
+      "背面をそろえ、間を5 cm空けています。間隔はプレビューで変更できます。お気に入りから2～3点選んで並べることもできます。",
+    questions: "ARでの試し置きについて",
+    answers: [
+      [
+        "スマホで部屋に置くには？",
+        "「部屋に置いてみる」から「実寸で置く」を選びます。AR対応のiPhoneならSafari、AndroidならChromeをお試しください。カメラを許可し、明るい平面に向けてゆっくり動かします。パソコンではQRコードをスマホで読み取れます。",
+      ],
+      [
+        "青い枠と簡易モデルの違いは？",
+        "青い枠が完成品の外寸、黄色の印が正面です。簡易モデルではおおよその形もわかります。どちらも真上から見て設置面積を確認できます。色や素材はイケアの商品ページでご確認ください。",
+      ],
+      [
+        "カメラでスペースを測れますか？",
+        "WebXRの計測に対応したスマホなら「サイズ」から「AR で計測」を選び、2点を指定します。手入力も可能です。購入前にメジャーで再確認し、引き出しや扉の開閉、組み立てに必要な余裕も確保してください。",
+      ],
+      [
+        "IKEA Kreativとの違いは？",
+        "IKEA Kreativは一部の国や地域で提供されているイケアの部屋づくりツールです。FurniRadarは独立したサイトで、現地価格や設置スペースから低価格商品を探し、ブラウザ上で設置面積を確認できます。",
+      ],
+    ],
+  },
+  "de-DE": {
+    title: "IKEA Möbel in AR ansehen | Maße prüfen – FurniRadar",
+    description:
+      "Günstige IKEA Möbel nach Breite, Tiefe und Höhe filtern. Preise vor Ort prüfen und bis zu drei Möbelstücke nebeneinander in Originalgröße im Raum ansehen.",
+    heading: "IKEA Möbel in AR ansehen",
+    lead: "Was passt neben dein Bett? Finde günstige Möbel nach Maß und prüfe die Stellfläche am Computer oder in Originalgröße mit deinem Handy.",
+    example: "Beispiel ansehen",
+    caption: "Nur das Möbelstück",
+    items: "Möbel und Aufbewahrung",
+    models: "Nur vereinfachte Modelle",
+    dimensions: "Breite × Tiefe × Höhe",
+    pair: "Wie viel Platz brauchen zwei Möbel nebeneinander?",
+    previewPair: "Beide zusammen ansehen",
+    pairHint:
+      "Die Rückseiten sind bündig. Zwischen den Möbeln bleiben 5 cm. Ändere den Abstand in der Vorschau oder kombiniere zwei bis drei Artikel aus deiner Merkliste.",
+    questions: "Häufige Fragen zur AR-Vorschau",
+    answers: [
+      [
+        "Wie sehe ich IKEA Möbel in meinem Zimmer?",
+        "Wähle „Im Raum ansehen“ und dann „In Originalgröße platzieren“. Nutze Safari auf einem AR-fähigen iPhone oder Chrome auf einem kompatiblen Android-Handy. Erlaube die Kamera und bewege das Handy langsam über eine helle Fläche. Am Computer kannst du den QR-Code mit dem Handy scannen.",
+      ],
+      [
+        "Was zeigt der blaue Rahmen?",
+        "Blau markiert die Außenmaße des aufgebauten Artikels, Gelb die Vorderseite. Das vereinfachte Modell zeigt zusätzlich die ungefähre Form. Beide bieten eine Draufsicht. Farben, Materialien und Details findest du auf der IKEA Produktseite.",
+      ],
+      [
+        "Kann ich mit der Kamera messen?",
+        "Öffne „Passt es?“ und wähle auf einem Handy mit WebXR-Messfunktion „Mit AR messen“. Markiere zwei Punkte oder gib die Maße manuell ein. Miss vor dem Kauf mit einem Maßband nach und plane Platz für Schubladen, Türen und Montage ein.",
+      ],
+      [
+        "Was ist der Unterschied zu IKEA Kreativ?",
+        "IKEA Kreativ ist ein virtueller Raumplaner von IKEA für ausgewählte Märkte. Auf der unabhängigen Website FurniRadar findest du günstige Artikel nach Preis und Platz und kannst die Stellfläche im Browser prüfen.",
+      ],
+    ],
+  },
+};

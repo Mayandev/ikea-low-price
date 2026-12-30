@@ -47,16 +47,17 @@ function PreviewButton({
   >(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const title = t(saved ? "arGroup" : "arHome");
+  const finder = router.pathname === "/ikea-ar";
 
   useEffect(() => {
-    if (saved || !router.isReady) return;
+    if (saved || router.pathname !== "/product/[id]" || !router.isReady) return;
     const follow = () => {
       if (parseScene(window.location.hash)) setOpen(true);
     };
     follow();
     window.addEventListener("hashchange", follow);
     return () => window.removeEventListener("hashchange", follow);
-  }, [router.isReady, saved]);
+  }, [router.isReady, router.pathname, saved]);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -83,7 +84,7 @@ function PreviewButton({
     else element.setAttribute("open", "");
     track("open_ar_preview", {
       market,
-      placement: saved ? "saved" : "product",
+      placement: saved ? "saved" : finder ? "ikea-ar" : "product",
     });
     return () => {
       element.removeEventListener("cancel", cancel);
@@ -91,13 +92,14 @@ function PreviewButton({
       document.body.style.overflow = previous;
       back?.focus({ preventScroll: true });
     };
-  }, [open, market, saved, close]);
+  }, [open, market, saved, finder, close]);
 
   const button = (
     <button
       ref={trigger}
       type="button"
       className="ar-trigger"
+      aria-label={finder ? title + " · " + options[0].name : undefined}
       aria-haspopup="dialog"
       onClick={() => setOpen(true)}
     >

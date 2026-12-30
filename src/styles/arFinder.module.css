@@ -1,0 +1,387 @@
+.page {
+  padding-block: 24px 56px;
+}
+.hero,
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: center;
+  border-radius: 22px;
+  background: #e9f3ff;
+  padding-inline: clamp(28px, 4vw, 64px);
+}
+.hero > div:first-child {
+  padding-block: 36px;
+}
+.hero h1 {
+  text-wrap: balance;
+}
+.hero p,
+.pair p,
+.faq p {
+  line-height: 1.7;
+  color: #40536c;
+  margin-top: 14px;
+  max-width: 58ch;
+}
+.hero p {
+  font-size: 16px;
+  max-width: 32em;
+}
+.art {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  margin-bottom: 14px;
+  justify-self: center;
+  color: #155496;
+}
+.art svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  font: 700 38px Arial, sans-serif;
+  fill: currentColor;
+}
+.demo,
+.filters,
+.toolbar,
+.summary,
+.summary label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.demo {
+  margin-top: 24px;
+  gap: 16px;
+}
+.demo > :global(.ar-trigger) {
+  background: var(--blue);
+  color: white;
+  border-color: transparent;
+  padding-inline: 20px;
+  min-height: 48px;
+}
+.demo > :global(.ar-trigger):hover {
+  background: #073fa3;
+}
+.demo > :global(.ar-trigger) span {
+  color: var(--blue);
+  background: white;
+}
+.demo small {
+  color: #415b78;
+  font-size: 12px;
+}
+.toolbar {
+  justify-content: space-between;
+  margin: 34px 0 12px;
+}
+.toolbar h2,
+.pair h2,
+.faq h2 {
+  font-size: clamp(20px, 1.9vw, 26px);
+  letter-spacing: -0.5px;
+}
+.filters select {
+  cursor: pointer;
+  padding: 0 10px;
+  border: 1px solid var(--rule);
+  border-radius: 32px;
+  min-height: 40px;
+  background: white;
+  font-weight: 600;
+  font-size: 13px;
+}
+.summary {
+  margin: 14px 0 18px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.summary label {
+  gap: 7px;
+  cursor: pointer;
+  margin-left: auto;
+  color: var(--ink);
+}
+.summary input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px 20px;
+}
+.grid article {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.grid article > a {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.grid :global(.photo) {
+  aspect-ratio: 1.2;
+}
+.grid :global(.photo) img {
+  width: 64%;
+  margin-top: 8%;
+}
+.grid a:hover img {
+  transform: scale(1.04);
+}
+.grid h3 {
+  margin: 14px 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.grid h3 span,
+.grid p {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--sub);
+}
+.grid p {
+  margin: auto 0 12px;
+  font-variant-numeric: tabular-nums;
+}
+.grid :global(.tile-price) {
+  margin-bottom: 18px;
+}
+.grid :global(.ar-trigger) {
+  align-self: flex-start;
+}
+.badge {
+  position: absolute;
+  left: 13px;
+  top: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  padding: 5px 9px;
+  border-radius: 8px;
+  color: #526379;
+  background: #e8ebf0;
+}
+.badge[data-model="true"] {
+  background: #dfebff;
+  color: #074eae;
+}
+.empty {
+  text-align: center;
+  margin-block: 36px;
+}
+.empty button,
+.pair a {
+  color: var(--blue);
+  font-weight: 700;
+}
+.pair {
+  margin: 48px 0;
+  padding-block: 32px;
+  gap: 24px;
+  background: #f3f6fa;
+}
+.pair a {
+  display: inline-block;
+  margin-top: 18px;
+}
+.formula {
+  text-align: center;
+  color: var(--sub);
+  font-size: 13px;
+}
+.formula strong {
+  color: var(--ink);
+  display: block;
+  font-size: clamp(16px, 1.65vw, 22px);
+  margin-top: 9px;
+}
+.formula mark {
+  background: #ffda00;
+  color: var(--ink);
+  white-space: nowrap;
+  padding: 3px 6px;
+}
+.faq {
+  max-width: 860px;
+  margin: 48px auto 0;
+}
+.faq h2 {
+  margin-bottom: 16px;
+}
+.faq details {
+  border-top: 1px solid var(--rule);
+}
+.faq summary {
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  padding-block: 18px;
+}
+.faq p {
+  margin: 0 0 20px;
+  max-width: 76ch;
+}
+@media (max-width: 1020px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .art svg {
+    font-size: 44px;
+  }
+  .demo {
+    gap: 10px;
+  }
+  .demo > :global(.ar-trigger) {
+    padding-inline: 12px;
+  }
+  .hero p {
+    font-size: 15px;
+  }
+}
+@media (max-width: 760px) {
+  .page {
+    padding-block: 15px 38px;
+  }
+  .hero,
+  .pair {
+    grid-template-columns: 1fr;
+    padding-inline: 20px;
+    border-radius: 18px;
+  }
+  .hero > div:first-child {
+    padding-block: 22px 0;
+  }
+  .hero h1 {
+    font-size: clamp(25px, 6.7vw, 32px);
+    letter-spacing: -0.8px;
+  }
+  .hero p {
+    font-size: 14px;
+    line-height: 1.55;
+    margin-top: 9px;
+    max-width: none;
+  }
+  .demo {
+    margin-top: 14px;
+  }
+  .demo small {
+    font-size: 11px;
+  }
+  .art {
+    max-width: 286px;
+    margin-top: 6px;
+    margin-bottom: 10px;
+  }
+  .art svg {
+    font-size: 46px;
+  }
+  .toolbar {
+    margin-top: 22px;
+  }
+  .filters {
+    gap: 6px;
+    width: 100%;
+  }
+  .filters select,
+  .filters :global(.fit-trigger) {
+    font-size: 12px;
+    padding-inline: 7px;
+    min-width: 0;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .filters select {
+    flex-basis: 25%;
+  }
+  .summary {
+    font-size: 12px;
+    gap: 8px;
+  }
+  .summary label {
+    min-height: 28px;
+  }
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 12px;
+  }
+  .grid :global(.photo) {
+    aspect-ratio: 1;
+  }
+  .grid :global(.photo) img {
+    width: 69%;
+    margin-top: 20%;
+  }
+  .grid :global(.save) {
+    width: 30px;
+    height: 30px;
+    top: 6px;
+    right: 6px;
+  }
+  .grid h3 {
+    font-size: 14px;
+    margin-top: 9px;
+  }
+  .grid h3 span {
+    display: block;
+  }
+  .grid h3 span,
+  .grid p {
+    font-size: 12px;
+  }
+  .grid p {
+    margin-bottom: 8px;
+  }
+  .grid :global(.ar-trigger) {
+    font-size: 12px;
+    padding-inline: 4px;
+    width: 100%;
+    gap: 5px;
+  }
+  .grid :global(.ar-trigger) span {
+    display: none;
+  }
+  .badge {
+    font-size: 10px;
+    top: 9px;
+    left: 7px;
+    padding: 4px 5px;
+    max-width: calc(100% - 46px);
+  }
+  .pair {
+    padding-block: 22px;
+    margin: 30px 0;
+    gap: 18px;
+  }
+  .formula {
+    text-align: left;
+  }
+  .faq {
+    margin-top: 30px;
+  }
+}
+@media (max-width: 390px) {
+  .demo > :global(.ar-trigger) span {
+    display: none;
+  }
+  .demo > :global(.ar-trigger) {
+    font-size: 13px;
+  }
+  .filters select,
+  .filters :global(.fit-trigger) {
+    padding-inline: 4px;
+  }
+  .demo small {
+    flex: 1 1 110px;
+  }
+}

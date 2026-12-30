@@ -1,5 +1,6 @@
 import ArButton from "./ArButton";
-import { productHref, readSpace } from "@/fit";
+import { asset, measured } from "@/ar";
+import { axes, productHref, readSpace } from "@/fit";
 import { ProductFit } from "./SpaceFit";
 import PriceTag from "@/components/PriceTag";
 import { event as track, itemEvent, pageview } from "@/utils/ga";
@@ -24,6 +25,10 @@ import Alternatives from "./Alternatives";
 import PriceHistory from "./PriceHistory";
 import { Icon } from "./Icon";
 import { Flag, Footer, Header, Photo, Save, Seo, Tile } from "./Shell";
+
+function centimeters(value: number) {
+  return { "@type": "QuantitativeValue", value, unitCode: "CMT" };
+}
 
 export default function Details(props: Detail) {
   return <ProductPage key={props.product.id} {...props} />;
@@ -76,18 +81,39 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
     (locale === "zh-CN" && p.cnName ? p.cnName : p.name) +
     " " +
     productLabel(p);
-  const description = t(
-    "productDescription",
-    label,
-    formatId(p.id),
-    join(sources.map((s) => t(s.key)))
-  );
+  const sku = formatId(p.id);
+  const regions = join(sources.map((s) => t(s.key)));
+  const preview = measured(p)
+    ? asset(p).startsWith("/ar/models/")
+      ? "model"
+      : "frame"
+    : undefined;
+  const arNote = preview
+    ? t(preview === "model" ? "productArModel" : "productArFrame")
+    : "";
+  const { size } = p;
+  const description = size
+    ? t(
+        "productArDescription",
+        label,
+        sku,
+        regions,
+        axes.map((axis) => size[axis].toLocaleString(locale)).join(" × ") +
+          " cm",
+        arNote
+      )
+    : t("productDescription", label, sku, regions);
   const schema = {
     "@type": "Product",
     name: label,
     sku: p.id,
     brand: { "@type": "Brand", name: "IKEA" },
     description,
+    ...(size && {
+      width: centimeters(size.w),
+      depth: centimeters(size.d),
+      height: centimeters(size.h),
+    }),
     image: p.image.startsWith("/") ? siteUrl + p.image : p.image,
     offers: sources.map((s, i) => ({
       "@type": "Offer",
@@ -151,7 +177,7 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
   return (
     <div className="world">
       <Seo
-        title={t("productTitle", label, formatId(p.id))}
+        title={t(size ? "productArTitle" : "productTitle", label, sku)}
         path={path}
         image={p.image}
         description={description}
@@ -177,7 +203,7 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
           <section>
             <h1>{label}</h1>
             <p className="sku">
-              {t("item")} {formatId(p.id)}
+              {t("item")} {sku}
             </p>
             <div className="offer-heading">
               <h2>{t("price")}</h2>
@@ -243,7 +269,19 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
                 </details>
               </div>
             )}
-            {p.size && <ProductFit size={p.size} market={active.key} />}
+            {size && (
+              <>
+                <ProductFit size={size} market={active.key} />
+                <p className="fineprint" data-ar-preview={preview}>
+                  {arNote}{" "}
+                  <Link href="/ikea-ar" prefetch={false}>
+                    <a className="font-semibold text-ikea-blue hover:underline">
+                      {t("productArBrowse")}
+                    </a>
+                  </Link>
+                </p>
+              </>
+            )}
             <PriceWatch
               key={"watch-" + active.key}
               product={p}

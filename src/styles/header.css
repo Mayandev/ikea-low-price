@@ -274,3 +274,11 @@
     gap: 1px;
   }
 }
+@media (max-width: 350px) {
+  .top-line .market-picker .flag {
+    display: none;
+  }
+  .top-line .wordmark svg {
+    width: 28px;
+  }
+}

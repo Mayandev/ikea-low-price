@@ -195,6 +195,7 @@ export function Header({
     [valuePath, t("value")],
   ];
   const more = [
+    ["/ikea-ar", t("arFinder")],
     [ideasPath, t("ideas")],
     [recentPath, t("recent")],
     [dropPath, t("drops")],
@@ -208,8 +209,8 @@ export function Header({
     ? valuePath
     : router.pathname.startsWith("/ideas/")
     ? ideasPath
-    : router.pathname === "/saved"
-    ? "/saved"
+    : router.pathname === "/saved" || router.pathname === "/ikea-ar"
+    ? router.pathname
     : market && router.query.order === "drops"
     ? dropPath
     : market && router.query.order === "recent"
@@ -363,6 +364,9 @@ export function Footer({ meta, market }: { meta: Meta; market?: Market }) {
         </Link>
         <Link href={"/alternatives/" + region} prefetch={false}>
           {t("compareLocal")}
+        </Link>
+        <Link href="/ikea-ar" prefetch={false}>
+          {t("arFinder")}
         </Link>
         <Link href="/compare" prefetch={false}>
           {t("compare")}

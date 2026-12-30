@@ -25,6 +25,7 @@ function pageGroup() {
   if (["", "us", "gb", "de", "jp", "au"].includes(first)) return "catalog";
   if (["cn", "rooms"].includes(first)) return "china_guide";
   return [
+    "ikea-ar",
     "ideas",
     "rankings",
     "product",

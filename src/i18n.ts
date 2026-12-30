@@ -1,3 +1,4 @@
+import { productArMessages } from "./productArMessages";
 import { arMessages } from "./arMessages";
 import { arMeasureMessages } from "./arMeasureMessages";
 import { fitMessages } from "./fitMessages";
@@ -28,6 +29,13 @@ export function pageUrl(locale: Language, path: string) {
 // Columns: Simplified Chinese, English, Japanese, German.
 const messages = {
   ...arMessages,
+  ...productArMessages,
+  arFinder: [
+    "AR 家具试摆",
+    "AR furniture preview",
+    "家具をARで試す",
+    "Möbel in AR ansehen",
+  ],
   ...arMeasureMessages,
   ...fitMessages,
   ...nearBudgetMessages,
