@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   arPath,
+  arVariant,
   defaultGap,
   gaps,
   layout,
   Measured,
   parseScene,
+  placementNote,
   resolveScene,
 } from "@/ar";
 import { axes } from "@/fit";
@@ -102,9 +104,12 @@ function Arrangement({
   const [gap, setGap] = useState(initialGap);
   const group = items.length > 1;
   const scene = useMemo(() => layout(items, gap), [items, gap]);
+  const notes = Array.from(new Set(items.map(placementNote)));
   const framed = scene.parts.some((p) => p.path.startsWith("/ar/frames/"));
   const link = url(arPath(items, market, gap));
-  const label = group ? join(items.map((p) => p.name)) : productLabel(items[0]);
+  const description = (p: Measured) =>
+    arVariant(p, market, locale) || productLabel(p);
+  const label = group ? join(items.map((p) => p.name)) : description(items[0]);
   const name = (p: Measured) =>
     locale === "zh-CN" && p.cnName ? p.cnName : p.name;
   return (
@@ -148,7 +153,7 @@ function Arrangement({
                     )}
                     {choices.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {name(p)} · {productLabel(p)} · {formatId(p.id)}
+                        {name(p)} · {description(p)} · {formatId(p.id)}
                       </option>
                     ))}
                   </select>
@@ -180,6 +185,7 @@ function Arrangement({
           ))}
         </dl>
         <p className="ar-note">
+          {notes.map((note) => note && <strong key={note}>{t(note)} </strong>)}
           {t(framed ? "arOutline" : "arInfo")} {t("arVerify")}
         </p>
       </div>

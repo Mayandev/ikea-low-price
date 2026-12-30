@@ -1,7 +1,7 @@
 import dynamic from "next/dynamic";
 import { useRouter } from "next/router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { measured, Measured, parseScene } from "@/ar";
+import { arVariant, hasModel, measured, Measured, parseScene } from "@/ar";
 import { useLocale } from "@/i18n";
 import { event as track } from "@/utils/ga";
 import type { Market, Product } from "@/world";
@@ -39,15 +39,21 @@ function PreviewButton({
   market,
   saved,
 }: Omit<Props, "products"> & { options: Measured[] }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const dialog = useRef<
     HTMLDialogElement & { showModal?: () => void; close?: () => void }
   >(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const title = t(saved ? "arGroup" : "arHome");
   const finder = router.pathname === "/ikea-ar";
+  const title = t(
+    saved
+      ? "arGroup"
+      : !finder && hasModel(options[0])
+      ? "arTryModel"
+      : "arHome"
+  );
 
   useEffect(() => {
     if (saved || router.pathname !== "/product/[id]" || !router.isReady) return;
@@ -94,12 +100,17 @@ function PreviewButton({
     };
   }, [open, market, saved, finder, close]);
 
+  const variant = arVariant(options[0], market, locale);
   const button = (
     <button
       ref={trigger}
       type="button"
       className="ar-trigger"
-      aria-label={finder ? title + " · " + options[0].name : undefined}
+      aria-label={
+        finder
+          ? [title, options[0].name, variant].filter(Boolean).join(" · ")
+          : undefined
+      }
       aria-haspopup="dialog"
       onClick={() => setOpen(true)}
     >

@@ -1,5 +1,5 @@
 import ArButton from "./ArButton";
-import { asset, measured } from "@/ar";
+import { hasModel, measured, placementNote } from "@/ar";
 import { axes, productHref, readSpace } from "@/fit";
 import { ProductFit } from "./SpaceFit";
 import PriceTag from "@/components/PriceTag";
@@ -83,11 +83,8 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
     productLabel(p);
   const sku = formatId(p.id);
   const regions = join(sources.map((s) => t(s.key)));
-  const preview = measured(p)
-    ? asset(p).startsWith("/ar/models/")
-      ? "model"
-      : "frame"
-    : undefined;
+  const preview = measured(p) ? (hasModel(p) ? "model" : "frame") : undefined;
+  const placement = placementNote(p);
   const arNote = preview
     ? t(preview === "model" ? "productArModel" : "productArFrame")
     : "";
@@ -273,7 +270,7 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
               <>
                 <ProductFit size={size} market={active.key} />
                 <p className="fineprint" data-ar-preview={preview}>
-                  {arNote}{" "}
+                  {arNote} {placement && t(placement)}{" "}
                   <Link href="/ikea-ar" prefetch={false}>
                     <a className="font-semibold text-ikea-blue hover:underline">
                       {t("productArBrowse")}

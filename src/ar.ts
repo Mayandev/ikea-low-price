@@ -11,6 +11,57 @@ export function measured(p: Product): p is Measured {
 // Keep leading zeros. Model dimensions are checked against the catalog in CI.
 const models: Record<string, string> = catalogModels;
 
+export function hasModel({ id }: Pick<Product, "id">) {
+  return !!models[id];
+}
+
+export function furnitureType({ label }: Pick<Product, "label">) {
+  if (label === "沙发" || label === "沙发床") return "sofas";
+  if (/桌|茶几/.test(label)) return "tables";
+  if (/柜|置物架/.test(label)) return "storage";
+  if (label === "床与床架" || label === "床垫") return "beds";
+  if (/[椅凳]子?$/.test(label)) return "seating";
+}
+
+// Retain colour and finish, omitting the nominal size. The measured outer
+// dimensions are displayed separately and can differ from the product name.
+export function arVariant(p: Product, market: Market, locale: string) {
+  if (market === "cn" && locale === "zh-CN" && hasModel(p)) {
+    return p.cnDescription?.split(/，\s*\d+(?:[.,]\d+)?[x×\s]/)[0];
+  }
+}
+
+// Model IDs group regional variants with the same installation requirements.
+const wallUnits = new Set([
+  "10326791",
+  "10502355",
+  "40496310",
+  "40604022",
+  "50326789",
+  "50372267",
+  "80604020",
+  "90326792",
+  "90372265",
+  "90500277",
+  "10470830",
+  "10569096",
+]);
+
+export function placementNote(p: Product) {
+  const model = models[p.id];
+  if (!model) return;
+  if (wallUnits.has(model)) return "arWallUnit";
+  if (p.name === "TRONES") return "arTrones";
+  if (p.name === "HAMMARN") return "arHammarn";
+  if (p.name === "FRIDHULT") return "arFridhult";
+  if (p.name === "GLOSTAD" && p.label === "沙发") return "arBackrest";
+  if (p.name === "TÄRNÖ" || p.name === "PLUTTEN") return "arUnfolded";
+  if (p.name === "TUFFING") return "arLadder";
+  if (p.label === "办公椅") return "arOfficeChair";
+  if (furnitureType(p) === "storage" || p.name === "SUNNERSTA")
+    return "arAnchor";
+}
+
 export function asset({ id, size }: Pick<Measured, "id" | "size">) {
   if (models[id]) return "/ar/models/" + models[id];
   return "/ar/frames/" + axes.map((k) => Math.round(size[k] * 10)).join("-");
@@ -36,6 +87,7 @@ export function layout(items: Measured[], gap: number) {
       size: p.size,
       name: p.name,
       path: asset(p),
+      sofa: furnitureType(p) === "sofas",
       offset: metres(x) + " 0m " + metres(z),
     };
   });

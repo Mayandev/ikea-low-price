@@ -48,6 +48,7 @@ export function getArCatalog() {
       deType: p.deType,
       image: p.image,
       ...(p.cnName && { cnName: p.cnName }),
+      ...(p.cnDescription && { cnDescription: p.cnDescription }),
       offers: p.offers.map(({ key, unit, price, cny, member, expires }) => ({
         key,
         unit,

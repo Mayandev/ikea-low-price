@@ -1,4 +1,7 @@
 import type { layout } from "@/ar";
+import lightModels from "../../../data/ar-light-models.json";
+
+const lightPaths = new Set(lightModels.map((id) => "/ar/models/" + id));
 
 // Use the pinned standalone bundle instead of shipping Three.js to every page.
 let script: Promise<void> | undefined;
@@ -79,17 +82,16 @@ export async function createModel({ parts }: Scene, alt: string) {
     "ar-scale": "fixed",
     "ar-placement": "floor",
     "camera-controls": "",
-    "camera-orbit": single ? "32deg 67deg 110%" : "22deg 72deg 96%",
-    "shadow-intensity": "1",
-    "shadow-softness": "0.58",
+    // A lower starting angle shows the seat, armrests and back together.
+    "camera-orbit": !single
+      ? "22deg 72deg 96%"
+      : parts[0].sofa
+      ? "26deg 75deg 96%"
+      : "32deg 67deg 110%",
+    "shadow-intensity": "0.8",
+    "shadow-softness": "0.78",
     // Preserve shelf edges on white models under the neutral studio lights.
-    exposure: parts.some(({ path }) =>
-      /models\/(10483880|20307867|10613909|00471222|70471092|00625521|90631400)$/.test(
-        path
-      )
-    )
-      ? "0.64"
-      : "0.9",
+    exposure: parts.some(({ path }) => lightPaths.has(path)) ? "0.64" : "0.9",
     "interaction-prompt": "none",
     "touch-action": "pan-y",
     loading: "eager",

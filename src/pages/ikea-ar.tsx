@@ -1,7 +1,15 @@
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useRef, useState } from "react";
-import { arPath, asset, defaultGap, layout, Measured } from "@/ar";
+import {
+  arPath,
+  arVariant,
+  defaultGap,
+  furnitureType,
+  hasModel,
+  layout,
+  Measured,
+} from "@/ar";
 import { arGuide } from "@/arGuide";
 import { levels, readMax } from "@/budget";
 import { axes, fits, productHref, readSpace, spaceQuery, Space } from "@/fit";
@@ -24,19 +32,18 @@ export function getStaticProps() {
 
 const path = "/ikea-ar";
 const batch = 12;
-const hasModel = (item: Measured) => asset(item).startsWith("/ar/models/");
+const types = ["all", "sofas", "tables", "storage", "beds", "seating"] as const;
 
 // Show one of each series first, with the two examples followed by other models.
 function featured(items: Measured[]) {
   const seen = new Set<string>();
-  const score = (p: Measured) =>
-    p.name === "KNARREVIK"
-      ? 0
-      : p.name === "BAGGEBO" && hasModel(p)
-      ? 1
-      : hasModel(p)
-      ? 2
-      : 3;
+  const score = (p: Measured) => {
+    if (!hasModel(p)) return 4;
+    if (p.name === "KNARREVIK") return 0;
+    if (p.name === "BAGGEBO" && p.label === "书柜") return 1;
+    if (p.name === "GLOSTAD" && p.label === "沙发") return 2;
+    return 3;
+  };
   const first: Measured[] = [];
   const variants: Measured[] = [];
   for (const p of items.slice().sort((a, b) => score(a) - score(b))) {
@@ -54,6 +61,8 @@ export default function ArFinder({
   const market = useMarket();
   const { t, locale, url, productLabel, money, amount, terms } = useLocale();
   const copy = arGuide[locale];
+  const variant = (p: Measured) =>
+    arVariant(p, market, locale) || productLabel(p);
   const cm = (n: number) => n.toLocaleString(locale) + " cm";
   const [limit, setLimit] = useState(batch);
   const [editing, setEditing] = useState(false);
@@ -64,12 +73,20 @@ export default function ArFinder({
   const models = router.query.models === "1";
   const cheapest = router.query.sort === "low";
   const local = featured(items.filter((p) => inSection(p, market)));
+  const categories = types.filter(
+    (type) => type === "all" || local.some((p) => furnitureType(p) === type)
+  );
+  const selected =
+    categories.find((type) => router.query.type === type) || "all";
   const example = local.find((p) => p.name === "KNARREVIK");
   const second = local.find((p) => p.name === "BAGGEBO" && hasModel(p));
   const pair = example && second && [example, second];
   const price = (p: Measured) => current(p, market).price;
   const candidates = local.filter(
-    (p) => (!max || price(p) <= max) && (!models || hasModel(p))
+    (p) =>
+      (selected === "all" || furnitureType(p) === selected) &&
+      (!max || price(p) <= max) &&
+      (!models || hasModel(p))
   );
   const matches = candidates.filter((p) => fits(p.size, space));
   if (cheapest) matches.sort((a, b) => price(a) - price(b));
@@ -111,7 +128,7 @@ export default function ArFinder({
             itemListElement: visible.map((p, i) => ({
               "@type": "ListItem",
               position: i + 1,
-              name: p.name + " " + productLabel(p),
+              name: p.name + " " + variant(p),
               url: url("/product/" + p.id),
             })),
           },
@@ -122,7 +139,9 @@ export default function ArFinder({
         marketPicker={
           <MarketPicker
             market={market}
-            onChange={(key) => update({ market: key, max: undefined })}
+            onChange={(key) =>
+              update({ market: key, max: undefined, type: undefined })
+            }
           />
         }
       />
@@ -217,6 +236,20 @@ export default function ArFinder({
               </select>
             </div>
           </div>
+          <div className={css.types} role="group" aria-labelledby="ar-items">
+            {categories.map((type) => (
+              <button
+                key={type}
+                type="button"
+                aria-pressed={type === selected}
+                onClick={() =>
+                  update({ type: type === "all" ? undefined : type })
+                }
+              >
+                {copy.types[type]}
+              </button>
+            ))}
+          </div>
           {editing && (
             <FitForm
               market={market}
@@ -263,7 +296,7 @@ export default function ArFinder({
                         </span>
                       </div>
                       <h3>
-                        {p.name} <span>{productLabel(p)}</span>
+                        {p.name} <span>{variant(p)}</span>
                       </h3>
                       <p>
                         {axes
@@ -291,6 +324,7 @@ export default function ArFinder({
                   update({
                     max: undefined,
                     models: undefined,
+                    type: undefined,
                     w: undefined,
                     d: undefined,
                     h: undefined,

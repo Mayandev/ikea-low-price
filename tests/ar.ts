@@ -1,10 +1,15 @@
 import { strict as assert } from "assert";
 import { existsSync, readFileSync, readdirSync } from "fs";
 import dimensions from "../data/dimensions.json";
+import catalogModels from "../data/ar-models.json";
+import lightModels from "../data/ar-light-models.json";
 import { glbSource, invalidateScene } from "../src/components/world/arModel";
 import {
   arPath,
+  arVariant,
   asset,
+  furnitureType,
+  placementNote,
   layout,
   Measured,
   parseScene,
@@ -16,7 +21,43 @@ function item(id: keyof typeof dimensions) {
   return { id, size: { w, d, h }, offers: [{ key: "cn" }] } as Measured;
 }
 
+// Match the article number even where a different colour or width shares
+// the same series name. A 171 cm three-seater cannot stand in for a 178 cm one.
+const blue = item("00488821");
+assert.equal(asset(blue), "/ar/models/00488821");
+assert.deepEqual(blue.size, { w: 121, d: 78, h: 68 });
+assert.notEqual(asset(blue), asset(item("10489009")));
+assert.equal(asset(item("10489009")), asset(item("90489010")));
+assert.equal(item("40595937").size.w, 171);
+assert.equal(item("40573285").size.w, 178);
+assert.notEqual(asset(item("40595937")), asset(item("40573285")));
+assert.equal(item("30620126").size.w, 132); // includes ladder
+assert.deepEqual(item("50522667").size, { w: 67, d: 67, h: 123 });
+assert.equal(
+  placementNote({ ...blue, name: "GLOSTAD", label: "沙发" }),
+  "arBackrest"
+);
+assert.equal(placementNote(item("20573173")), "arWallUnit");
+assert.equal(
+  placementNote({ ...item("00361493"), name: "HAMMARN" }),
+  "arHammarn"
+);
+assert.equal(furnitureType({ label: "沙发床" }), "sofas");
+assert.equal(furnitureType({ label: "床头柜" }), "storage");
+assert.equal(furnitureType({ label: "茶几" }), "tables");
+assert.equal(furnitureType({ label: "床与床架" }), "beds");
+assert.equal(furnitureType({ label: "办公椅" }), "seating");
+assert.equal(furnitureType({ label: "餐椅配件" }), undefined);
+
+const variant = {
+  ...blue,
+  cnDescription: "双人沙发，基尼萨 中蓝，121x78 厘米",
+};
+assert.equal(arVariant(variant, "cn", "zh-CN"), "双人沙发，基尼萨 中蓝");
+assert.equal(arVariant(variant, "gb", "zh-CN"), undefined);
+assert.equal(arVariant(variant, "cn", "en"), undefined);
 const table = item("80576319");
+assert.deepEqual(layout([blue, table], 5).size, { w: 163, d: 78, h: 68 });
 const shelf = item("20307867");
 const pair = [table, shelf];
 assert.equal(asset(table), asset(item("00576318")));
@@ -86,6 +127,13 @@ function modelSize(file: string) {
 const models = readdirSync("public/ar/models").filter((f) =>
   f.endsWith(".glb")
 );
+const assets: Record<string, string> = catalogModels;
+for (const [id, model] of Object.entries(assets)) {
+  assert(id in dimensions, id);
+  assert.equal(assets[model], model, id);
+}
+for (const id of lightModels) assert.equal(assets[id], id);
+assert.equal(new Set(lightModels).size, lightModels.length);
 const unused = new Set(models.map((file) => "/ar/models/" + file));
 for (const [id, cm] of Object.entries(dimensions)) {
   const path = asset(item(id as keyof typeof dimensions));

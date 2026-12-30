@@ -96,6 +96,28 @@
   font-weight: 600;
   font-size: 13px;
 }
+.types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 16px 0;
+}
+.types button {
+  padding: 7px clamp(10px, 1.5vw, 18px);
+  min-height: 36px;
+  border-radius: 22px;
+  color: var(--ink);
+  background: #f2f4f6;
+  font-size: 13px;
+  font-weight: 600;
+}
+.types button:hover {
+  background: #e2e9f3;
+}
+.types button[aria-pressed="true"] {
+  color: white;
+  background: var(--blue);
+}
 .summary {
   margin: 14px 0 18px;
   font-size: 13px;

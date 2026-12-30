@@ -12,10 +12,10 @@ export const productArMessages = {
     "IKEA {0} ({1}), {3} (B × T × H). {4} Preise und Verlauf in {2} mit Euro-Umrechnung.",
   ],
   productArModel: [
-    "用 AR 按实际尺寸试摆简化模型。",
-    "Try a simplified AR model.",
-    "ARで実寸の簡易モデルを試せます。",
-    "Teste das vereinfachte AR-Modell.",
+    "可旋转查看 3D 模型，或用 AR 按实际尺寸试摆。",
+    "Rotate the 3D model or try it in AR.",
+    "3Dモデルを回転したり、ARで実寸を確認したりできます。",
+    "Drehe das 3D-Modell oder teste es in AR.",
   ],
   productArFrame: [
     "用 AR 尺寸框查看占地和高度。",
