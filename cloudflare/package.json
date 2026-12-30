@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "cd .. && npx --yes yarn@1.22.22 install --frozen-lockfile --production=false --ignore-scripts --network-timeout 120000 && npm run check:global && npm run build:cf",
+    "build": "cd .. && node scripts/feed.js && unset FURNIRADAR_FEED_TOKEN && npx --yes yarn@1.22.22 install --frozen-lockfile --production=false --ignore-scripts --network-timeout 120000 && npm run check:global && npm run build:cf",
     "predeploy": "if [ \"$WORKERS_CI\" = 1 ]; then test \"$WORKERS_CI_BRANCH\" = main || { echo 'Production deploys require main' >&2; exit 1; }; fi",
-    "deploy": "cd .. && npx wrangler deploy --message \"FurniRadar ${WORKERS_CI_COMMIT_SHA:-manual deploy}\"",
-    "postdeploy": "if [ \"$WORKERS_CI\" = 1 ]; then cd .. && node scripts/checkLive.js --release; fi"
+    "deploy": "unset FURNIRADAR_FEED_TOKEN && cd .. && npx wrangler deploy --message \"FurniRadar ${WORKERS_CI_COMMIT_SHA:-manual deploy}\"",
+    "postdeploy": "unset FURNIRADAR_FEED_TOKEN && if [ \"$WORKERS_CI\" = 1 ]; then cd .. && node scripts/checkLive.js --release; fi"
   }
 }

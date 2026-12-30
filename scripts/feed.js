@@ -275,6 +275,12 @@ function decodeFeed(bytes, manifest) {
 }
 
 function loadFeed() {
+  if (process.env.WORKERS_CI === "1")
+    assert.equal(
+      process.env.WORKERS_CI_BRANCH,
+      "main",
+      "Private builds require main"
+    );
   const m = JSON.parse(
     fs.readFileSync(path.join(data, "release.json"), "utf8")
   );
@@ -322,45 +328,19 @@ function loadFeed() {
       "-o",
       pending,
     ];
-    // One-time migration: the already-public snapshot is frozen by digest.
-    // No new snapshot may ever use this path. Retire with the old release.
-    if (
-      !token &&
-      process.env.WORKERS_CI === "1" &&
-      m.sha256 ===
-        "55c38defb28b34647626e107df9545eec5c054e6cf3e7d91a314db42a1cee42b"
-    ) {
-      execFileSync(
-        "curl",
-        [
-          ...options,
-          "-L",
-          "--proto-redir",
-          "=https",
-          "https://github.com/Mayandev/ikea-low-price/releases/download/catalog-v1/" +
-            file,
-        ],
-        { env, timeout: 145000 }
-      );
-    } else {
-      assert(
-        token && /^[a-zA-Z0-9_]+$/.test(token),
-        "Missing valid FURNIRADAR_FEED_TOKEN for the private display file"
-      );
-      execFileSync(
-        "curl",
-        [...options, "--header", "@-", source + m.revision],
-        {
-          env,
-          timeout: 145000,
-          input:
-            "Accept: application/vnd.github.raw+json\nAuthorization: Bearer " +
-            token +
-            "\n",
-          stdio: ["pipe", "ignore", "ignore"],
-        }
-      );
-    }
+    assert(
+      token && /^[a-zA-Z0-9_]+$/.test(token),
+      "Missing valid FURNIRADAR_FEED_TOKEN for the private display file"
+    );
+    execFileSync("curl", [...options, "--header", "@-", source + m.revision], {
+      env,
+      timeout: 145000,
+      input:
+        "Accept: application/vnd.github.raw+json\nAuthorization: Bearer " +
+        token +
+        "\n",
+      stdio: ["pipe", "ignore", "ignore"],
+    });
     const feed = read(pending);
     fs.chmodSync(pending, 0o600);
     fs.renameSync(pending, target);
@@ -370,4 +350,7 @@ function loadFeed() {
   }
 }
 
+// Run before dependency installation. The rest of the build reads the
+// verified local cache without receiving the private repository credential.
+if (require.main === module) loadFeed();
 module.exports = { loadFeed, decodeFeed };

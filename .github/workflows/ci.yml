@@ -2,41 +2,47 @@ name: Check PR
 
 on: [pull_request]
 
+permissions:
+  contents: read
+  pull-requests: read
+
 env:
   NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
 
 jobs:
   run-ci:
-    env:
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
     name: Run Type Check & Linters
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
-          node-version: 14
+          node-version: 24
 
-      - name: Install dependencies (with cache)
-        uses: bahmutov/npm-install@v1
+      - name: Install locked dependencies
+        run: npx --yes yarn@1.22.22 install --frozen-lockfile --ignore-scripts
 
       - name: Check types
-        run: yarn type-check
+        run: npm run type-check
 
       - name: Check linting
-        run: yarn lint
+        run: npm run lint
 
-      - name: Verify global offers and search pages
+      # Full data and page validation runs in the trusted main build only.
+      - name: Run checks that need no private data
         run: |
-          yarn check:global
-          yarn build:cf
+          node_modules/.bin/tsc -p tests/tsconfig.json
+          for suite in ar catalogSearch history measure nearBudget rankings series valueRank watch; do
+            node ".next/planner-tests/tests/$suite.js"
+          done
+          node --test cloudflare/popular.test.js
 
       - name: Check commits messages
         uses: wagoid/commitlint-github-action@v4
