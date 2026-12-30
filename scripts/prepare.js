@@ -135,6 +135,7 @@ function prepare() {
     ...Object.keys(markets).map((key) => "/" + key),
     "/compare",
     "/ikea-ar",
+    "/room-studio",
     ...catalogPages(products, require("../data/ar-models.json")).map(
       ({ path }) => path
     ),

@@ -38,6 +38,11 @@ async function check() {
     "Check sitemap origins"
   );
   for (const locale of locales) {
+    const studio = origin + localPath(locale, "/room-studio");
+    assert(
+      pages.includes(studio),
+      "Missing room planner in sitemap: " + studio
+    );
     const guide = origin + localPath(locale, "/ikea-ar");
     assert(pages.includes(guide), "Missing AR guide in sitemap: " + guide);
   }
@@ -66,6 +71,10 @@ async function check() {
     "/de-DE",
     "/ikea-ar",
     "/en/ikea-ar",
+    "/room-studio",
+    "/en/room-studio",
+    "/ja/room-studio",
+    "/de-DE/room-studio",
     "/en/ikea-ar/gb",
     "/en/ikea-ar/gb/storage/page/2",
     "/en/ikea-ar/au/page/2",

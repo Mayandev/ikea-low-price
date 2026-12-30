@@ -367,3 +367,36 @@
     margin-block: 7px 6px;
   }
 }
+.discovery-room span {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  bottom: 14px;
+  right: 8px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  background: white;
+  color: #104ba0;
+  box-shadow: 0 2px 9px #07387d2b;
+  font-size: 13px;
+  font-weight: 700;
+}
+.discovery-room:hover span {
+  background: #ffda1a;
+  color: #10243a;
+}
+@media (max-width: 960px) {
+  .discovery-room {
+    position: relative;
+  }
+  .discovery-room span {
+    bottom: -4px;
+    right: 0;
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+  .discovery-room span svg:first-child {
+    display: none;
+  }
+}

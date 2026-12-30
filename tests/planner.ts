@@ -1,6 +1,10 @@
 import "./fit";
 import "./ar";
 import "./measure";
+import "./studioPlans";
+import "./studioRoom";
+import "./studioVision";
+import "./scanRoom";
 import "./catalogSearch";
 import "./series";
 import "./nearBudget";

@@ -1,5 +1,6 @@
 // Server only. Ship a small initial list in the HTML and fetch the searchable index separately.
 import { catalogPages } from "../../scripts/arCatalog";
+import palette from "../../data/studio-palette.json";
 import models from "../../data/ar-models.json";
 import { summarizeHistory } from "../history";
 import { canPreview } from "../ar";
@@ -74,6 +75,17 @@ export function getArCatalog(market?: Market) {
             ...(expires && { expires }),
           })),
       })),
+  };
+}
+
+export function getStudioCatalog() {
+  const { items, meta } = getArCatalog();
+  const names: Record<string, string> = models;
+  return {
+    meta,
+    items: items.filter((p) =>
+      Object.prototype.hasOwnProperty.call(palette, names[p.id])
+    ),
   };
 }
 

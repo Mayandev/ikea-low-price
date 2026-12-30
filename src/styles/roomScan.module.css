@@ -1,0 +1,60 @@
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #d2dae4;
+  border-radius: 40px;
+  color: #14213c;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.trigger:hover {
+  border-color: #14213c;
+}
+
+.trigger:focus-visible {
+  outline: 3px solid #0957c6;
+  outline-offset: 2px;
+}
+
+.heading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  text-align: start;
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+.heading svg {
+  flex: none;
+}
+
+.heading b {
+  display: block;
+  color: #084bb0;
+  margin-top: 2px;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-height: 580px), (max-width: 360px) {
+  .heading {
+    gap: 10px;
+  }
+
+  .heading svg {
+    width: 54px;
+  }
+
+  .heading b {
+    font-size: 16px;
+  }
+}

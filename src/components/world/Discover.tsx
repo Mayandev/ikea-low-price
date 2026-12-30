@@ -466,7 +466,14 @@ export default function Discover({
                 {budget ? title.replace(/(\d) (元|€)/, "$1\u00a0$2") : title}
               </h1>{" "}
             </div>
-            <div className="discovery-room" aria-hidden="true" />
+            <Link href={"/room-studio?market=" + market} prefetch={false}>
+              <a className="discovery-room">
+                <span>
+                  <Icon name="cube" size={16} />
+                  {t("roomStudio")} <Icon name="right" size={14} />
+                </span>
+              </a>
+            </Link>
             {((!drops && !recent) || max > 0) && (
               <BudgetPicker
                 key={market}

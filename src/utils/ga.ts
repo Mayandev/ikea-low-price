@@ -26,6 +26,7 @@ function pageGroup() {
   if (["cn", "rooms"].includes(first)) return "china_guide";
   return [
     "ikea-ar",
+    "room-studio",
     "ideas",
     "rankings",
     "product",

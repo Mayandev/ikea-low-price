@@ -36,6 +36,7 @@ export function useMarket(fixed?: Market) {
         router.pathname.startsWith("/alternatives/") ||
         router.pathname.startsWith("/rankings/") ||
         router.pathname.startsWith("/ikea-ar") ||
+        router.pathname === "/room-studio" ||
         router.pathname === "/saved")
     ) {
       try {

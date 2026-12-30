@@ -30,6 +30,12 @@ export function pageUrl(locale: Language, path: string) {
 const messages = {
   ...arMessages,
   ...productArMessages,
+  roomStudio: [
+    "3D 房间搭配",
+    "3D room planner",
+    "3Dルームプランナー",
+    "3D-Raumplaner",
+  ],
   arFinder: [
     "AR 家具试摆",
     "AR furniture preview",

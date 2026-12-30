@@ -29,6 +29,7 @@ const globalPaths = [
   "/",
   "/compare",
   "/ikea-ar",
+  "/room-studio",
   ...arPages.keys(),
   ...budgetByPath.keys(),
   ...Object.keys(markets).map((m) => "/" + m),
@@ -181,6 +182,13 @@ for (const { locale, path } of pages) {
           html.includes('href="' + entry.url + '"')
       );
     }
+    continue;
+  }
+  if (path === "/room-studio") {
+    assert.equal(schema["@type"], "WebApplication");
+    assert.equal(schema.url, canonical);
+    assert.equal(schema.inLanguage, locale);
+    assert(html.includes("/studio/pieces/"), route + " missing example");
     continue;
   }
   if (path === "/ikea-ar" || arPages.has(path)) {
