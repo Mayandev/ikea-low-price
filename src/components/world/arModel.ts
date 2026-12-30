@@ -34,6 +34,7 @@ async function loadViewer() {
 }
 
 export type Model = HTMLElement & {
+  extraModels: { materials: unknown[] }[];
   cameraOrbit: string;
   cameraTarget: string;
   fieldOfView: string;
@@ -52,12 +53,24 @@ export function resetView(model: Model) {
 }
 
 type Scene = ReturnType<typeof layout>;
+// model-viewer caches failed GLB requests as empty models by URL. A user
+// retry (including reopening the dialog) must issue a new request.
+const revisions = new Map<string, number>();
+export function invalidateScene({ parts }: Scene) {
+  for (const path of new Set(parts.map((part) => part.path)))
+    revisions.set(path, (revisions.get(path) || 0) + 1);
+}
+export function glbSource(path: string) {
+  const revision = revisions.get(path);
+  return path + ".glb" + (revision ? "?retry=" + revision : "");
+}
+
 export async function createModel({ parts }: Scene, alt: string) {
   await loadViewer();
   const model = document.createElement("model-viewer") as Model;
   const single = parts.length === 1;
   const attributes = {
-    src: parts[0].path + ".glb",
+    src: glbSource(parts[0].path),
     alt,
     ar: "",
     // Scene Viewer accepts just one GLB. Keep groups intact in WebXR or
@@ -86,7 +99,7 @@ export async function createModel({ parts }: Scene, alt: string) {
   if (single) model.setAttribute("ios-src", parts[0].path + ".usdz");
   for (const part of parts.slice(1)) {
     const child = document.createElement("extra-model");
-    child.setAttribute("src", part.path + ".glb");
+    child.setAttribute("src", glbSource(part.path));
     child.setAttribute("offset", part.offset);
     model.appendChild(child);
   }
@@ -99,9 +112,11 @@ export async function createModel({ parts }: Scene, alt: string) {
 }
 
 // A failed extra-model must never leave a plausible but incomplete preview.
-export function matches(model: Model, { size }: Scene) {
+export function matches(model: Model, { size, parts }: Scene) {
   const { x, y, z } = model.getDimensions();
   return (
+    model.extraModels.length === parts.length - 1 &&
+    model.extraModels.every((extra) => extra.materials.length > 0) &&
     Math.abs(x * 100 - size.w) < 0.05 &&
     Math.abs(y * 100 - size.h) < 0.05 &&
     Math.abs(z * 100 - size.d) < 0.05

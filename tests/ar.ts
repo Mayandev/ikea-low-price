@@ -1,6 +1,7 @@
 import { strict as assert } from "assert";
 import { existsSync, readFileSync, readdirSync } from "fs";
 import dimensions from "../data/dimensions.json";
+import { glbSource, invalidateScene } from "../src/components/world/arModel";
 import {
   arPath,
   asset,
@@ -99,3 +100,10 @@ for (const [id, cm] of Object.entries(dimensions)) {
   unused.delete(glb);
 }
 assert.deepEqual([...unused], []);
+
+// Duplicate placements should share a fresh request after a failed scene.
+const path = asset(table);
+assert.equal(glbSource(path), path + ".glb");
+invalidateScene(layout([table, table], 5));
+assert.equal(glbSource(path), path + ".glb?retry=1");
+assert.equal(glbSource(asset(shelf)), asset(shelf) + ".glb");

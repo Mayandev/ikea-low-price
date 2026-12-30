@@ -12,7 +12,13 @@ import { axes } from "@/fit";
 import { useLocale } from "@/i18n";
 import { event as track } from "@/utils/ga";
 import { formatId, Market } from "@/world";
-import { createModel, Model, matches, resetView } from "./arModel";
+import {
+  createModel,
+  invalidateScene,
+  Model,
+  matches,
+  resetView,
+} from "./arModel";
 import ArShare from "./ArShare";
 import ArPlan from "./ArPlan";
 import { Icon } from "./Icon";
@@ -232,6 +238,7 @@ function Preview({
       if (disposed) return;
       window.clearInterval(poll);
       window.clearTimeout(timeout);
+      if (model.current) invalidateScene(scene);
       setState("error");
       setSupported(false);
       model.current?.remove();
@@ -350,6 +357,7 @@ function Preview({
             type="button"
             onClick={() => {
               if (plan) togglePlan();
+              setFailed(false);
               setState("loading");
               retry(attempt + 1);
             }}
