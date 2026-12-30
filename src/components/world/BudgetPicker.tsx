@@ -14,21 +14,23 @@ type Props = {
 };
 
 export default function BudgetPicker({ market, max, href, apply }: Props) {
-  const { t, amount } = useLocale();
+  const { t, amount, locale } = useLocale();
   const [editing, setEditing] = useState(false);
   const field = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const custom = !!max && !levels[market].includes(max);
   const currency = markets[market].currency;
+  const label = t("maxPrice") + " · " + currency;
+  const customLabel =
+    t("custom") + " · " + label + (custom ? " · " + amount(market, max) : "");
   const step = market === "jp" ? 1 : 0.01;
   const endEdit = () => {
     setEditing(false);
     trigger.current?.focus();
   };
   return (
-    <div className="budget-picker">
-      <nav aria-label={t("maxPrice")}>
-        <span className="budget-label">{t("maxPrice")}</span>
+    <div className="budget-picker" data-market={market}>
+      <nav aria-label={label}>
         <div className="budget-choices">
           {[0, ...levels[market]].map((value) => (
             <Link
@@ -51,7 +53,16 @@ export default function BudgetPicker({ market, max, href, apply }: Props) {
                   });
                 }}
               >
-                {value ? amount(market, value, true) : t("unlimited")}
+                <span className="budget-short">
+                  {value ? amount(market, value, true) : t("unlimited")}
+                </span>
+                <span className="budget-full">
+                  {value
+                    ? t("within", amount(market, value, true))
+                    : locale === "zh-CN"
+                    ? "不限预算"
+                    : t("unlimited")}
+                </span>
               </a>
             </Link>
           ))}
@@ -61,12 +72,13 @@ export default function BudgetPicker({ market, max, href, apply }: Props) {
           type="button"
           ref={trigger}
           aria-expanded={editing}
-          aria-label={t("custom") + " · " + t("maxPrice")}
+          aria-label={customLabel}
+          title={customLabel}
           aria-controls={editing ? "price-limit" : undefined}
-          data-active={custom || editing}
+          data-active={custom}
           onClick={() => setEditing(!editing)}
         >
-          <Icon name="adjust" size={16} />
+          <Icon name="adjust" size={17} />
           <span>{custom ? amount(market, max, true) : t("custom")}</span>
         </button>
       </nav>
@@ -89,7 +101,7 @@ export default function BudgetPicker({ market, max, href, apply }: Props) {
           <label>
             {currency}
             <input
-              aria-label={t("maxPrice") + " · " + currency}
+              aria-label={label}
               type="number"
               required
               min={step}
@@ -102,9 +114,9 @@ export default function BudgetPicker({ market, max, href, apply }: Props) {
               placeholder={t("maxPrice")}
             />
           </label>
-          <button type="submit">
+          <button type="submit" aria-label={t("apply")}>
             <Icon name="check" size={15} />
-            {t("apply")}
+            <span>{t("apply")}</span>
           </button>
           <button type="button" aria-label={t("close")} onClick={endEdit}>
             <Icon name="close" size={18} />

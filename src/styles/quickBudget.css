@@ -1,0 +1,148 @@
+.budget-picker {
+  container-type: inline-size;
+  --budget-yellow: #ffdc29;
+  font-weight: 700;
+  line-height: 1.25;
+  color: white;
+}
+.budget-picker nav,
+.budget-choices,
+.budget-choices a,
+.budget-picker button,
+.price-limit,
+.price-limit label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.budget-picker nav {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.budget-choices,
+.budget-choices a {
+  flex: 1 0 auto;
+}
+.budget-choices a,
+.budget-picker button {
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 7px;
+  border: 1px solid rgb(255 255 255 / 48%);
+  background: rgb(255 255 255 / 5%);
+  justify-content: center;
+}
+.budget-choices a:focus-visible,
+.budget-picker button:focus-visible {
+  color: white;
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.budget-choices a:hover,
+.budget-picker button:hover,
+.budget-picker button[aria-expanded="true"] {
+  border-color: white;
+  background: rgb(255 255 255 / 18%);
+}
+.budget-picker .budget-choices a[aria-current],
+.budget-picker button[data-active="true"],
+.budget-picker button[type="submit"] {
+  color: #10192b;
+  border-color: var(--budget-yellow);
+  background: var(--budget-yellow);
+}
+
+/* The banner gives this row a full column on phones and half on desktop. */
+.budget-full,
+.custom-budget span {
+  display: none;
+}
+@container (max-width: 280px) {
+  .budget-picker nav,
+  .budget-choices {
+    gap: 3px;
+    letter-spacing: -0.025em;
+  }
+}
+@container (min-width: 320px) {
+  .budget-picker nav {
+    font-size: clamp(11px, 3.35cqi, 12px);
+  }
+  .budget-picker:lang(zh-CN):not([data-market="jp"]) .budget-full {
+    display: inline;
+  }
+  .budget-picker:lang(zh-CN):not([data-market="jp"]) .budget-short {
+    display: none;
+  }
+}
+@container (min-width: 440px) {
+  .budget-full {
+    display: inline;
+  }
+  .budget-short {
+    display: none;
+  }
+  .budget-picker nav,
+  .budget-choices {
+    font-size: 13px;
+    gap: 7px;
+  }
+  .budget-choices a,
+  .budget-picker button {
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 9px;
+  }
+}
+@container (min-width: 560px) {
+  .budget-picker nav,
+  .budget-choices {
+    font-size: 14px;
+    gap: 9px;
+  }
+  .budget-picker .custom-budget {
+    padding-inline: 10px;
+  }
+  .custom-budget span {
+    display: inline;
+  }
+}
+
+.price-limit {
+  max-width: 400px;
+  gap: 7px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+.price-limit label {
+  padding: 0 10px;
+  gap: 8px;
+  color: #455a71;
+  background: white;
+  border-radius: 8px;
+  min-width: 0;
+  min-height: 40px;
+}
+.price-limit label:focus-within {
+  outline: 2px solid var(--budget-yellow);
+  outline-offset: 2px;
+}
+.price-limit input {
+  min-width: 0;
+  width: 100%;
+  font-size: 16px;
+  color: var(--ink);
+  outline: none;
+}
+.price-limit button {
+  min-height: 40px;
+  flex-shrink: 0;
+}
+.price-limit button[type="submit"] {
+  padding-inline: 10px;
+}
+@container (max-width: 310px) {
+  .price-limit button[type="submit"] span {
+    display: none;
+  }
+}

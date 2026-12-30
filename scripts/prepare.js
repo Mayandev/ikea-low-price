@@ -35,17 +35,19 @@ function prepare() {
     if (!groups.has(item.id)) groups.set(item.id, {});
     groups.get(item.id).cn = item;
   }
+  // A mix of categories for the first two rows. Only verified local offers
+  // qualify, so a discontinued pick falls back to the next available item.
   const chinaPicks = [
-    "00488821",
-    "90358491",
-    "10453883",
-    "60246198",
-    "80576319",
-    "10326178",
-    "50470989",
-    "30619934",
-    "10483880",
-    "00162380",
+    "60246198", // MARIUS
+    "90358491", // SVALLET
+    "70590764", // FODERTRÅG
+    "10557079", // TROMMA
+    "40378670", // KALAS
+    "80494880", // DRÖNJÖNS
+    "00488821", // GLOSTAD
+    "10613909", // VESKEN
+    "20609596", // FRÖFINK
+    "10221317", // KRAMIG
   ];
   const order = [
     ...new Set([

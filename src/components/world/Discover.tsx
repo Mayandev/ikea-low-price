@@ -6,7 +6,7 @@ import BudgetPicker from "./BudgetPicker";
 import PriceTag from "@/components/PriceTag";
 import { useSearchAnalytics } from "./useSearchAnalytics";
 import { event as track, itemEvent } from "@/utils/ga";
-import { useState, useEffect, useContext, useMemo } from "react";
+import { useState, useEffect, useContext, useMemo, useRef } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
 import {
@@ -15,10 +15,8 @@ import {
   departments,
   inSection,
   Listing,
-  markets,
   marketDate,
   isMarket,
-  defaultMarket,
   perPage,
   Product,
   Meta,
@@ -39,18 +37,9 @@ import {
   Photo,
   Save,
 } from "./Shell";
-import { Icon, IconName } from "./Icon";
+import { Icon } from "./Icon";
+import CategoryStrip, { categories } from "./CategoryStrip";
 
-const categories: [string, IconName][] = [
-  ["全部", "all"],
-  ["家具", "furniture"],
-  ["收纳", "storage"],
-  ["餐厨", "kitchen"],
-  ["灯具", "lamp"],
-  ["纺织", "textile"],
-  ["装饰", "decor"],
-  ["其他", "other"],
-];
 const orders = [
   "featured",
   "low",
@@ -79,13 +68,13 @@ const defaults: Filter = {
   category: "全部",
   order: orders[0],
   limit: perPage,
-  grouped: false,
+  grouped: true,
 };
 type Query = Record<string, string | string[] | undefined>;
 function readFilters(params: Query, budget?: Budget): Filter {
   const { q, category, order, limit } = params;
   return {
-    grouped: params.group === "series",
+    grouped: params.group !== "items",
     q: typeof q === "string" ? q : "",
     category:
       budget && budget.department !== "all"
@@ -162,15 +151,19 @@ let cached: { version: string; items: Product[] } | undefined;
 export default function Discover({
   section,
   initial,
+  variants,
   total,
   meta,
   budget,
 }: Listing) {
   const router = useRouter();
   const { ids } = useContext(Favorites);
-  const [index, setIndex] = useState<Product[]>();
+  const [index, setIndex] = useState<Product[] | undefined>(() =>
+    cached?.version === meta.version ? cached.items : undefined
+  );
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const controlsStart = useRef<HTMLDivElement>(null);
   const [filters, setFilters] = useState(() => readFilters({}, budget));
   const compare = section === "compare";
   const saved = section === "saved";
@@ -182,7 +175,7 @@ export default function Discover({
   const max = budget?.max || (regional ? readMax(router.query.max, market) : 0);
   const base = section === "all" || section === "cn" ? "/" : "/" + section;
   const path = budget?.path || base;
-  const { t, locale, url, label, amount, budgetName } = useLocale();
+  const { t, locale, url, amount, budgetName } = useLocale();
   const country = t(market);
   const hero = isMarket(section) ? t("marketHero", country) : t("hero");
   const highlight = isMarket(section)
@@ -239,7 +232,7 @@ export default function Discover({
     if (!page && (base === "/" || saved)) query.market = market;
     if (ceiling && !page) query.max = String(ceiling);
     if (next.q) query.q = next.q;
-    if (regional && next.grouped) query.group = "series";
+    if (regional && !next.grouped) query.group = "items";
     if (department !== "all" && department !== page?.department)
       query.category = department;
     if (next.order !== defaults.order) query.order = next.order;
@@ -258,6 +251,11 @@ export default function Discover({
         market: compare ? "all" : market,
         sort_order: next.order,
       });
+    if (changes.category || changes.order || changes.grouped !== undefined) {
+      const start = controlsStart.current;
+      if (start && start.getBoundingClientRect().top < 0)
+        start.scrollIntoView({ block: "start" });
+    }
     const target = destination(next, ceiling);
     if (target.pathname !== path || ceiling !== max) {
       router.push(target, undefined, { scroll: false });
@@ -266,10 +264,10 @@ export default function Discover({
     setFilters(next);
     router.replace(target, undefined, { shallow: true, scroll: false });
   }
-  const catalogue = useMemo(
-    () => (index || initial).filter((p) => inSection(p, scope, ids)),
-    [index, initial, ids, scope]
-  );
+  const catalogue = useMemo(() => {
+    const products = index || (variants ? initial.concat(variants) : initial);
+    return products.filter((p) => inSection(p, scope, ids));
+  }, [index, initial, variants, ids, scope]);
   // Preserve all non-price filters when looking for the nearest higher price.
   const matched = useMemo(() => {
     const matches = productMatcher(q, compare ? undefined : market);
@@ -331,13 +329,6 @@ export default function Discover({
     compare ? "all" : market
   );
   const shown = results.slice(0, limit);
-  const count = index
-    ? max || recent
-      ? results.length
-      : catalogue.length
-    : section === "all" && market !== defaultMarket(locale)
-    ? undefined
-    : total;
   const hasHistory =
     regional && catalogue.some((p) => current(p, scope).history);
   const noLocal =
@@ -358,7 +349,7 @@ export default function Discover({
     departmentKey(category) !== (budget?.department || "all");
   const marketQuery = {
     ...(q && { q }),
-    ...(grouped && { group: "series" }),
+    ...(!grouped && { group: "items" }),
     ...(category !== "全部" && { category: departmentKey(category) }),
     ...(order !== orders[0] && order !== "tracked" && { order }),
   };
@@ -373,10 +364,8 @@ export default function Discover({
     section === "all"
       ? {
           "@type": "WebSite",
-          name: t("brand"),
-          ...(locale === "zh-CN" || locale === "en"
-            ? { alternateName: "IKEA Low Price Products" }
-            : {}),
+          name: "FurniRadar",
+          alternateName: [t("brand"), "IKEA Low Price Products"],
           url: url("/"),
           inLanguage: locale,
         }
@@ -399,7 +388,7 @@ export default function Discover({
           }),
         };
   return (
-    <div className="world">
+    <div className={regional ? "world discovery" : "world"}>
       <Seo
         title={pageTitle}
         path={path}
@@ -410,43 +399,42 @@ export default function Discover({
         market={compare ? undefined : market}
         query={q}
         search={(value) => update({ q: value })}
+        marketPicker={
+          regional && (
+            <MarketPicker
+              compact
+              market={market}
+              onChange={(key) =>
+                router.push({
+                  pathname: key === "cn" ? "/" : "/" + key,
+                  query: {
+                    ...marketQuery,
+                    ...(key === "cn" && { market: key }),
+                  },
+                })
+              }
+            />
+          )
+        }
       />
       <main className="world-wrap">
-        {!saved && !compare ? (
+        {regional ? (
           <section
-            className={"world-hero" + (budget ? " collection-hero" : "")}
+            className="discovery-banner"
+            data-collection={!!budget || isMarket(section)}
           >
-            <div className="hero-text">
-              {locale !== "en" || isMarket(section) ? (
-                <strong className="eyebrow">IKEA Low Price</strong>
-              ) : null}
-              {budget ? (
-                <h1>{title}</h1>
-              ) : (
-                <h1>
-                  {hero}
-                  <span>{highlight}</span>
-                </h1>
-              )}
-              <div className="market-info">
-                <MarketPicker
-                  market={market}
-                  onChange={(key) =>
-                    router.push({
-                      pathname: key === "cn" ? "/" : "/" + key,
-                      query: {
-                        ...marketQuery,
-                        ...(key === "cn" && { market: key }),
-                      },
-                    })
-                  }
-                />
-                <span>
-                  {count === undefined ? t("loading") : t("localCount", count)}{" "}
-                  · {markets[market].currency}
-                </span>
-              </div>
+            <div className="discovery-heading">
+              <strong>
+                <Icon name="star" size={18} />
+                {locale === "en" && section === "all"
+                  ? "FurniRadar"
+                  : "IKEA Low Price"}
+              </strong>
+              <h1>
+                {budget ? title.replace(/(\d) (元|€)/, "$1\u00a0$2") : title}
+              </h1>
             </div>
+            <div className="discovery-room" aria-hidden="true" />
             {((!drops && !recent) || max > 0) && (
               <BudgetPicker
                 key={market}
@@ -500,21 +488,13 @@ export default function Discover({
             </p>
           </section>
         )}
+        {regional && <div ref={controlsStart} />}
         {!emptyRanking && !noLocal && (
           <div className="controls">
-            <nav className="cats" aria-label={t("directory")}>
-              {categories.map(([c, icon]) => (
-                <button
-                  type="button"
-                  key={c}
-                  aria-pressed={category === c}
-                  onClick={() => update({ category: c })}
-                >
-                  <Icon name={icon} size={19} />
-                  {label(c)}
-                </button>
-              ))}
-            </nav>
+            <CategoryStrip
+              category={category}
+              select={(value) => update({ category: value })}
+            />
             {regional && (
               <button
                 type="button"
@@ -531,7 +511,7 @@ export default function Discover({
                 <span>{t("groupSeries")}</span>
               </button>
             )}
-            <label className="sort">
+            <label className="sort" data-active={order !== defaults.order}>
               <Icon name="sort" size={18} />
               <span>{t(order)}</span>
               <Icon name="down" size={14} />
@@ -558,10 +538,13 @@ export default function Discover({
             </label>
           </div>
         )}
-        {!emptyRanking && (extraFilters || grouped) && (
+        {!emptyRanking && extraFilters && (
           <div className="results-line">
             <span aria-live="polite">
               {q && `“${q}” · `}
+              {order !== defaults.order && (
+                <span className="mobile-order">{t(order)} · </span>
+              )}
               {max > 0 && t("within", amount(market, max)) + " · "}
               {!index
                 ? t("loading")
@@ -572,11 +555,9 @@ export default function Discover({
                 (order === orders[1] || order === orders[2]) &&
                 " · " + t("sorted")}
             </span>
-            {extraFilters && (
-              <button onClick={() => update({ ...defaults, grouped }, 0)}>
-                {t("clear")} <Icon name="close" size={15} />
-              </button>
-            )}
+            <button onClick={() => update({ ...defaults, grouped }, 0)}>
+              {t("clear")} <Icon name="close" size={15} />
+            </button>
           </div>
         )}
         {failed && (
@@ -595,11 +576,12 @@ export default function Discover({
           ) : (
             <div className="product-grid">
               {groups
-                ? groups
-                    .slice(0, limit)
-                    .map((products, i) => (
+                ? groups.slice(0, limit).map((products, i) => {
+                    const groupKey = [market, order, products[0].id].join("/");
+                    return (
                       <SeriesTile
-                        key={market + "/" + products[0].id}
+                        key={groupKey}
+                        groupKey={groupKey}
                         products={products}
                         meta={meta}
                         market={market}
@@ -608,9 +590,10 @@ export default function Discover({
                             ? current(products[0], market).added
                             : undefined
                         }
-                        priority={i < 4}
+                        priority={i < 5}
                       />
-                    ))
+                    );
+                  })
                 : shown.map((p, i) => (
                     <Tile
                       key={p.id}
@@ -618,7 +601,8 @@ export default function Discover({
                       meta={meta}
                       section={scope}
                       added={recent ? current(p, scope).added : undefined}
-                      priority={i < 4}
+                      compact
+                      priority={i < 5}
                     />
                   ))}
             </div>

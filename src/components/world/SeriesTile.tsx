@@ -4,7 +4,12 @@ import { current, formatId, Market, Meta, Product } from "@/world";
 import { event as track } from "@/utils/ga";
 import { Photo, Tile } from "./Shell";
 
+// Only browser interactions populate this map. A detail-page round trip
+// restores the selected swatch without writing browsing data to storage.
+const selectedVariants = new Map<string, string>();
+
 type Props = {
+  groupKey: string;
   products: Product[];
   market: Market;
   meta: Meta;
@@ -14,13 +19,14 @@ type Props = {
 
 export default function SeriesTile({
   products,
+  groupKey,
   market,
   meta,
   priority,
   added,
 }: Props) {
   const { t, money, locale, productLabel } = useLocale();
-  const [chosen, setChosen] = useState<string>();
+  const [chosen, setChosen] = useState(() => selectedVariants.get(groupKey));
   const selection = products.find((p) => p.id === chosen) || products[0];
   if (!selection) return null;
   const count = t("seriesVariants", products.length);
@@ -30,6 +36,7 @@ export default function SeriesTile({
   return (
     <div className="series-tile">
       <Tile
+        compact
         product={selection}
         section={market}
         meta={meta}
@@ -42,15 +49,13 @@ export default function SeriesTile({
       {products.length > 1 && (
         <div
           className="series-options"
+          data-chosen={chosen === selection.id}
           role="group"
           aria-label={selection.name + " · " + count}
         >
-          <div className="series-caption">
-            <span>{count}</span>
-            <span aria-live="polite">
-              <span className="sr-only">{t("item")} </span>
-              {formatId(selection.id)}
-            </span>
+          <div className="series-caption" aria-live="polite">
+            <span className="sr-only">{t("item")} </span>
+            {formatId(selection.id)}
           </div>
           {products.map((p) => {
             const label = [
@@ -67,8 +72,9 @@ export default function SeriesTile({
                 aria-label={label}
                 aria-pressed={selection.id === p.id}
                 onClick={() => {
-                  if (selection.id === p.id) return;
+                  selectedVariants.set(groupKey, p.id);
                   setChosen(p.id);
+                  if (selection.id === p.id) return;
                   track("select_variant", { market, item_id: p.id });
                 }}
               >

@@ -15,6 +15,10 @@ import "@/styles/watch.css";
 import "@/styles/rankings.css";
 import "@/styles/series.css";
 import "@/styles/nearBudget.css";
+import "@/styles/header.css";
+import "@/styles/discovery.css";
+import "@/styles/quickBudget.css";
+import "@/styles/discoveryGrid.css";
 import { FavoriteProvider } from "@/components/world/Shell";
 
 export default function MyApp({ Component, pageProps }: AppProps) {

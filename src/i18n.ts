@@ -182,6 +182,8 @@ const messages = {
   discover: ["发现好物", "Explore", "商品を探す", "Entdecken"],
   compare: ["跨国比价", "Compare prices", "価格比較", "Preisvergleich"],
   saved: ["我的收藏", "Saved", "お気に入り", "Merkliste"],
+  moreNav: ["更多", "More", "その他", "Mehr"],
+  clearSearch: ["清空搜索", "Clear search", "検索をクリア", "Suche löschen"],
   nav: ["主导航", "Main menu", "メインメニュー", "Hauptmenü"],
   language: ["切换语言", "Language", "言語", "Sprache"],
   search: ["搜索", "Search", "検索", "Suchen"],
@@ -190,6 +192,18 @@ const messages = {
     "Product, series or item number",
     "商品名・シリーズ・商品番号",
     "Produkt, Serie oder Artikelnr.",
+  ],
+  previousCategories: [
+    "前面的分类",
+    "Previous categories",
+    "前のカテゴリー",
+    "Vorherige Kategorien",
+  ],
+  nextCategories: [
+    "更多分类",
+    "More categories",
+    "次のカテゴリー",
+    "Weitere Kategorien",
   ],
   directory: ["商品目录", "Categories", "カテゴリー", "Kategorien"],
   snapshot: [

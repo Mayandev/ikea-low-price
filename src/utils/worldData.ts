@@ -1,4 +1,5 @@
 // Server only. Ship a small initial list in the HTML and fetch the searchable index separately.
+import { groupSeries } from "../series";
 import { buildValueRanks } from "../valueRank";
 import { List, Signal, officialPicks } from "../rankings";
 import swaps from "../../data/idea-swaps.json";
@@ -8,6 +9,7 @@ import fs from "fs";
 import path from "path";
 import {
   Alternative,
+  isMarket,
   inSection,
   current,
   departments,
@@ -44,11 +46,17 @@ export function getListing(
           (budget.department === "all" ||
             p.category === departments[budget.department])))
   );
+  // Render exactly the same covers and swatches before the index arrives.
+  // Initial covers are also the visible entries in the budget ItemList.
+  const groups = isMarket(region)
+    ? groupSeries(list, region).slice(0, perPage)
+    : undefined;
   return {
     section,
     meta,
     ...(budget && { budget }),
-    initial: list.slice(0, perPage),
+    initial: groups ? groups.map(([cover]) => cover) : list.slice(0, perPage),
+    ...(groups && { variants: groups.flatMap((group) => group.slice(1)) }),
     total: list.length,
   };
 }

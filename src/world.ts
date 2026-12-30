@@ -71,6 +71,7 @@ export type Listing = {
   section: Section;
   meta: Meta;
   initial: Product[];
+  variants?: Product[];
   total: number;
 };
 export type Alternative = {

@@ -1,0 +1,201 @@
+/* Keep the shared product subgrid so a wrapped name never shifts one price. */
+.discovery .product-grid {
+  --card-gap: 36px;
+  --card-radius: 17px;
+  --card-surface: #f4f6f9;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  column-gap: 18px;
+}
+.discovery .product-grid .photo {
+  aspect-ratio: 1;
+  border-radius: var(--card-radius);
+  background: var(--card-surface);
+}
+.discovery .product-grid .photo img {
+  width: 69%;
+  margin-top: 8%;
+}
+.discovery .product-grid .no-image {
+  overflow-wrap: anywhere;
+  max-width: 85%;
+}
+.discovery .product-grid .save {
+  top: 10px;
+  right: 10px;
+  width: 35px;
+  height: 35px;
+  border: 1px solid #101e3309;
+  box-shadow: none;
+}
+.discovery .product-grid .save::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.discovery .product-grid .save[aria-pressed="true"] {
+  color: #ce2a45;
+}
+.discovery .product-grid .product-title {
+  margin: 14px 0 0;
+  align-items: start;
+}
+.discovery .product-grid h3 {
+  font-size: 16px;
+  letter-spacing: -0.025em;
+  line-height: 1.38;
+  text-wrap: balance;
+}
+.discovery .product-grid .product-kind {
+  margin: 4px 0 12px;
+  font-size: 13px;
+  color: #54657b;
+  align-self: start;
+  text-wrap: balance;
+  letter-spacing: -0.025em;
+}
+.discovery .product-grid .tile-price {
+  margin: 0;
+  align-self: start;
+  gap: 5px 8px;
+  padding-inline-end: 38px;
+  overflow-wrap: anywhere;
+}
+.discovery .product-grid .price-tag {
+  font-size: 22px;
+  letter-spacing: -0.05em;
+  padding-inline: 0.29em;
+}
+/* The price is the fourth shared row. The shortcut stays independent of
+   the product link and doesn't move when a promotion wraps beneath it. */
+.discovery .product-grid .tile-history {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+@supports (grid-template-rows: subgrid) {
+  .discovery .product-grid .tile-history {
+    grid-row: 4;
+    top: 0;
+    bottom: auto;
+  }
+}
+.discovery .product-grid .tile-history a {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 34px;
+  color: #65778d;
+  border-radius: 50%;
+}
+.discovery .product-grid .tile-history a:is(:hover, :focus-visible) {
+  background: #edf4ff;
+  color: var(--blue);
+}
+.discovery .product-grid :focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.discovery .product-grid .product-card > a {
+  border-radius: var(--card-radius) var(--card-radius) 4px 4px;
+}
+.discovery .product-grid .series-tile {
+  position: relative;
+}
+.discovery .product-grid .series-options {
+  margin-top: 11px;
+  gap: 6px;
+}
+.discovery .product-grid .series-options button {
+  width: 37px;
+  height: 37px;
+  border-radius: 9px;
+  background: var(--card-surface);
+  overflow: hidden;
+}
+.discovery .product-grid .series-options button[aria-pressed="true"] {
+  background: #eff5ff;
+}
+/* Keep the selected SKU visible without a separate row under every card. */
+.discovery .product-grid .series-caption {
+  position: absolute;
+  top: 12px;
+  left: 10px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: white;
+  color: #46576c;
+  opacity: 0;
+  pointer-events: none;
+}
+.discovery
+  .product-grid
+  .series-options:is(:focus-within, [data-chosen="true"])
+  .series-caption {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .discovery .product-grid .series-tile:hover .series-caption {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce), (hover: none) {
+  .discovery .product-grid .photo img {
+    transform: none;
+    transition: none;
+  }
+}
+@media (max-width: 980px) {
+  .discovery .product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+}
+@media (max-width: 840px) {
+  .discovery .product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 610px) {
+  .discovery .product-grid {
+    --card-gap: 24px;
+    --card-radius: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 13px;
+  }
+  .discovery .product-grid .save {
+    top: 7px;
+    right: 7px;
+    width: 31px;
+    height: 31px;
+  }
+  .discovery .product-grid .product-title {
+    margin-top: 10px;
+  }
+  .discovery .product-grid h3 {
+    font-size: 14px;
+  }
+  .discovery .product-grid .product-kind {
+    margin-block: 3px 8px;
+    font-size: 12px;
+  }
+  .discovery .product-grid .price-tag {
+    font-size: 18px;
+  }
+  .discovery .product-grid .tile-history a {
+    height: 30px;
+  }
+  .discovery .product-grid .series-caption {
+    top: 8px;
+    left: 7px;
+    font-size: 11px;
+  }
+  .discovery .product-grid .series-options {
+    gap: 4px;
+    margin-top: 10px;
+  }
+  .discovery .product-grid .series-options button {
+    width: clamp(31px, calc((100% - 12px) / 4), 36px);
+    height: auto;
+    border-radius: 8px;
+  }
+}

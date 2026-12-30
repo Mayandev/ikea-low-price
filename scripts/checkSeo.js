@@ -5,6 +5,8 @@ const { readFileSync } = require("fs");
 const { routes } = require("../.next/prerender-manifest.json");
 const { locales, defaultLocale, localPath, origin } = require("./site");
 const products = require("../public/market-index.json");
+const { groupSeries } = require("../.next/planner-tests/src/series");
+const { perPage } = require("../.next/planner-tests/src/world");
 const markets = require("../data/markets.json");
 const sections = require("../data/sections.json");
 const { budgets } = require("./budgets");
@@ -326,9 +328,28 @@ for (const { locale, path } of pages) {
         route + " missing link to " + b.path
       );
     }
+    const groups = groupSeries(regional, key).slice(0, perPage);
+    assert(html.includes('class="discovery-banner"'), route + " banner");
+    assert(html.includes('class="budget-choices"'), route + " price filters");
     assert.deepEqual(
       pageProps.initial,
-      regional.slice(0, pageProps.initial.length)
+      groups.map(([cover]) => cover),
+      route
+    );
+    assert.deepEqual(
+      pageProps.variants,
+      groups.flatMap((g) => g.slice(1)),
+      route
+    );
+    assert.equal(
+      (html.match(/class="product-card"/g) || []).length,
+      groups.length,
+      route
+    );
+    assert.equal(
+      (html.match(/class="series-options"/g) || []).length,
+      groups.filter((group) => group.length > 1).length,
+      route + " variant pickers"
     );
     assert(!html.includes('class="flag-label"'), route + " redundant flag");
     for (const p of pageProps.initial) {

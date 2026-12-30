@@ -12,6 +12,7 @@ import {
   useContext,
   useState,
   useEffect,
+  useRef,
   ReactNode,
 } from "react";
 import Head from "next/head";
@@ -109,24 +110,69 @@ export function Flag({ code }: { code: Market }) {
     </span>
   );
 }
-const shortNav = {
-  "zh-CN": ["发现", "性价比", "热门", "专题", "新增", "降价", "指南"],
-  en: ["Explore", "Value", "Popular", "Ideas", "New", "Drops"],
-  ja: ["探す", "お得", "人気", "ヒント", "新着", "値下げ"],
-  "de-DE": ["Start", "Preiswert", "Beliebt", "Ideen", "Neu", "Rabatte"],
-};
+function MoreLinks({ links, active }: { links: string[][]; active: string }) {
+  const { t } = useLocale();
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    function closeOutside(event: PointerEvent) {
+      if (menu.current?.open && !menu.current.contains(event.target as Node))
+        menu.current.open = false;
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, []);
+  return (
+    <details
+      className="more-nav"
+      ref={menu}
+      onBlur={(e) => {
+        if (
+          e.relatedTarget &&
+          !e.currentTarget.contains(e.relatedTarget as Node)
+        )
+          e.currentTarget.open = false;
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !e.currentTarget.open) return;
+        e.currentTarget.open = false;
+        e.currentTarget.querySelector("summary")?.focus();
+      }}
+    >
+      <summary data-active={links.some(([path]) => path === active)}>
+        {t("moreNav")} <Icon name="down" size={15} />
+      </summary>
+      <div>
+        {links.map(([path, name]) => (
+          <Link href={path} key={path} prefetch={false}>
+            <a
+              aria-current={active === path ? "page" : undefined}
+              onClick={() => {
+                if (menu.current) menu.current.open = false;
+              }}
+            >
+              {name}
+            </a>
+          </Link>
+        ))}
+      </div>
+    </details>
+  );
+}
 export function Header({
   market,
+  marketPicker,
   query,
   search,
 }: {
   market?: Market;
+  marketPicker?: ReactNode;
   query?: string;
   search?: (q: string) => void;
 }) {
   const { ids } = useContext(Favorites);
   const router = useRouter();
   const [text, setText] = useState("");
+  const field = useRef<HTMLInputElement>(null);
   const { locale, t } = useLocale();
   const guide =
     router.pathname === "/cn" || router.pathname.startsWith("/rooms/");
@@ -143,8 +189,10 @@ export function Header({
   const recentPath = orderedPath("recent");
   const nav = [
     ["/", t("discover")],
-    [valuePath, t("value")],
     [popularPath, t("popular")],
+    [valuePath, t("value")],
+  ];
+  const more = [
     [ideasPath, t("ideas")],
     [recentPath, t("recent")],
     [dropPath, t("drops")],
@@ -175,11 +223,11 @@ export function Header({
         <Link href="/">
           <a className="wordmark">
             <Mark />
-            {t("brand")}
+            FurniRadar
           </a>
         </Link>
         <nav aria-label={t("nav")}>
-          {nav.map(([path, name], i) => (
+          {nav.map(([path, name]) => (
             <Link
               href={path}
               key={path}
@@ -189,39 +237,58 @@ export function Header({
                 aria-label={name}
                 aria-current={active === path ? "page" : undefined}
               >
-                <span>{name}</span>
-                <span className="short-nav">{shortNav[locale][i]}</span>
+                {name}
               </a>
             </Link>
           ))}
+          <MoreLinks links={more} active={active} />
         </nav>
         <form
           role="search"
           className="search-box"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!search)
-              router.push({
-                pathname: "/",
-                query: text.trim() ? { q: text.trim() } : {},
-              });
+            if (search) {
+              if (document.activeElement === field.current)
+                field.current?.blur();
+              else field.current?.focus();
+              return;
+            }
+            router.push({
+              pathname: "/",
+              query: { market: region, ...(text.trim() && { q: text.trim() }) },
+            });
           }}
         >
           <button aria-label={t("search")} type="submit">
             <Icon name="search" />
           </button>
           <input
+            ref={field}
             type="search"
+            enterKeyHint="search"
             aria-label={guide ? "搜索中国站商品" : t("placeholder")}
             value={query ?? text}
             placeholder={guide ? "搜索本页商品、系列或货号" : t("placeholder")}
             onChange={(e) => (search || setText)(e.target.value)}
           />
+          {(query ?? text) && (
+            <button
+              type="button"
+              aria-label={t("clearSearch")}
+              onClick={() => {
+                (search || setText)("");
+                field.current?.focus();
+              }}
+            >
+              <Icon name="close" size={17} />
+            </button>
+          )}
         </form>
-        <label className="locale-picker">
+        {marketPicker}
+        <label className="locale-picker" title={t("language")}>
           <Icon name="globe" size={17} />
-          {locales[locale].short}
-          <Icon name="down" size={12} />
+          <span>{locales[locale].short}</span>
           <select
             aria-label={t("language")}
             value={locale}
@@ -354,7 +421,7 @@ export function Seo({
   image?: string;
   schema: object;
 }) {
-  const { locale, t } = useLocale();
+  const { locale } = useLocale();
   const url = pageUrl(locale, path);
   const picture = image.startsWith("/") ? siteUrl + image : image;
   return (
@@ -374,7 +441,7 @@ export function Seo({
       <meta property="og:locale" content={locales[locale].og} />
       {path === "/saved" && <meta name="robots" content="noindex,follow" />}
       <meta property="og:url" content={url} />
-      <meta property="og:site_name" content={t("brand")} />
+      <meta property="og:site_name" content="FurniRadar" />
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
       <meta property="og:image" content={picture} />
@@ -454,9 +521,11 @@ export function Tile({
   meta,
   section = "all",
   priority = false,
+  compact = false,
   added,
   description,
 }: {
+  compact?: boolean;
   description?: string;
   added?: string;
   product: Product;
@@ -473,6 +542,11 @@ export function Tile({
   const estimate = !regional && reference(offer, meta);
   const china = locale === "zh-CN" && offer.key === "cn";
   const href = "/product/" + p.id + (regional ? "?market=" + section : "");
+  const name = china ? p.cnName || p.name : p.name;
+  const kind = description || (china ? p.cnDescription : productLabel(p));
+  // Keep long dimension strings together on the small discovery cards.
+  const caption = compact && china ? kind?.replace(/(\d) 厘米/g, "$1cm") : kind;
+  const history = regional && offer.history;
   return (
     <article className="product-card">
       <Link href={href} prefetch={false}>
@@ -498,7 +572,7 @@ export function Tile({
             )}
           </div>
           <div className="product-title">
-            <h3>{china ? p.cnName : p.name}</h3>
+            <h3>{name}</h3>
             {!regional && count > 1 && (
               <span>
                 <Icon name="compare" size={14} />
@@ -506,8 +580,8 @@ export function Tile({
               </span>
             )}
           </div>
-          <p className="product-kind">
-            {description || (china ? p.cnDescription : productLabel(p))}
+          <p className="product-kind" title={compact ? kind : undefined}>
+            {caption}
             {offer.unit && " · " + unit(offer.unit)}
           </p>
           <div className="tile-price">
@@ -535,7 +609,7 @@ export function Tile({
                 <small>{t("from")}</small>
               )}
           </div>
-          {regional && offer.history && (
+          {!compact && history && (
             <div className="tile-links">
               <span>
                 <Icon name="trend" size={15} />
@@ -545,6 +619,24 @@ export function Tile({
           )}
         </a>
       </Link>
+      {compact && history && (
+        <div className="tile-history">
+          <Link href={href + "#price-history"} prefetch={false}>
+            <a
+              title={t("history")}
+              aria-label={name + " · " + t("history")}
+              onClick={() =>
+                itemEvent("select_item", p, offer, {
+                  item_list_id: "grid",
+                  placement: "history",
+                })
+              }
+            >
+              <Icon name="trend" size={17} />
+            </a>
+          </Link>
+        </div>
+      )}
       <Save product={p} offer={offer} meta={meta} />
     </article>
   );

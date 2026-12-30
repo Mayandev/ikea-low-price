@@ -23,7 +23,7 @@
     "build:cf": "NEXT_PUBLIC_GOOGLE_ANALYTICS=G-608XD1X6ET next build && npm run check:planner && node scripts/checkAnalytics.js && node scripts/checkSeo.js && node scripts/cloudflare.js",
     "check:live": "node ./scripts/checkLive.js",
     "check:planner": "tsc -p tests/tsconfig.json && node .next/planner-tests/tests/planner.js",
-    "check:seo": "node ./scripts/checkSeo.js",
+    "check:seo": "npm run check:planner && node ./scripts/checkSeo.js",
     "type-check": "tsc",
     "lint": "eslint --ignore-path .gitignore \"src/**/*.+(ts|js|tsx)\"",
     "format": "prettier --ignore-path .gitignore \"src/**/*.+(ts|js|tsx)\" --write",
