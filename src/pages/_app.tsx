@@ -20,6 +20,8 @@ import "@/styles/discovery.css";
 import "@/styles/quickBudget.css";
 import "@/styles/discoveryGrid.css";
 import "@/styles/fit.css";
+import "@/styles/ar.css";
+import "@/styles/arMeasure.css";
 import { FavoriteProvider } from "@/components/world/Shell";
 
 export default function MyApp({ Component, pageProps }: AppProps) {

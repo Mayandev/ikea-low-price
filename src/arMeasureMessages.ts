@@ -1,0 +1,55 @@
+export const arMeasureMessages = {
+  measureAR: ["AR 测量", "Measure in AR", "AR で計測", "Mit AR messen"],
+  measureScan: [
+    "缓慢移动手机，寻找光线充足、有纹理的表面。",
+    "Move your phone slowly across a well-lit, textured surface.",
+    "明るく模様のある面に向けて、スマートフォンをゆっくり動かしてください。",
+    "Bewege das Handy langsam über eine gut beleuchtete Fläche mit Struktur.",
+  ],
+  measureSteady: [
+    "对准要测的位置，稳住手机。",
+    "Aim at the point and hold still.",
+    "測りたい位置に合わせて端末を静止させてください。",
+    "Ziele auf den Punkt und halte das Handy ruhig.",
+  ],
+  measureFirst: [
+    "把圆点对准空间的一端，标记起点。",
+    "Align the dot with one end of your space.",
+    "測りたい場所の片端に点を合わせてください。",
+    "Richte den Punkt auf den Anfang der Strecke.",
+  ],
+  measureAcross: [
+    "沿同一水平面移到另一端。",
+    "Move to the other end at the same height.",
+    "高さを変えずに反対側の端に合わせてください。",
+    "Gehe auf gleicher Höhe zum anderen Ende.",
+  ],
+  measureAbove: [
+    "在同一竖线上标记另一端。",
+    "Aim directly above or below the first point.",
+    "始点の真上か真下に合わせてください。",
+    "Ziele senkrecht über oder unter den Startpunkt.",
+  ],
+  measureStart: ["标记起点", "Mark start", "始点を設定", "Start setzen"],
+  measureEnd: ["标记终点", "Mark end", "終点を設定", "Ende setzen"],
+  measureReset: ["重测", "Restart", "測り直す", "Neu messen"],
+  measureApply: ["填入{0}", "Use for {0}", "{0}に入力", "Als {0} übernehmen"],
+  measureCheck: [
+    "仅供估算。空间紧凑时，请用卷尺复核。",
+    "Estimated size. Check tight spaces with a tape measure.",
+    "目安の寸法です。余裕がない場合はメジャーで確認してください。",
+    "Schätzwert. Bei wenig Spielraum mit dem Maßband nachmessen.",
+  ],
+  measureDenied: [
+    "相机或 AR 权限未开启，可手动填写尺寸。",
+    "Camera or AR access was denied. You can enter sizes manually.",
+    "カメラまたは AR を利用できません。寸法は手入力できます。",
+    "Kamera- oder AR-Zugriff verweigert. Du kannst Maße manuell eingeben.",
+  ],
+  measureUnavailable: [
+    "当前无法使用 AR 测量，请重试或手动填写尺寸。",
+    "AR measurement is unavailable. Try again or enter sizes manually.",
+    "AR 計測が利用できません。もう一度試すか、手入力してください。",
+    "AR-Messung nicht verfügbar. Erneut versuchen oder Maße manuell eingeben.",
+  ],
+};

@@ -1,0 +1,223 @@
+.ar-measure-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 30px;
+  border: 1px solid #c2d8fa;
+  background: white;
+  font-weight: 700;
+  font-size: 13px;
+  color: #0853be;
+}
+.ar-measure-trigger:hover {
+  background: #e5efff;
+}
+.fit-intro .ar-measure-error {
+  color: #9b3816;
+  margin-top: 6px;
+}
+.ar-ruler {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  outline: none;
+  isolation: isolate;
+  overflow: hidden;
+  font: 400 15px/1.45 Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #101e33;
+  overscroll-behavior: contain;
+  background: transparent;
+}
+.ar-ruler[hidden] {
+  display: none;
+}
+.ar-ruler[aria-busy="true"] {
+  background: #101e33b8;
+}
+.ar-ruler[aria-busy="true"] .ar-ruler-target {
+  display: none;
+}
+.ar-ruler button,
+.ar-ruler-top,
+.ar-ruler-top strong,
+.ar-ruler-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ar-ruler button {
+  justify-content: center;
+  font-weight: 700;
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: 30px;
+}
+.ar-ruler button:focus-visible {
+  outline: 3px solid #ffda28;
+  outline-offset: 2px;
+}
+.ar-ruler-top,
+.ar-ruler-controls {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - 24px), 470px);
+}
+.ar-ruler-top {
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  justify-content: space-between;
+  color: white;
+}
+.ar-ruler-top strong,
+.ar-ruler-top button {
+  padding: 10px 14px;
+  border-radius: 32px;
+  background: #101e33e8;
+  min-height: 44px;
+}
+.ar-ruler-top button {
+  padding: 12px;
+}
+.ar-ruler-guide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 1px 2px #03142dc7);
+  pointer-events: none;
+}
+.ar-ruler-target {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 38px;
+  height: 38px;
+  transform: translate(-50%, -50%);
+  border: 2px dashed white;
+  border-radius: 50%;
+  pointer-events: none;
+  background: #14213c45;
+  box-shadow: 0 1px 7px #101e334d;
+}
+.ar-ruler-target::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border-radius: 50%;
+  background: white;
+}
+.ar-ruler-target[data-ready="true"] {
+  border-style: solid;
+  border-color: #ffda28;
+}
+.ar-ruler-target[data-ready="true"]::before {
+  background: #ffda28;
+}
+.ar-ruler-controls {
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: 14px;
+  box-shadow: 0 4px 24px #091e3940;
+  background: white;
+  border-radius: 22px;
+  text-align: center;
+  max-height: 45%;
+  overflow-y: auto;
+}
+.ar-ruler-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: #eff4fc;
+  border-radius: 28px;
+  padding: 3px;
+}
+.ar-ruler-tabs button {
+  font-size: 14px;
+  color: #3b536f;
+  padding: 4px;
+}
+.ar-ruler-tabs [aria-pressed="true"] {
+  color: #0957c6;
+  background: white;
+  box-shadow: 0 1px 4px #14213c1c;
+}
+.ar-ruler-length {
+  display: block;
+  margin: 10px auto -6px;
+  color: #084bb0;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.ar-ruler-controls p {
+  margin: 13px auto;
+  color: #475a75;
+  text-wrap: balance;
+}
+.ar-ruler-actions {
+  align-items: stretch;
+}
+.ar-ruler-actions svg {
+  flex: none;
+}
+.ar-ruler-actions button {
+  color: #0957c6;
+  background: #edf4ff;
+  min-height: 48px;
+  padding-block: 8px;
+  font-size: 14px;
+  touch-action: manipulation;
+}
+.ar-ruler-actions button:last-child {
+  flex: 1;
+  min-width: 0;
+  background: #0957c6;
+  color: white;
+}
+.ar-ruler-actions button:disabled {
+  color: #485c77;
+  background: #e5ecf6;
+}
+.ar-ruler-actions button span {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: #101e33;
+  border-radius: 50%;
+  line-height: 22px;
+  background: white;
+}
+.ar-ruler-actions button:enabled span {
+  background: #ffda28;
+}
+@media (max-width: 360px), (max-height: 580px) {
+  .ar-ruler-controls {
+    padding: 10px;
+    font-size: 14px;
+  }
+  .ar-ruler-controls p {
+    margin-block: 9px;
+  }
+  .ar-ruler-actions button {
+    padding-inline: 9px;
+    gap: 5px;
+  }
+}
+@media (orientation: landscape) and (max-height: 580px) {
+  .ar-ruler-controls {
+    left: auto;
+    right: calc(8px + env(safe-area-inset-right, 0px));
+    width: 43%;
+    transform: none;
+    max-height: 96%;
+    bottom: 2%;
+  }
+  .ar-ruler-top {
+    flex-direction: row-reverse;
+    width: auto;
+    left: calc(8px + env(safe-area-inset-left, 0px));
+    transform: none;
+  }
+}

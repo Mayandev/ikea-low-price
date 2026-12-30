@@ -21,8 +21,8 @@ export default function FitDiagram({ size, labels, active }: Props) {
 
   function measure(axis: Axis, x: number, y: number, dx: number, dy: number) {
     const selected = axis === active;
-    const length = Math.hypot(dx, dy);
-    const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+    const length = Number(Math.hypot(dx, dy).toFixed(4));
+    const angle = ((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(4);
     return (
       <g
         transform={`translate(${x} ${y})`}

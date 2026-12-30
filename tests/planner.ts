@@ -1,4 +1,6 @@
 import "./fit";
+import "./ar";
+import "./measure";
 import "./catalogSearch";
 import "./series";
 import "./nearBudget";

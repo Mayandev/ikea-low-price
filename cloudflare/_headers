@@ -9,3 +9,9 @@
 /market-index.json
   X-Robots-Tag: noindex
   Cache-Control: public, max-age=0, must-revalidate
+/ar/viewer/*.js
+  Cache-Control: public, max-age=31536000, immutable
+/ar/*.usdz
+  Content-Type: model/vnd.usdz+zip
+/ar/*.glb
+  Content-Type: model/gltf-binary

@@ -26,7 +26,11 @@ module.exports = (phase) => {
   return {
     generateBuildId: async () => (process.env.WORKERS_CI === "1" ? commit : null),
     i18n: { locales, defaultLocale, localeDetection: false },
-    env: { NEXT_PUBLIC_SITE_URL: origin },
+    env: {
+      NEXT_PUBLIC_SITE_URL: origin,
+      NEXT_PUBLIC_VIEWER_VERSION:
+        require("./package.json").dependencies["@google/model-viewer"],
+    },
     reactStrictMode: true,
     images: { domains: ["www.ikea.cn", "www.ikea.com"] },
   };

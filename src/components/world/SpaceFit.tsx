@@ -14,6 +14,7 @@ import { useLocale } from "@/i18n";
 import type { Market, Product } from "@/world";
 import { event as track } from "@/utils/ga";
 import { Icon } from "./Icon";
+import ArMeasure from "./ArMeasure";
 import FitDiagram from "./FitDiagram";
 
 const names = { w: "fitWidth", d: "fitDepth", h: "fitHeight" } as const;
@@ -122,6 +123,7 @@ export function FitForm(props: Props) {
     return values;
   });
   const [active, setActive] = useState<Axis>();
+  const [lastAxis, setLastAxis] = useState<Axis>();
   const space = readSpace(draft);
   const invalid = !space && axes.some((axis) => draft[axis]);
   const match = size && space && fits(size, space);
@@ -163,6 +165,13 @@ export function FitForm(props: Props) {
               " cm"
             : t("fitHint")}
         </p>
+        <ArMeasure
+          initial={lastAxis}
+          onMeasure={(axis, cm) => {
+            setLastAxis(axis);
+            setDraft((previous) => ({ ...previous, [axis]: number(cm) }));
+          }}
+        />
       </div>
       <div className="fit-fields" role="group" aria-label={t("fitSpace")}>
         {axes.map((axis) => {
@@ -183,7 +192,10 @@ export function FitForm(props: Props) {
                     aria-describedby="fit-note"
                     placeholder={t("fitAny")}
                     value={draft[axis] ?? ""}
-                    onFocus={() => setActive(axis)}
+                    onFocus={() => {
+                      setActive(axis);
+                      setLastAxis(axis);
+                    }}
                     onBlur={() => setActive(undefined)}
                     onChange={(e) =>
                       setDraft({ ...draft, [axis]: e.target.value })

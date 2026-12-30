@@ -1,0 +1,147 @@
+import dynamic from "next/dynamic";
+import { useRouter } from "next/router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { measured, Measured, parseScene } from "@/ar";
+import { useLocale } from "@/i18n";
+import { event as track } from "@/utils/ga";
+import type { Market, Product } from "@/world";
+import { Icon } from "./Icon";
+
+function Loading({
+  error,
+  retry,
+}: {
+  error?: Error | null;
+  retry?: () => void;
+}) {
+  const { t } = useLocale();
+  return (
+    <div className="ar-wait" role="status">
+      {error ? <button onClick={retry}>{t("retry")}</button> : t("loading")}
+    </div>
+  );
+}
+
+const ArViewer = dynamic(() => import("./ArViewer"), {
+  ssr: false,
+  loading: Loading,
+});
+type Props = { products: Product[]; market: Market; saved?: boolean };
+
+export default function ArButton({ products, market, saved }: Props) {
+  const options = products.filter(measured);
+  if (options.length < (saved ? 2 : 1)) return null;
+  return <PreviewButton options={options} market={market} saved={saved} />;
+}
+
+function PreviewButton({
+  options,
+  market,
+  saved,
+}: Omit<Props, "products"> & { options: Measured[] }) {
+  const { t } = useLocale();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const dialog = useRef<
+    HTMLDialogElement & { showModal?: () => void; close?: () => void }
+  >(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const title = t(saved ? "arGroup" : "arHome");
+
+  useEffect(() => {
+    if (saved || !router.isReady) return;
+    const follow = () => {
+      if (parseScene(window.location.hash)) setOpen(true);
+    };
+    follow();
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, [router.isReady, saved]);
+
+  const close = useCallback(() => {
+    setOpen(false);
+    if (!saved && parseScene(window.location.hash)) {
+      router.replace(router.asPath.split("#")[0], undefined, {
+        shallow: true,
+        scroll: false,
+      });
+    }
+  }, [router, saved]);
+
+  useEffect(() => {
+    const element = dialog.current;
+    if (!open || !element) return;
+    const previous = document.body.style.overflow;
+    const back = trigger.current;
+    document.body.style.overflow = "hidden";
+    const cancel = (e: Event) => {
+      e.preventDefault();
+      close();
+    };
+    element.addEventListener("cancel", cancel);
+    if (element.showModal) element.showModal();
+    else element.setAttribute("open", "");
+    track("open_ar_preview", {
+      market,
+      placement: saved ? "saved" : "product",
+    });
+    return () => {
+      element.removeEventListener("cancel", cancel);
+      element.close?.();
+      document.body.style.overflow = previous;
+      back?.focus({ preventScroll: true });
+    };
+  }, [open, market, saved, close]);
+
+  const button = (
+    <button
+      ref={trigger}
+      type="button"
+      className="ar-trigger"
+      aria-haspopup="dialog"
+      onClick={() => setOpen(true)}
+    >
+      <Icon name="cube" size={20} />
+      {title}
+      <span>AR</span>
+    </button>
+  );
+  return (
+    <>
+      {saved ? (
+        <div className="ar-saved">
+          {button}
+          <p>{t("arGroupIntro")}</p>
+        </div>
+      ) : (
+        button
+      )}
+      {open && (
+        <dialog
+          className="ar-dialog"
+          aria-label={title}
+          ref={dialog}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              close();
+            }
+          }}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) close();
+          }}
+        >
+          <button
+            type="button"
+            className="ar-close"
+            aria-label={t("close")}
+            onClick={close}
+          >
+            <Icon name="close" size={19} />
+          </button>
+          <ArViewer options={options} market={market} saved={saved} />
+        </dialog>
+      )}
+    </>
+  );
+}

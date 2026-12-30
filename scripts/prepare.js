@@ -172,6 +172,23 @@ function prepare() {
     "public/robots.txt",
     "User-agent: *\nAllow: /\n\nSitemap: " + origin + "/sitemap.xml\n"
   );
+  // Self-host the standalone ESM bundle. Only the on-demand preview loads it.
+  const viewer = require.resolve("@google/model-viewer");
+  const folder = "public/ar/viewer/";
+  fs.mkdirSync(path.join(root, folder), { recursive: true });
+  const viewerVersion =
+    require("../package.json").dependencies["@google/model-viewer"];
+  write(
+    folder + "model-viewer-" + viewerVersion + ".min.js",
+    fs.readFileSync(viewer, "utf8")
+  );
+  for (const [name, entry] of [
+    ["model-viewer", viewer],
+    ["three", require.resolve("three")],
+  ]) {
+    const license = path.resolve(path.dirname(entry), "../LICENSE");
+    write(folder + name + "-LICENSE.txt", fs.readFileSync(license, "utf8"));
+  }
   write("public/market-index.json", list);
   write(
     "data/index-meta.json",

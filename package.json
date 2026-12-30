@@ -19,7 +19,7 @@
     "dev": "next",
     "build": "if [ \"$WORKERS_CI\" = 1 ]; then npm run check:global && npm run build:cf; else next build; fi",
     "start": "next start",
-    "check:global": "node scripts/prepare.js && node scripts/checkFeed.js && node scripts/checkGlobal.js",
+    "check:global": "node scripts/prepare.js && node scripts/checkFeed.js && node scripts/checkGlobal.js && node scripts/arFrames.test.js",
     "build:cf": "NEXT_PUBLIC_GOOGLE_ANALYTICS=G-608XD1X6ET next build && npm run check:planner && node scripts/checkAnalytics.js && node scripts/checkSeo.js && node scripts/cloudflare.js",
     "check:live": "node ./scripts/checkLive.js",
     "check:planner": "tsc -p tests/tsconfig.json && node .next/planner-tests/tests/planner.js",
@@ -37,11 +37,14 @@
     ]
   },
   "dependencies": {
+    "@google/model-viewer": "4.4.0",
     "next": "12.1.0",
+    "qrcode-generator": "2.0.4",
     "react": "17.0.2",
     "react-dom": "17.0.2",
     "sharp": "^0.30.3",
-    "tailwind-scrollbar-hide": "^1.1.7"
+    "tailwind-scrollbar-hide": "^1.1.7",
+    "three": "0.183.2"
   },
   "devDependencies": {
     "@commitlint/cli": "16.2.3",

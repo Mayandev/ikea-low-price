@@ -1,3 +1,4 @@
+import ArButton from "./ArButton";
 import { itemEvent } from "@/utils/ga";
 import Link from "next/link";
 import { useContext, useState, useEffect } from "react";
@@ -84,6 +85,7 @@ export function ListSummary({
         </div>
         {!!units && <ListBudget key={market} total={total} market={market} />}
       </section>
+      <ArButton key={market} products={local} market={market} saved />
       <PriceNotices products={products} market={market} meta={meta} />
       {excluded > 0 && (
         <details className="unpriced" open={!local.length}>

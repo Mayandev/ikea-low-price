@@ -386,7 +386,12 @@ export function Footer({ meta, market }: { meta: Meta; market?: Market }) {
       </nav>
       <nav className="languages" aria-label={t("language")}>
         {languages.map((l) => (
-          <Link key={l} href={asPath} locale={l} prefetch={false}>
+          <Link
+            key={l}
+            href={asPath.split("#ar")[0]}
+            locale={l}
+            prefetch={false}
+          >
             <a
               lang={l}
               hrefLang={l}

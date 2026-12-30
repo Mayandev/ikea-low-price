@@ -1,3 +1,5 @@
+import { arMessages } from "./arMessages";
+import { arMeasureMessages } from "./arMeasureMessages";
 import { fitMessages } from "./fitMessages";
 import { nearBudgetMessages } from "./nearBudgetMessages";
 import { seriesMessages } from "./seriesMessages";
@@ -25,6 +27,8 @@ export function pageUrl(locale: Language, path: string) {
 
 // Columns: Simplified Chinese, English, Japanese, German.
 const messages = {
+  ...arMessages,
+  ...arMeasureMessages,
   ...fitMessages,
   ...nearBudgetMessages,
   ...seriesMessages,

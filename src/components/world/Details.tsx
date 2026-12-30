@@ -1,3 +1,4 @@
+import ArButton from "./ArButton";
 import { productHref, readSpace } from "@/fit";
 import { ProductFit } from "./SpaceFit";
 import PriceTag from "@/components/PriceTag";
@@ -166,11 +167,12 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
           {p.name}
         </nav>
         <div className="detail-layout">
-          <div className="detail-art">
+          <div className="detail-art" data-preview={!!p.size}>
             <div className="photo">
               <Photo product={p} priority />
             </div>
             <Save product={p} offer={offer} meta={meta} />
+            {p.size && <ArButton products={[p]} market={active.key} />}
           </div>
           <section>
             <h1>{label}</h1>

@@ -51,3 +51,6 @@ yarn-error.log*
 /cloudflare/dist/
 .cloudflare/
 .wrangler/
+
+# Self-hosted viewer copied from the locked packages at build time
+/public/ar/viewer/
