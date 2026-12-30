@@ -14,6 +14,7 @@ export type Offer = {
   key: Market;
   price: number;
   cny: number;
+  description?: string;
   unit: string;
   member?: boolean;
   expires?: string;

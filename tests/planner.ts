@@ -1,3 +1,6 @@
+import "./catalogSearch";
+import "./series";
+import "./nearBudget";
 import "./valueRank";
 import "./rankings";
 import "./history";

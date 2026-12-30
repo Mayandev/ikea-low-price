@@ -1,0 +1,53 @@
+.near-budget {
+  position: relative;
+  max-width: 430px;
+  margin: 20px auto 8px;
+  padding: 18px;
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  text-align: left;
+}
+.near-budget > strong {
+  display: block;
+  padding-right: 42px;
+  color: #9d470a;
+  font-size: 14px;
+}
+.near-budget .save {
+  display: flex;
+  margin: 0;
+  border: 1px solid var(--rule);
+}
+.near-budget .save[aria-pressed="false"]:not(:hover) {
+  color: var(--ink);
+}
+.near-budget .near-product {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 28% minmax(0, 1fr);
+  gap: 14px;
+  margin: 18px 0;
+  color: var(--ink);
+}
+.near-product:hover h3 {
+  color: var(--blue);
+}
+.near-product p {
+  margin: 4px 0 10px;
+  overflow-wrap: anywhere;
+}
+.near-product .price-tag {
+  font-size: 18px;
+}
+.near-budget .near-raise {
+  width: 100%;
+  margin: 0;
+  padding: 11px 12px;
+  color: white;
+  background: var(--blue);
+  border-radius: 24px;
+  font-weight: 600;
+}
+.near-budget .near-raise:hover {
+  background: #063d93;
+}

@@ -74,6 +74,7 @@ function prepare() {
           key,
           price: r.price,
           unit: r.unit,
+          description: r.description,
           ...stats[key + "/" + id],
           cny:
             Math.round(

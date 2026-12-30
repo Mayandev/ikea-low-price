@@ -13,6 +13,8 @@ import "@/styles/alternatives.css";
 import "@/styles/history.css";
 import "@/styles/watch.css";
 import "@/styles/rankings.css";
+import "@/styles/series.css";
+import "@/styles/nearBudget.css";
 import { FavoriteProvider } from "@/components/world/Shell";
 
 export default function MyApp({ Component, pageProps }: AppProps) {

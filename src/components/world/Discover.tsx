@@ -19,13 +19,15 @@ import {
   marketDate,
   isMarket,
   defaultMarket,
-  normalize,
   perPage,
   Product,
   Meta,
 } from "@/world";
 import { useMarket } from "./useMarket";
-import { labels } from "@/labels";
+import { productMatcher } from "@/catalogSearch";
+import { groupSeries } from "@/series";
+import SeriesTile from "./SeriesTile";
+import NearBudget from "./NearBudget";
 import { useLocale } from "@/i18n";
 import {
   Favorites,
@@ -70,17 +72,20 @@ type Filter = {
   category: string;
   order: typeof orders[number];
   limit: number;
+  grouped: boolean;
 };
 const defaults: Filter = {
   q: "",
   category: "全部",
   order: orders[0],
   limit: perPage,
+  grouped: false,
 };
 type Query = Record<string, string | string[] | undefined>;
 function readFilters(params: Query, budget?: Budget): Filter {
   const { q, category, order, limit } = params;
   return {
+    grouped: params.group === "series",
     q: typeof q === "string" ? q : "",
     category:
       budget && budget.department !== "all"
@@ -234,6 +239,7 @@ export default function Discover({
     if (!page && (base === "/" || saved)) query.market = market;
     if (ceiling && !page) query.max = String(ceiling);
     if (next.q) query.q = next.q;
+    if (regional && next.grouped) query.group = "series";
     if (department !== "all" && department !== page?.department)
       query.category = department;
     if (next.order !== defaults.order) query.order = next.order;
@@ -264,32 +270,33 @@ export default function Discover({
     () => (index || initial).filter((p) => inSection(p, scope, ids)),
     [index, initial, ids, scope]
   );
-  const results = useMemo(() => {
-    const query = normalize(q);
-    const list = catalogue.filter(
+  // Preserve all non-price filters when looking for the nearest higher price.
+  const matched = useMemo(() => {
+    const matches = productMatcher(q, compare ? undefined : market);
+    return catalogue.filter(
       (p) =>
         (!saved || inSection(p, market)) &&
         (!recent || current(p, scope).added) &&
-        (!max || current(p, scope).price <= max) &&
         (!drops || current(p, scope).drop) &&
         (!regional || order !== "tracked" || current(p, scope).history) &&
         (category === "全部" || p.category === category) &&
-        (!query ||
-          normalize(
-            [
-              p.id,
-              p.name,
-              p.cnName,
-              p.cnDescription,
-              p.label,
-              p.category,
-              p.type,
-              p.deType,
-              ...(labels[p.label] || []),
-              ...(labels[p.category] || []),
-            ].join(" ")
-          ).includes(query))
+        matches(p)
     );
+  }, [
+    catalogue,
+    q,
+    compare,
+    market,
+    saved,
+    recent,
+    scope,
+    drops,
+    regional,
+    order,
+    category,
+  ]);
+  const results = useMemo(() => {
+    const list = matched.filter((p) => !max || current(p, scope).price <= max);
     if (order === orders[1] || order === orders[2]) {
       const price = (p: Product) =>
         compare ? p.offers[0].cny : current(p, market).price;
@@ -310,21 +317,13 @@ export default function Discover({
       list.sort((a, b) => b.offers.length - a.offers.length);
     else if (saved) list.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
     return list;
-  }, [
-    catalogue,
-    scope,
-    ids,
-    category,
-    order,
-    regional,
-    saved,
-    q,
-    drops,
-    max,
-    recent,
-    compare,
-    market,
-  ]);
+  }, [matched, max, scope, order, compare, market, recent, drops, saved, ids]);
+  const grouped = regional && filters.grouped;
+  const groups = useMemo(
+    () => (grouped ? groupSeries(results, market) : undefined),
+    [grouped, results, market]
+  );
+  const rowCount = groups ? groups.length : results.length;
   useSearchAnalytics(
     q,
     index ? results.length : undefined,
@@ -359,6 +358,7 @@ export default function Discover({
     departmentKey(category) !== (budget?.department || "all");
   const marketQuery = {
     ...(q && { q }),
+    ...(grouped && { group: "series" }),
     ...(category !== "全部" && { category: departmentKey(category) }),
     ...(order !== orders[0] && order !== "tracked" && { order }),
   };
@@ -515,6 +515,22 @@ export default function Discover({
                 </button>
               ))}
             </nav>
+            {regional && (
+              <button
+                type="button"
+                className="series-toggle"
+                aria-label={t("groupSeries")}
+                title={t("groupSeries")}
+                aria-pressed={grouped}
+                onClick={() => {
+                  track("group_series", { market, enabled: !grouped });
+                  update({ grouped: !grouped });
+                }}
+              >
+                <Icon name="layers" size={18} />
+                <span>{t("groupSeries")}</span>
+              </button>
+            )}
             <label className="sort">
               <Icon name="sort" size={18} />
               <span>{t(order)}</span>
@@ -542,19 +558,25 @@ export default function Discover({
             </label>
           </div>
         )}
-        {!emptyRanking && extraFilters && (
+        {!emptyRanking && (extraFilters || grouped) && (
           <div className="results-line">
             <span aria-live="polite">
               {q && `“${q}” · `}
               {max > 0 && t("within", amount(market, max)) + " · "}
-              {index ? t("results", results.length) : t("loading")}
+              {!index
+                ? t("loading")
+                : groups
+                ? t("groupCount", groups.length, results.length)
+                : t("results", results.length)}
               {compare &&
                 (order === orders[1] || order === orders[2]) &&
                 " · " + t("sorted")}
             </span>
-            <button onClick={() => update(defaults, 0)}>
-              {t("clear")} <Icon name="close" size={15} />
-            </button>
+            {extraFilters && (
+              <button onClick={() => update({ ...defaults, grouped }, 0)}>
+                {t("clear")} <Icon name="close" size={15} />
+              </button>
+            )}
           </div>
         )}
         {failed && (
@@ -572,16 +594,33 @@ export default function Discover({
             <ListRows products={shown} market={market} />
           ) : (
             <div className="product-grid">
-              {shown.map((p, i) => (
-                <Tile
-                  key={p.id}
-                  product={p}
-                  meta={meta}
-                  section={scope}
-                  added={recent ? current(p, scope).added : undefined}
-                  priority={i < 4}
-                />
-              ))}
+              {groups
+                ? groups
+                    .slice(0, limit)
+                    .map((products, i) => (
+                      <SeriesTile
+                        key={market + "/" + products[0].id}
+                        products={products}
+                        meta={meta}
+                        market={market}
+                        added={
+                          recent
+                            ? current(products[0], market).added
+                            : undefined
+                        }
+                        priority={i < 4}
+                      />
+                    ))
+                : shown.map((p, i) => (
+                    <Tile
+                      key={p.id}
+                      product={p}
+                      meta={meta}
+                      section={scope}
+                      added={recent ? current(p, scope).added : undefined}
+                      priority={i < 4}
+                    />
+                  ))}
             </div>
           )
         ) : (
@@ -628,6 +667,15 @@ export default function Discover({
                       : t("noResults")}
                   </h2>
                 )}
+                {regional && max > 0 && (
+                  <NearBudget
+                    products={matched}
+                    market={market}
+                    max={max}
+                    meta={meta}
+                    onRaise={(amount) => update({}, amount)}
+                  />
+                )}
                 {regional && market === "cn" && q && locale === "zh-CN" && (
                   <Link href={{ pathname: "/cn", query: { q } }}>
                     在中国指南中查旧货号 →
@@ -653,14 +701,14 @@ export default function Discover({
             )}
           </div>
         )}
-        {results.length > limit && (
+        {rowCount > limit && (
           <button
             className="load-more"
             onClick={() => update({ limit: limit + perPage })}
           >
             {t("more")}{" "}
             <span>
-              {shown.length} / {results.length}
+              {limit} / {rowCount}
             </span>
             <Icon name="down" size={16} />
           </button>

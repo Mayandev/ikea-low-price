@@ -1780,3 +1780,44 @@ html:not([lang="zh-CN"]) .hero-text {
     overflow-wrap: anywhere;
   }
 }
+
+.series-toggle {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  margin-left: auto;
+  min-height: 36px;
+  padding: 6px 12px;
+  color: #415269;
+  border: 1px solid var(--rule);
+  border-radius: 24px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.series-toggle[aria-pressed="true"] {
+  background: #eaf3ff;
+  color: var(--blue);
+  border-color: #98bff4;
+}
+.series-toggle:hover {
+  border-color: var(--blue);
+}
+@media (max-width: 760px) {
+  .series-toggle {
+    padding: 8px;
+    border-radius: 50%;
+  }
+  .series-toggle span {
+    display: none;
+  }
+}
+@media (min-width: 761px) {
+  html:not([lang="zh-CN"]) .controls .cats {
+    gap: 14px;
+  }
+  html:not([lang="zh-CN"]) .controls .cats button {
+    gap: 5px;
+    font-size: 14px;
+  }
+}

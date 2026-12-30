@@ -1,0 +1,83 @@
+.series-tile {
+  min-width: 0;
+}
+/* Share the standard tile's five rows plus one for the optional picker. */
+@supports (grid-template-rows: subgrid) {
+  .series-tile {
+    display: grid;
+    grid-row: span 6;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    margin-bottom: var(--card-gap);
+  }
+  .series-tile .product-card {
+    margin-bottom: 0;
+  }
+}
+.series-options {
+  display: flex;
+  align-self: start;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 11px;
+}
+.series-caption {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  color: #5a6d84;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.series-caption > span:first-child {
+  color: var(--ink);
+  font-weight: 600;
+}
+.series-options button {
+  width: 42px;
+  height: 42px;
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  background: #f6f8fa;
+}
+.series-options button:hover {
+  border-color: var(--blue);
+}
+.series-options button[aria-pressed="true"] {
+  border: 2px solid var(--blue);
+  background: white;
+  padding: 3px;
+}
+.series-options button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.series-options img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+.series-options .no-image {
+  display: block;
+  font-size: 9px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .series-options {
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .series-caption {
+    font-size: 11px;
+  }
+  .series-options button {
+    width: clamp(32px, calc((100% - 12px) / 4), 40px);
+    height: auto;
+    aspect-ratio: 1;
+  }
+}

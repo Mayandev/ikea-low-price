@@ -35,6 +35,7 @@ for (const [key, rows] of Object.entries({
     count++;
     assert.equal(offer.price, r.price);
     assert.equal(offer.unit, r.unit);
+    if (key !== "cn") assert.equal(offer.description, r.description);
     const currency = key === "cn" ? "CNY" : markets[key].currency;
     assert(
       Math.abs(offer.cny - (r.price * meta.rates.CNY) / meta.rates[currency]) <
