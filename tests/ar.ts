@@ -8,6 +8,7 @@ import {
   arPath,
   arVariant,
   asset,
+  canPreview,
   furnitureType,
   placementNote,
   layout,
@@ -62,7 +63,22 @@ const shelf = item("20307867");
 const pair = [table, shelf];
 assert.equal(asset(table), asset(item("00576318")));
 assert.notEqual(asset(table), asset(item("20569977")));
-assert.equal(asset(item("20593454")), "/ar/frames/153-197-102");
+assert.equal(asset(item("20593454")), "/ar/models/20593454");
+assert.equal(canPreview(item("20593454")), true);
+assert.equal(asset(item("20434832")), asset(item("20469421")));
+assert.notEqual(asset(item("60180885")), asset(item("19440848"))); // lid
+assert.notEqual(asset(item("70590764")), asset(item("40590765"))); // finish
+assert.equal(placementNote(item("60480544")), "arBasketHandle");
+assert.equal(placementNote(item("80217798")), "arFoldingChair");
+assert.equal(placementNote(item("30303736")), "arRail");
+assert.equal(furnitureType({ label: "收纳盒" }), "organizers");
+assert.equal(furnitureType({ name: "JONAXEL", label: "收纳用品" }), "storage");
+// Fit checks still work for a new measured item that has no model yet.
+// It must not enter the viewer, even through an old shared scene.
+const unmodeled = { ...table, id: "00000000" };
+assert.equal(canPreview(unmodeled), false);
+assert.throws(() => asset(unmodeled), /Unavailable AR model/);
+assert.throws(() => resolveScene([unmodeled.id], [unmodeled], "cn"));
 assert.deepEqual(layout([table], 20).size, table.size);
 assert.deepEqual(layout(pair, 5).size, { w: 78.7, d: 28, h: 100.6 });
 assert.deepEqual(
@@ -136,13 +152,12 @@ for (const id of lightModels) assert.equal(assets[id], id);
 assert.equal(new Set(lightModels).size, lightModels.length);
 const unused = new Set(models.map((file) => "/ar/models/" + file));
 for (const [id, cm] of Object.entries(dimensions)) {
-  const path = asset(item(id as keyof typeof dimensions));
+  const product = item(id as keyof typeof dimensions);
+  if (!canPreview(product)) continue;
+  const path = asset(product);
   const glb = path + ".glb";
   assert(existsSync("public" + path + ".usdz"), path);
-  if (path.startsWith("/ar/frames/")) {
-    assert(existsSync("public" + glb), glb);
-    continue;
-  }
+  assert(path.startsWith("/ar/models/"), id);
   const mm = cm.map((n) => Math.round(n * 10));
   assert.deepEqual(modelSize("public" + glb), mm, id);
   unused.delete(glb);

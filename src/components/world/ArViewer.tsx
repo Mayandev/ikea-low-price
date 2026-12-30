@@ -105,7 +105,6 @@ function Arrangement({
   const group = items.length > 1;
   const scene = useMemo(() => layout(items, gap), [items, gap]);
   const notes = Array.from(new Set(items.map(placementNote)));
-  const framed = scene.parts.some((p) => p.path.startsWith("/ar/frames/"));
   const link = url(arPath(items, market, gap));
   const description = (p: Measured) =>
     arVariant(p, market, locale) || productLabel(p);
@@ -186,7 +185,7 @@ function Arrangement({
         </dl>
         <p className="ar-note">
           {notes.map((note) => note && <strong key={note}>{t(note)} </strong>)}
-          {t(framed ? "arOutline" : "arInfo")} {t("arVerify")}
+          {t("arInfo")} {t("arVerify")}
         </p>
       </div>
       <Preview
@@ -197,7 +196,7 @@ function Arrangement({
         market={market}
         link={link}
         label={label}
-        badge={group ? t("arGroup") : t(framed ? "arFrame" : "arModel")}
+        badge={group ? t("arGroup") : t("arModel")}
       />
     </div>
   );
@@ -389,7 +388,12 @@ function Preview({
               >
                 {/* Quick Look requires an image child. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img alt="" src="/favicon.ico" width="20" height="20" />
+                <img
+                  alt=""
+                  src="/favicon/favicon-48x48.png?v=2"
+                  width="20"
+                  height="20"
+                />
                 {t("arPlace")}
               </a>
             ) : (

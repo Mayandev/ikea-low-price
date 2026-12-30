@@ -24,7 +24,7 @@ async function get(path) {
   return r.text();
 }
 async function check() {
-  assert((await get("/favicon/furniradar.svg")).includes("<svg"));
+  assert((await get("/favicon/furniradar.svg?v=2")).includes("<svg"));
   const robots = await get("/robots.txt");
   assert(
     robots.includes("Sitemap: " + origin + "/sitemap.xml"),
@@ -84,7 +84,7 @@ async function check() {
     const html = await get(page);
     checkLowPrice(page, html);
     assert(
-      html.includes('href="/favicon/furniradar.svg"'),
+      html.includes('href="/favicon/furniradar.svg?v=2"'),
       page + " missing favicon"
     );
     assert(html.includes('class="price-tag"'), page + " missing prices");

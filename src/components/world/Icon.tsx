@@ -70,27 +70,3 @@ export function Icon({
     </svg>
   );
 }
-export function Mark() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="42"
-      height="42"
-      viewBox="0 0 48 48"
-      fill="none"
-    >
-      <circle cx="22" cy="24" r="18" fill="#1156C3" />
-      <g transform="rotate(24 22 24)" stroke="white" strokeWidth="1.65">
-        <ellipse cx="22" cy="24" rx="8.2" ry="17.5" />
-        <path d="M4 24h36M7 15q15 4 30 0M7 33q15-4 30 0" />
-      </g>
-      <circle cx="22" cy="24" r="17.4" stroke="#1156C3" strokeWidth="2" />
-      <path
-        d="M37 1q1.5 9 11 11-9.5 1.5-11 11-2-9.5-11-11Q35.5 10 37 1Z"
-        fill="#ffcf21"
-        stroke="white"
-        strokeWidth="1.4"
-      />
-    </svg>
-  );
-}

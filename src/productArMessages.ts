@@ -17,12 +17,6 @@ export const productArMessages = {
     "3Dモデルを回転したり、ARで実寸を確認したりできます。",
     "Drehe das 3D-Modell oder teste es in AR.",
   ],
-  productArFrame: [
-    "用 AR 尺寸框查看占地和高度。",
-    "Check the fit with an AR outline.",
-    "ARのサイズ枠で設置面積と高さを確認できます。",
-    "Prüfe den Platzbedarf mit dem AR-Maßrahmen.",
-  ],
   productArBrowse: [
     "更多支持 AR 预览的宜家商品",
     "More IKEA products to try in AR",

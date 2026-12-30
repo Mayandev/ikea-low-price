@@ -20,8 +20,7 @@
   flex: none;
 }
 .wordmark {
-  gap: 5px;
-  margin-left: -3px;
+  gap: 8px;
   font: 700 26px/1 Arial, sans-serif;
   letter-spacing: -1.2px;
 }
@@ -205,9 +204,9 @@
     font-size: 21px;
     margin-right: auto;
   }
-  .wordmark svg {
-    width: 34px;
-    height: 34px;
+  .wordmark img {
+    width: 28px;
+    height: 28px;
   }
   .search-box {
     order: 2;
@@ -258,7 +257,7 @@
   }
   .top-line .wordmark {
     font-size: 19px;
-    gap: 3px;
+    gap: 6px;
   }
   .top-line .market-picker {
     font-size: 12px;
@@ -278,7 +277,8 @@
   .top-line .market-picker .flag {
     display: none;
   }
-  .top-line .wordmark svg {
-    width: 28px;
+  .top-line .wordmark img {
+    width: 23px;
+    height: 23px;
   }
 }

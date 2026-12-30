@@ -74,7 +74,7 @@ for (const { locale, path } of pages) {
   checkLowPrice(localPath(locale, path), html);
   assert.equal(
     one(/<link rel="icon" type="image\/svg\+xml" sizes="any" href="([^"]+)"/g),
-    "/favicon/furniradar.svg"
+    "/favicon/furniradar.svg?v=2"
   );
   assert(html.includes('class="price-tag"'), route + " missing price tag");
   function one(pattern) {
@@ -143,7 +143,7 @@ for (const { locale, path } of pages) {
         assert.equal(schema[key], undefined, route + " unverified " + key);
       }
     }
-    if (product.size) {
+    if (product.size && models[product.id]) {
       const size =
         ["w", "d", "h"]
           .map((axis) => product.size[axis].toLocaleString(locale))
@@ -155,9 +155,8 @@ for (const { locale, path } of pages) {
         description.includes(size) && schema.description.includes(size),
         route
       );
-      const preview = models[product.id] ? "model" : "frame";
       const note = one(/(<p [^>]*data-ar-preview="[^"]+"[^>]*>[\s\S]*?<\/p>)/g);
-      assert(note.includes('data-ar-preview="' + preview + '"'), route);
+      assert(note.includes('data-ar-preview="model"'), route);
       assert(note.includes(arLink), route + " missing AR guide link");
     } else {
       assert(!html.includes("data-ar-preview="), route);
@@ -183,7 +182,7 @@ for (const { locale, path } of pages) {
   if (path === "/ikea-ar") {
     const market = defaultMarkets[locale];
     const local = products.filter(
-      (p) => p.size && p.offers.some((o) => o.key === market)
+      (p) => p.size && models[p.id] && p.offers.some((o) => o.key === market)
     );
     const cards = Array.from(
       html.matchAll(

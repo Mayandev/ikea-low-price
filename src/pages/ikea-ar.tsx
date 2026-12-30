@@ -6,7 +6,6 @@ import {
   arVariant,
   defaultGap,
   furnitureType,
-  hasModel,
   layout,
   Measured,
 } from "@/ar";
@@ -32,13 +31,20 @@ export function getStaticProps() {
 
 const path = "/ikea-ar";
 const batch = 12;
-const types = ["all", "sofas", "tables", "storage", "beds", "seating"] as const;
+const types = [
+  "all",
+  "sofas",
+  "tables",
+  "storage",
+  "beds",
+  "seating",
+  "organizers",
+] as const;
 
 // Show one of each series first, with the two examples followed by other models.
 function featured(items: Measured[]) {
   const seen = new Set<string>();
   const score = (p: Measured) => {
-    if (!hasModel(p)) return 4;
     if (p.name === "KNARREVIK") return 0;
     if (p.name === "BAGGEBO" && p.label === "书柜") return 1;
     if (p.name === "GLOSTAD" && p.label === "沙发") return 2;
@@ -70,7 +76,6 @@ export default function ArFinder({
   const space = readSpace(router.query);
   const requested = readMax(router.query.max, market);
   const max = levels[market].includes(requested) ? requested : 0;
-  const models = router.query.models === "1";
   const cheapest = router.query.sort === "low";
   const local = featured(items.filter((p) => inSection(p, market)));
   const categories = types.filter(
@@ -79,14 +84,13 @@ export default function ArFinder({
   const selected =
     categories.find((type) => router.query.type === type) || "all";
   const example = local.find((p) => p.name === "KNARREVIK");
-  const second = local.find((p) => p.name === "BAGGEBO" && hasModel(p));
+  const second = local.find((p) => p.name === "BAGGEBO");
   const pair = example && second && [example, second];
   const price = (p: Measured) => current(p, market).price;
   const candidates = local.filter(
     (p) =>
       (selected === "all" || furnitureType(p) === selected) &&
-      (!max || price(p) <= max) &&
-      (!models || hasModel(p))
+      (!max || price(p) <= max)
   );
   const matches = candidates.filter((p) => fits(p.size, space));
   if (cheapest) matches.sort((a, b) => price(a) - price(b));
@@ -264,14 +268,6 @@ export default function ArFinder({
               {t("results", matches.length)} · {copy.dimensions}
             </span>
             {space && <SpaceLimits space={space} clear={() => apply()} />}
-            <label>
-              <input
-                type="checkbox"
-                checked={models}
-                onChange={() => update({ models: models ? undefined : "1" })}
-              />
-              {copy.models}
-            </label>
           </div>
           <div className={css.grid}>
             {visible.map((p, i) => {
@@ -291,9 +287,7 @@ export default function ArFinder({
                     >
                       <div className="photo">
                         <Photo product={p} priority={i < 4} />
-                        <span className={css.badge} data-model={hasModel(p)}>
-                          {t(hasModel(p) ? "arModel" : "arFrame")}
-                        </span>
+                        <span className={css.badge}>{t("arModel")}</span>
                       </div>
                       <h3>
                         {p.name} <span>{variant(p)}</span>

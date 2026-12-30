@@ -1,21 +1,25 @@
 import catalogModels from "../data/ar-models.json";
-import { axes, productHref, Size } from "./fit";
+import { productHref, Size } from "./fit";
 import type { Market, Product } from "./world";
 
 export type Measured = Product & { size: Size };
-export function measured(p: Product): p is Measured {
-  return !!p.size;
-}
 
 // Regional SKUs can share the same model only for identical variants.
 // Keep leading zeros. Model dimensions are checked against the catalog in CI.
 const models: Record<string, string> = catalogModels;
 
-export function hasModel({ id }: Pick<Product, "id">) {
-  return !!models[id];
+// A verified size alone enables fit checks, not a 3D preview.
+export function canPreview(p: Product): p is Measured {
+  return !!p.size && !!models[p.id];
 }
 
-export function furnitureType({ label }: Pick<Product, "label">) {
+export function furnitureType({
+  label,
+  name,
+}: Pick<Product, "label"> & Partial<Pick<Product, "name">>) {
+  if (name === "JONAXEL" || name === "BESTÅ" || label === "鞋架")
+    return "storage";
+  if (/收纳/.test(label)) return "organizers";
   if (label === "沙发" || label === "沙发床") return "sofas";
   if (/桌|茶几/.test(label)) return "tables";
   if (/柜|置物架/.test(label)) return "storage";
@@ -26,7 +30,7 @@ export function furnitureType({ label }: Pick<Product, "label">) {
 // Retain colour and finish, omitting the nominal size. The measured outer
 // dimensions are displayed separately and can differ from the product name.
 export function arVariant(p: Product, market: Market, locale: string) {
-  if (market === "cn" && locale === "zh-CN" && hasModel(p)) {
+  if (market === "cn" && locale === "zh-CN" && canPreview(p)) {
     return p.cnDescription?.split(/，\s*\d+(?:[.,]\d+)?[x×\s]/)[0];
   }
 }
@@ -45,11 +49,18 @@ const wallUnits = new Set([
   "90500277",
   "10470830",
   "10569096",
+  "00610770", // GREJIG wall pockets
+  "00633494",
+  "10136512", // VARIERA bag dispenser
 ]);
 
 export function placementNote(p: Product) {
   const model = models[p.id];
   if (!model) return;
+  if (model === "60480544") return "arBasketHandle";
+  if (model === "80217798") return "arFoldingChair";
+  if (model === "30303736" || model === "70443928") return "arRail";
+  if (p.name === "PÅLYCKE") return "arClip";
   if (wallUnits.has(model)) return "arWallUnit";
   if (p.name === "TRONES") return "arTrones";
   if (p.name === "HAMMARN") return "arHammarn";
@@ -58,13 +69,14 @@ export function placementNote(p: Product) {
   if (p.name === "TÄRNÖ" || p.name === "PLUTTEN") return "arUnfolded";
   if (p.name === "TUFFING") return "arLadder";
   if (p.label === "办公椅") return "arOfficeChair";
+  if (p.label === "鞋架") return;
   if (furnitureType(p) === "storage" || p.name === "SUNNERSTA")
     return "arAnchor";
 }
 
-export function asset({ id, size }: Pick<Measured, "id" | "size">) {
-  if (models[id]) return "/ar/models/" + models[id];
-  return "/ar/frames/" + axes.map((k) => Math.round(size[k] * 10)).join("-");
+export function asset({ id }: Pick<Product, "id">) {
+  if (!models[id]) throw new Error("Unavailable AR model: " + id);
+  return "/ar/models/" + models[id];
 }
 
 export const gaps = [0, 5, 10, 20];
@@ -131,7 +143,7 @@ export function resolveScene(
 ) {
   return ids.map((id) => {
     const p = products.find((item) => item.id === id);
-    if (!p || !measured(p) || !p.offers.some((o) => o.key === market))
+    if (!p || !canPreview(p) || !p.offers.some((o) => o.key === market))
       throw new Error("Unavailable AR item");
     return p;
   });

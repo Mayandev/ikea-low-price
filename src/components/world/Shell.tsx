@@ -20,7 +20,7 @@ import {
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { siteUrl } from "@/const";
+import { brandIcon, siteUrl } from "@/const";
 import {
   Market,
   Offer,
@@ -35,7 +35,7 @@ import {
   current,
   Meta,
 } from "@/world";
-import { Icon, Mark } from "./Icon";
+import { Icon } from "./Icon";
 
 const storageKey = "ikea-low-price.saved";
 const countsKey = storageKey + ".quantities";
@@ -225,7 +225,8 @@ export function Header({
       <div className="world-wrap top-line">
         <Link href="/">
           <a className="wordmark">
-            <Mark />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={brandIcon} alt="" width="34" height="34" />
             FurniRadar
           </a>
         </Link>

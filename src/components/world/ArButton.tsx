@@ -1,7 +1,7 @@
 import dynamic from "next/dynamic";
 import { useRouter } from "next/router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { arVariant, hasModel, measured, Measured, parseScene } from "@/ar";
+import { arVariant, canPreview, Measured, parseScene } from "@/ar";
 import { useLocale } from "@/i18n";
 import { event as track } from "@/utils/ga";
 import type { Market, Product } from "@/world";
@@ -29,7 +29,7 @@ const ArViewer = dynamic(() => import("./ArViewer"), {
 type Props = { products: Product[]; market: Market; saved?: boolean };
 
 export default function ArButton({ products, market, saved }: Props) {
-  const options = products.filter(measured);
+  const options = products.filter(canPreview);
   if (options.length < (saved ? 2 : 1)) return null;
   return <PreviewButton options={options} market={market} saved={saved} />;
 }
@@ -47,13 +47,7 @@ function PreviewButton({
   >(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const finder = router.pathname === "/ikea-ar";
-  const title = t(
-    saved
-      ? "arGroup"
-      : !finder && hasModel(options[0])
-      ? "arTryModel"
-      : "arHome"
-  );
+  const title = t(saved ? "arGroup" : finder ? "arHome" : "arTryModel");
 
   useEffect(() => {
     if (saved || router.pathname !== "/product/[id]" || !router.isReady) return;

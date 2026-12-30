@@ -3,13 +3,12 @@ export const arGuide = {
   "zh-CN": {
     title: "宜家 AR 家具试摆｜按尺寸找放得下的 IKEA 低价好物 - FurniRadar",
     description:
-      "想知道宜家的沙发、桌子或柜子放得下吗？按宽度、深度和高度筛选当地低价商品，查看价格、3D 模型或尺寸框。用手机 AR 预览实际大小，也能计算两三件家具并排需要多宽。",
+      "想知道宜家的沙发、桌子或柜子放得下吗？按宽度、深度和高度筛选当地低价商品，查看价格和 3D 模型。用手机 AR 预览实际大小，也能计算两三件家具并排需要多宽。",
     heading: "宜家 AR 家具试摆",
     lead: "选好家具类型，再按尺寸和预算筛选。手机可实景试摆，电脑可看立体模型和占地。",
     example: "试摆示例",
     caption: "仅预览家具本体",
     items: "可试摆的商品",
-    models: "只看 3D 模型",
     types: {
       all: "全部",
       sofas: "沙发",
@@ -17,6 +16,7 @@ export const arGuide = {
       storage: "柜架",
       beds: "床具",
       seating: "座椅",
+      organizers: "收纳用品",
     },
     dimensions: "宽 × 深 × 高",
     pair: "两件并排，要留多宽？",
@@ -30,8 +30,8 @@ export const arGuide = {
         "点「在我家看看」，再点「按实际尺寸摆放」。iPhone 建议用 Safari 打开，安卓手机建议用 Chrome。允许相机访问后，对准光线充足的平面并缓慢移动。电脑上可以先旋转查看，再扫码接着试。",
       ],
       [
-        "蓝色尺寸框和简化模型有什么区别？",
-        "蓝框按商品的成品外尺寸绘制，黄色标记指向正面。简化模型还展示大致外形。两种都可以切换到俯视图查看占地，颜色、材质和细节请参考宜家商品页。",
+        "怎么查看商品的占地面积？",
+        "先在立体预览里拖动查看外形，再切换到俯视图，核对占地宽度和深度。模型按商品外尺寸制作，颜色、材质和细节请参考宜家商品页。",
       ],
       [
         "可以用相机测量房间吗？",
@@ -52,7 +52,6 @@ export const arGuide = {
     example: "Try an example",
     caption: "Furniture only",
     items: "Furniture and storage to try",
-    models: "3D models only",
     types: {
       all: "All",
       sofas: "Sofas",
@@ -60,6 +59,7 @@ export const arGuide = {
       storage: "Storage",
       beds: "Beds",
       seating: "Chairs",
+      organizers: "Organizers",
     },
     dimensions: "Width × depth × height",
     pair: "How wide are two pieces side by side?",
@@ -73,8 +73,8 @@ export const arGuide = {
         "Select “View in my space”, then “Place at actual size”. Try Safari on an AR-enabled iPhone or Chrome on a compatible Android phone. Allow camera access and move slowly over a well-lit surface. On a computer, rotate the preview and scan its QR code with your phone.",
       ],
       [
-        "What does the blue outline show?",
-        "The blue frame marks the outer dimensions of the assembled item. Yellow marks the front. A simplified model also shows its approximate shape. Both offer a top view of the footprint. Refer to the IKEA product page for colors, materials and details.",
+        "How do I check the footprint?",
+        "Rotate the 3D model to see its shape. Switch to the top view to check its width and depth. The model uses the outer dimensions. See IKEA for exact colors, materials and details.",
       ],
       [
         "Can I measure a space with my camera?",
@@ -95,7 +95,6 @@ export const arGuide = {
     example: "試し置きの例",
     caption: "家具本体のみ",
     items: "試し置きできる商品",
-    models: "3Dモデルのみ",
     types: {
       all: "すべて",
       sofas: "ソファ",
@@ -103,6 +102,7 @@ export const arGuide = {
       storage: "収納",
       beds: "ベッド",
       seating: "チェア",
+      organizers: "収納用品",
     },
     dimensions: "幅 × 奥行き × 高さ",
     pair: "2点並べると幅はどれくらい？",
@@ -116,8 +116,8 @@ export const arGuide = {
         "「部屋に置いてみる」から「実寸で置く」を選びます。AR対応のiPhoneならSafari、AndroidならChromeをお試しください。カメラを許可し、明るい平面に向けてゆっくり動かします。パソコンではQRコードをスマホで読み取れます。",
       ],
       [
-        "青い枠と簡易モデルの違いは？",
-        "青い枠が完成品の外寸、黄色の印が正面です。簡易モデルではおおよその形もわかります。どちらも真上から見て設置面積を確認できます。色や素材はイケアの商品ページでご確認ください。",
+        "設置スペースはどう確認できますか？",
+        "3Dモデルを回転して形を確認し、真上からの表示に切り替えて幅と奥行きを確認できます。モデルは外寸に基づいています。色や素材などはイケアの商品ページでご確認ください。",
       ],
       [
         "カメラでスペースを測れますか？",
@@ -138,7 +138,6 @@ export const arGuide = {
     example: "Beispiel ansehen",
     caption: "Nur das Möbelstück",
     items: "Möbel und Aufbewahrung",
-    models: "Nur 3D-Modelle",
     types: {
       all: "Alle",
       sofas: "Sofas",
@@ -146,6 +145,7 @@ export const arGuide = {
       storage: "Schränke & Regale",
       beds: "Betten",
       seating: "Stühle",
+      organizers: "Ordnungshelfer",
     },
     dimensions: "Breite × Tiefe × Höhe",
     pair: "Wie viel Platz brauchen zwei Möbel nebeneinander?",
@@ -159,8 +159,8 @@ export const arGuide = {
         "Wähle „Im Raum ansehen“ und dann „In Originalgröße platzieren“. Nutze Safari auf einem AR-fähigen iPhone oder Chrome auf einem kompatiblen Android-Handy. Erlaube die Kamera und bewege das Handy langsam über eine helle Fläche. Am Computer kannst du den QR-Code mit dem Handy scannen.",
       ],
       [
-        "Was zeigt der blaue Rahmen?",
-        "Blau markiert die Außenmaße des aufgebauten Artikels, Gelb die Vorderseite. Das vereinfachte Modell zeigt zusätzlich die ungefähre Form. Beide bieten eine Draufsicht. Farben, Materialien und Details findest du auf der IKEA Produktseite.",
+        "Wie prüfe ich die Stellfläche?",
+        "Drehe das 3D-Modell und prüfe Breite und Tiefe in der Draufsicht. Das Modell basiert auf den Außenmaßen. Farben, Materialien und Details findest du auf der IKEA Produktseite.",
       ],
       [
         "Kann ich mit der Kamera messen?",

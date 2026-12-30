@@ -1,7 +1,7 @@
 import NextDocument, { Html, Head, Main, NextScript } from "next/document";
 import React from "react";
 import { pauseKey } from "@/utils/ga";
-import { siteUrl } from "@/const";
+import { brandIcon, siteUrl } from "@/const";
 
 const measurementId = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS;
 
@@ -14,28 +14,23 @@ class Document extends NextDocument {
             rel="icon"
             type="image/png"
             sizes="48x48"
-            href="/favicon/favicon-48x48.png"
+            href="/favicon/favicon-48x48.png?v=2"
           />
-          <link
-            rel="icon"
-            type="image/svg+xml"
-            sizes="any"
-            href="/favicon/furniradar.svg"
-          />
+          <link rel="icon" type="image/svg+xml" sizes="any" href={brandIcon} />
           <link
             rel="apple-touch-icon"
             sizes="180x180"
-            href="/favicon/apple-touch-icon.png"
+            href="/favicon/apple-touch-icon.png?v=2"
           />
           <link
             rel="mask-icon"
-            href="/favicon/safari-pinned-tab.svg"
+            href="/favicon/safari-pinned-tab.svg?v=2"
             color="#1156c3"
           />
-          <link rel="manifest" href="/favicon/site.webmanifest" />
+          <link rel="manifest" href="/favicon/site.webmanifest?v=2" />
           <meta
             name="msapplication-config"
-            content="/favicon/browserconfig.xml"
+            content="/favicon/browserconfig.xml?v=2"
           />
           {process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION && (
             <meta

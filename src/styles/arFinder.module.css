@@ -47,8 +47,7 @@
 .demo,
 .filters,
 .toolbar,
-.summary,
-.summary label {
+.summary {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -123,17 +122,6 @@
   font-size: 13px;
   color: var(--sub);
 }
-.summary label {
-  gap: 7px;
-  cursor: pointer;
-  margin-left: auto;
-  color: var(--ink);
-}
-.summary input {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--blue);
-}
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -191,10 +179,6 @@
   line-height: 1.3;
   padding: 5px 9px;
   border-radius: 8px;
-  color: #526379;
-  background: #e8ebf0;
-}
-.badge[data-model="true"] {
   background: #dfebff;
   color: #074eae;
 }
@@ -330,9 +314,6 @@
     font-size: 12px;
     gap: 8px;
   }
-  .summary label {
-    min-height: 28px;
-  }
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 22px 12px;
@@ -390,6 +371,12 @@
   }
   .faq {
     margin-top: 30px;
+  }
+}
+@media (max-width: 420px) {
+  .types:lang(zh-CN) button {
+    flex: 1 0 21%;
+    min-height: 40px;
   }
 }
 @media (max-width: 390px) {

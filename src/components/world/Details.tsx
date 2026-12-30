@@ -1,5 +1,5 @@
 import ArButton from "./ArButton";
-import { hasModel, measured, placementNote } from "@/ar";
+import { canPreview, placementNote } from "@/ar";
 import { axes, productHref, readSpace } from "@/fit";
 import { ProductFit } from "./SpaceFit";
 import PriceTag from "@/components/PriceTag";
@@ -83,23 +83,22 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
     productLabel(p);
   const sku = formatId(p.id);
   const regions = join(sources.map((s) => t(s.key)));
-  const preview = measured(p) ? (hasModel(p) ? "model" : "frame") : undefined;
+  const preview = canPreview(p);
   const placement = placementNote(p);
-  const arNote = preview
-    ? t(preview === "model" ? "productArModel" : "productArFrame")
-    : "";
+  const arNote = t("productArModel");
   const { size } = p;
-  const description = size
-    ? t(
-        "productArDescription",
-        label,
-        sku,
-        regions,
-        axes.map((axis) => size[axis].toLocaleString(locale)).join(" × ") +
-          " cm",
-        arNote
-      )
-    : t("productDescription", label, sku, regions);
+  const description =
+    size && preview
+      ? t(
+          "productArDescription",
+          label,
+          sku,
+          regions,
+          axes.map((axis) => size[axis].toLocaleString(locale)).join(" × ") +
+            " cm",
+          arNote
+        )
+      : t("productDescription", label, sku, regions);
   const schema = {
     "@type": "Product",
     name: label,
@@ -174,7 +173,7 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
   return (
     <div className="world">
       <Seo
-        title={t(size ? "productArTitle" : "productTitle", label, sku)}
+        title={t(preview ? "productArTitle" : "productTitle", label, sku)}
         path={path}
         image={p.image}
         description={description}
@@ -190,12 +189,12 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
           {p.name}
         </nav>
         <div className="detail-layout">
-          <div className="detail-art" data-preview={!!p.size}>
+          <div className="detail-art" data-preview={preview}>
             <div className="photo">
               <Photo product={p} priority />
             </div>
             <Save product={p} offer={offer} meta={meta} />
-            {p.size && <ArButton products={[p]} market={active.key} />}
+            {preview && <ArButton products={[p]} market={active.key} />}
           </div>
           <section>
             <h1>{label}</h1>
@@ -266,18 +265,16 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
                 </details>
               </div>
             )}
-            {size && (
-              <>
-                <ProductFit size={size} market={active.key} />
-                <p className="fineprint" data-ar-preview={preview}>
-                  {arNote} {placement && t(placement)}{" "}
-                  <Link href="/ikea-ar" prefetch={false}>
-                    <a className="font-semibold text-ikea-blue hover:underline">
-                      {t("productArBrowse")}
-                    </a>
-                  </Link>
-                </p>
-              </>
+            {size && <ProductFit size={size} market={active.key} />}
+            {preview && (
+              <p className="fineprint" data-ar-preview="model">
+                {arNote} {placement && t(placement)}{" "}
+                <Link href="/ikea-ar" prefetch={false}>
+                  <a className="font-semibold text-ikea-blue hover:underline">
+                    {t("productArBrowse")}
+                  </a>
+                </Link>
+              </p>
             )}
             <PriceWatch
               key={"watch-" + active.key}

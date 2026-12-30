@@ -1,5 +1,5 @@
 // Server only. Ship a small initial list in the HTML and fetch the searchable index separately.
-import { measured } from "../ar";
+import { canPreview } from "../ar";
 import { groupSeries } from "../series";
 import { buildValueRanks } from "../valueRank";
 import { List, Signal, officialPicks } from "../rankings";
@@ -33,12 +33,12 @@ const meta: Meta = read("data/index-meta.json");
 const byId = new Map(products.map((p) => [p.id, p]));
 export const productIds = Array.from(byId.keys());
 
-// Include the measured subset only. Region switching and fit checks work
+// Include the modeled subset only. Region switching and fit checks work
 // without another index request or the full offer histories.
 export function getArCatalog() {
   return {
     meta,
-    items: products.filter(measured).map((p) => ({
+    items: products.filter(canPreview).map((p) => ({
       id: p.id,
       name: p.name,
       label: p.label,
