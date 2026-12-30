@@ -427,12 +427,12 @@ export default function Discover({
               <strong>
                 <Icon name="star" size={18} />
                 {locale === "en" && section === "all"
-                  ? "FurniRadar"
+                  ? t("budgetNav")
                   : "IKEA Low Price"}
-              </strong>
+              </strong>{" "}
               <h1>
                 {budget ? title.replace(/(\d) (元|€)/, "$1\u00a0$2") : title}
-              </h1>
+              </h1>{" "}
             </div>
             <div className="discovery-room" aria-hidden="true" />
             {((!drops && !recent) || max > 0) && (

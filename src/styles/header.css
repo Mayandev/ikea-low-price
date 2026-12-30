@@ -252,7 +252,7 @@
     display: none;
   }
 }
-@media (max-width: 365px) {
+@media (max-width: 380px) {
   .top-line {
     column-gap: 6px;
   }
