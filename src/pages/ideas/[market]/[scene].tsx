@@ -1,3 +1,4 @@
+import { readLocal } from "@/localFilters";
 import ideas from "../../../../data/ideas.json";
 import IdeaPlanner, { IdeaItems } from "@/components/world/IdeaPlanner";
 import Link from "next/link";
@@ -36,6 +37,7 @@ const icons = { rental: "furniture", desk: "storage", bath: "bath" } as const;
 export default function Idea(props: IdeaItems) {
   const { market, scene, products, meta } = props;
   const router = useRouter();
+  const { budget, picks } = readLocal(router.query);
   useMarket(market);
   const { locale, t, amount, money, url } = useLocale();
   const plan = ideas[scene][market];
@@ -101,9 +103,7 @@ export default function Idea(props: IdeaItems) {
         <section className={"idea-hero idea-" + scene}>
           <div className="idea-copy">
             <strong className="eyebrow">IKEA Low Price · {t("ideas")}</strong>
-            <h1>
-              {router.query.budget || router.query.picks ? t(scene) : name}
-            </h1>
+            <h1>{budget || picks ? t(scene) : name}</h1>
             <p>{t(tips[scene])}</p>
           </div>
           <div className="idea-art" aria-hidden="true" />

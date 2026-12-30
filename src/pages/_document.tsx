@@ -1,3 +1,4 @@
+import { migrateFilters } from "@/localFilters";
 import NextDocument, { Html, Head, Main, NextScript } from "next/document";
 import React from "react";
 import { pauseKey } from "@/utils/ga";
@@ -10,6 +11,10 @@ class Document extends NextDocument {
     return (
       <Html>
         <Head>
+          <script
+            id="local-filters"
+            dangerouslySetInnerHTML={{ __html: migrateFilters }}
+          />
           <link
             rel="icon"
             type="image/png"

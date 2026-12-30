@@ -1,3 +1,4 @@
+import { readLocal } from "@/localFilters";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import Head from "next/head";
@@ -20,9 +21,7 @@ export default function Catalog({
   source,
 }: PageData) {
   const [query, setQuery] = useState("");
-  const {
-    query: { q },
-  } = useRouter();
+  const { q } = readLocal(useRouter().query);
   useEffect(() => setQuery(typeof q === "string" ? q : ""), [q]);
   const home = room === "all";
   const title = home

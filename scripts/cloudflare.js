@@ -23,8 +23,28 @@ function tree(source, dest) {
     if (file.name.startsWith(".")) continue;
     const src = path.join(source, file.name);
     const target = path.join(dest, file.name);
+    assert(!file.isSymbolicLink(), "Do not publish linked files: " + src);
     if (file.isDirectory()) tree(src, target);
-    else if (file.isFile()) copy(src, target);
+    else if (file.isFile()) {
+      if (
+        source === "public" &&
+        ["catalog.json", "roomMap.json"].includes(file.name)
+      )
+        continue;
+      // Default deny data exports, archives and build inputs. Next's own
+      // generated route data is copied below, separately from public assets.
+      if (src.startsWith("public/")) {
+        assert(
+          target === "market-index.json" ||
+            /\.(avif|css|glb|ico|jpe?g|png|svg|ttf|txt|usdz|webmanifest|webp|woff2?|xml)$/i.test(
+              target
+            ) ||
+            /^ar\/viewer\/model-viewer-[0-9.]+\.min\.js$/.test(target),
+          "Unexpected public asset: " + src
+        );
+      }
+      copy(src, target);
+    }
   }
 }
 fs.rmSync(output, { force: true, recursive: true });
@@ -48,6 +68,18 @@ for (const [route, entry] of Object.entries(routes)) {
   const url = localPath(locale, "/" + rest.join("/"));
   const file = pages + route;
   const html = fs.readFileSync(file + ".html", "utf8");
+  for (const payload of [html, fs.readFileSync(file + ".json", "utf8")]) {
+    assert(
+      !/"(?:history|changes|charts|series)"\s*:\s*\[\s*\[\s*"\d{4}-\d{2}-\d{2}"/.test(
+        payload
+      ),
+      "Daily prices in " + route
+    );
+    assert(
+      !/"(?:history|changes)"\s*:\s*\[|"charts"\s*:/.test(payload),
+      "Unexpected raw history in " + route
+    );
+  }
   assert(html.includes('rel="canonical" href="' + origin + url + '"'), url);
   assert(html.includes("gtag/js?id=G-608XD1X6ET"), "Missing production GA4 ID");
   assert(!html.includes("/_next/image?"), "Use unoptimized images for " + url);

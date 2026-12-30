@@ -1,3 +1,4 @@
+import { localQuery, readLocal } from "@/localFilters";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useRef, useState } from "react";
@@ -73,8 +74,9 @@ export default function ArFinder({
   const cm = (n: number) => n.toLocaleString(locale) + " cm";
   const [editing, setEditing] = useState(false);
   const fitButton = useRef<HTMLButtonElement>(null);
-  const space = readSpace(router.query);
-  const requested = readMax(router.query.max, market);
+  const localFilters = readLocal(router.query);
+  const space = readSpace(localFilters);
+  const requested = readMax(localFilters.max, market);
   const max = levels[market].includes(requested) ? requested : 0;
   const cheapest = router.query.sort === "low";
   const local = featured(items.filter((p) => inSection(p, market)));
@@ -119,8 +121,7 @@ export default function ArFinder({
     ...(cheapest && { sort: "low" }),
   };
   function update(changes: Record<string, string | undefined>) {
-    const query: typeof router.query = { ...filters, ...changes };
-    for (const key of Object.keys(query)) if (!query[key]) delete query[key];
+    const query = localQuery({ ...filters, ...changes });
     router.replace(
       { pathname: catalogPath(market, selected), query },
       undefined,
@@ -168,10 +169,10 @@ export default function ArFinder({
             onChange={(key) =>
               router.push({
                 pathname: catalogPath(key),
-                query: {
+                query: localQuery({
                   ...spaceQuery(space),
                   ...(cheapest && { sort: "low" }),
-                },
+                }),
               })
             }
           />
@@ -284,7 +285,10 @@ export default function ArFinder({
             {categories.map((type) => (
               <Link
                 key={type}
-                href={{ pathname: catalogPath(market, type), query: filters }}
+                href={{
+                  pathname: catalogPath(market, type),
+                  query: localQuery(filters),
+                }}
                 prefetch={false}
                 scroll={!catalog}
               >
@@ -374,7 +378,7 @@ export default function ArFinder({
                   key={n}
                   href={{
                     pathname: catalogPath(market, selected, n),
-                    query: filters,
+                    query: localQuery(filters),
                   }}
                   prefetch={false}
                 >

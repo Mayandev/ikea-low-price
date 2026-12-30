@@ -1,5 +1,5 @@
-// The public site consumes one pinned display snapshot. Never fetch the archive
-// or use GitHub credentials in a frontend build.
+// Server-side build only. Authorize a single pinned display file. Never
+// forward credentials to a redirected host, client bundle or subprocess argv.
 const assert = require("assert").strict;
 const fs = require("fs");
 const path = require("path");
@@ -12,8 +12,8 @@ const rooms = require("../public/roomMap.json");
 const dayMs = 86400000;
 const maxBytes = 8 * 1024 * 1024;
 const data = path.resolve(__dirname, "../data");
-const release =
-  "https://github.com/Mayandev/ikea-low-price/releases/download/catalog-v1/";
+const source =
+  "https://api.github.com/repos/Mayandev/furniradar-data/contents/display/current.json.gz?ref=";
 
 function fields(obj, names) {
   assert(
@@ -75,7 +75,11 @@ function positive(n) {
 }
 
 function checkManifest(m) {
-  fields(m, "schema sha256 date cnDate");
+  fields(m, "schema sha256 date cnDate revision");
+  assert(
+    typeof m.revision === "string" && /^[a-f0-9]{40}$/.test(m.revision),
+    "Invalid display revision"
+  );
   assert.equal(m.schema, 1);
   assert(
     typeof m.sha256 === "string" && /^[0-9a-f]{64}$/.test(m.sha256),
@@ -287,7 +291,7 @@ function loadFeed() {
   const tmp = fs.mkdtempSync(path.join(cache, "fetch-"));
   const pending = path.join(tmp, file);
   try {
-    // Download anonymously. Do not inherit tokens or user curl configuration.
+    // Do not inherit credentials, arbitrary Git settings or .curlrc.
     const env = {};
     for (const name of [
       "PATH",
@@ -301,30 +305,64 @@ function loadFeed() {
       "CURL_CA_BUNDLE",
     ])
       if (process.env[name]) env[name] = process.env[name];
-    execFileSync(
-      "curl",
-      [
-        "-q",
-        "-fsSL",
-        "--proto",
-        "=https",
-        "--proto-redir",
-        "=https",
-        "--retry",
-        "2",
-        "--connect-timeout",
-        "10",
-        "--max-time",
-        "45",
-        "--max-filesize",
-        String(maxBytes),
-        "-o",
-        pending,
-        release + file,
-      ],
-      { env, timeout: 145000 }
-    );
+    const token = process.env.FURNIRADAR_FEED_TOKEN;
+    const options = [
+      "-q",
+      "-fsS",
+      "--proto",
+      "=https",
+      "--retry",
+      "2",
+      "--connect-timeout",
+      "10",
+      "--max-time",
+      "45",
+      "--max-filesize",
+      String(maxBytes),
+      "-o",
+      pending,
+    ];
+    // One-time migration: the already-public snapshot is frozen by digest.
+    // No new snapshot may ever use this path. Retire with the old release.
+    if (
+      !token &&
+      process.env.WORKERS_CI === "1" &&
+      m.sha256 ===
+        "55c38defb28b34647626e107df9545eec5c054e6cf3e7d91a314db42a1cee42b"
+    ) {
+      execFileSync(
+        "curl",
+        [
+          ...options,
+          "-L",
+          "--proto-redir",
+          "=https",
+          "https://github.com/Mayandev/ikea-low-price/releases/download/catalog-v1/" +
+            file,
+        ],
+        { env, timeout: 145000 }
+      );
+    } else {
+      assert(
+        token && /^[a-zA-Z0-9_]+$/.test(token),
+        "Missing valid FURNIRADAR_FEED_TOKEN for the private display file"
+      );
+      execFileSync(
+        "curl",
+        [...options, "--header", "@-", source + m.revision],
+        {
+          env,
+          timeout: 145000,
+          input:
+            "Accept: application/vnd.github.raw+json\nAuthorization: Bearer " +
+            token +
+            "\n",
+          stdio: ["pipe", "ignore", "ignore"],
+        }
+      );
+    }
     const feed = read(pending);
+    fs.chmodSync(pending, 0o600);
     fs.renameSync(pending, target);
     return feed;
   } finally {

@@ -5,6 +5,19 @@ const html = require("fs").readFileSync(
   ".next/server/pages/zh-CN.html",
   "utf8"
 );
+const localScript = html.match(
+  /<script id="local-filters"[^>]*>([^<]+)<\/script>/
+);
+assert(
+  localScript &&
+    html.indexOf(localScript[0]) < html.indexOf('id="site-analytics"')
+);
+const migrate = new vm.Script(localScript[1]);
+const {
+  localQuery,
+  readLocal,
+} = require("../.next/planner-tests/src/localFilters");
+const { productHref } = require("../.next/planner-tests/src/fit");
 const scripts = [
   ...html.matchAll(/<script id="site-analytics"[^>]*>([^<]+)<\/script>/g),
 ];
@@ -32,6 +45,18 @@ function load(url, webdriver = false) {
     createElement: () => ({}),
     head: { appendChild: (tag) => tags.push(tag.src) },
   };
+  migrate.runInNewContext({
+    window: win,
+    location: win.location,
+    URL,
+    URLSearchParams,
+    crypto: require("crypto").webcrypto,
+    history: {
+      replaceState: (_state, _, href) => {
+        win.location.href = href;
+      },
+    },
+  });
   bootstrap.runInNewContext({
     location: win.location,
     URLSearchParams,
@@ -62,6 +87,28 @@ const { win, tags, listeners } = load(
   "/?q=private&utm_source=WeChat&utm_medium=social&utm_campaign=desk_01&picks=private&budget=private"
 );
 assert.deepEqual(tags, [tag]);
+assert(!win.location.href.includes("private"));
+assert.match(win.location.searchParams.get("fr"), /^\d+-\d+-\d+$/);
+assert.equal(
+  readLocal({ fr: win.location.searchParams.get("fr") }).q,
+  "private"
+);
+const input = {
+  q: "sofa & chair",
+  w: "55.5",
+  d: "80",
+  h: "72",
+  max: "240",
+  picks: "-00144937",
+  budget: "209",
+};
+const query = localQuery({ market: "cn", sort: "low", ...input });
+assert.deepEqual(Object.keys(query), ["market", "sort", "fr"]);
+assert.deepEqual(readLocal(query), { ...query, ...input });
+assert.equal(readLocal({ fr: "unknown" }).q, undefined);
+const link = new URL(productHref("00576318", "gb", { w: 40 }), origin);
+assert.deepEqual([...link.searchParams.keys()], ["market", "fr"]);
+assert.equal(readLocal({ fr: link.searchParams.get("fr") }).w, "40");
 const config = win.dataLayer[1][2];
 assert.equal(config.send_page_view, false);
 assert.equal(config.page_location, origin + "/");
@@ -93,6 +140,16 @@ assert.equal(events[2][2].currency, "CNY");
 assert.equal(events[2][2].items[0].item_id, "00144937");
 assert.equal(events[2][2].items[0].price, 9.99);
 assert(!JSON.stringify(win.dataLayer).includes("private"));
+const old = load("/product/00144937?market=gb&w=77#ar").win;
+assert.equal(old.location.hash, "#ar");
+assert.equal(old.location.searchParams.get("market"), "gb");
+assert(!old.location.searchParams.has("w"));
+const shared = load(
+  "/ideas/cn/desk#plan:budget=250&picks=00144937&q=private"
+).win;
+assert.equal(shared.location.hash, "");
+assert.equal(shared.incomingFilters[1], "budget=250&picks=00144937");
+assert(!JSON.stringify(shared.dataLayer).includes("budget="));
 console.log(
   "GA4 checks passed: traffic exclusions, campaign fields, page deduplication, privacy and local prices"
 );

@@ -1,6 +1,6 @@
 import { strict as assert } from "assert";
 import type { Observation } from "../src/world";
-import { recentHistory } from "../src/history";
+import { recentHistory, summarizeHistory } from "../src/history";
 
 const sample = (
   day: number,
@@ -63,3 +63,29 @@ assert.equal(short.low, short.high);
 assert.equal(short.average, 8);
 assert.equal(short.interrupted, false);
 assert.equal(recentHistory(short.series, 90).hasLongRange, false);
+
+const summary = summarizeHistory(rows);
+assert.equal(summary.long.count, 90);
+assert.equal(summary.short?.count, 30);
+assert.equal(summary.short?.lastDrop, null);
+assert.deepEqual(summary.long.lastDrop, { before: 10, after: 8 });
+assert.equal(summary.date, rows[90][0]);
+assert.equal(summarizeHistory([baseline]).short, null);
+assert.throws(() => summarizeHistory([]));
+assert.deepEqual(Object.keys(summary).sort(), [
+  "date",
+  "kind",
+  "long",
+  "short",
+]);
+assert.deepEqual(Object.keys(summary.long).sort(), [
+  "average",
+  "count",
+  "high",
+  "interrupted",
+  "lastDrop",
+  "low",
+]);
+const serialized = JSON.stringify(summary);
+assert(!serialized.includes("["));
+for (const [date] of rows.slice(0, -1)) assert(!serialized.includes(date));

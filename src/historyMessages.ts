@@ -7,10 +7,10 @@ export const historyMessages = {
     "Erster Preis dieser Reihe",
   ],
   historyDaily: [
-    "每天查价一次。连续两天记录到相同条件的报价后，就能查看走势。",
-    "We check prices daily. The chart starts after two consecutive days with comparable prices.",
-    "価格を毎日確認しています。同じ条件の価格を2日続けて記録するとグラフが表示されます。",
-    "Wir prüfen täglich. Nach zwei aufeinanderfolgenden Tagen mit vergleichbaren Preisen erscheint der Verlauf.",
+    "每天查价一次。连续两天记录到相同条件的报价后，就能查看价格摘要。",
+    "We check prices daily. A price summary appears after two consecutive days with comparable prices.",
+    "価格を毎日確認しています。同じ条件の価格を2日続けて記録すると価格の概要が表示されます。",
+    "Wir prüfen täglich. Nach zwei aufeinanderfolgenden Tagen mit vergleichbaren Preisen erscheint die Preisübersicht.",
   ],
   historyLatest: ["最新采价", "Latest price", "直近の記録", "Letzter Preis"],
   historyRange: ["统计时段", "Time range", "表示期間", "Zeitraum"],
@@ -51,11 +51,5 @@ export const historyMessages = {
     "Last drop in this period",
     "期間中の直近の値下げ",
     "Letzte Senkung im Zeitraum",
-  ],
-  historyLog: [
-    "查看采价明细",
-    "View recorded prices",
-    "価格記録を見る",
-    "Preisdetails ansehen",
   ],
 };

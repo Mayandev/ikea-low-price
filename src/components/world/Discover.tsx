@@ -1,3 +1,4 @@
+import { localQuery, readLocal } from "@/localFilters";
 import { Budget, collection, levels, readMax } from "@/budget";
 import { fits, readSpace, Space, spaceQuery } from "@/fit";
 import { FitForm, SpaceLimits } from "./SpaceFit";
@@ -179,7 +180,9 @@ export default function Discover({
   const scope = regional ? market : section;
   const recent = regional && filters.order === "recent";
   const drops = regional && filters.order === "drops";
-  const max = budget?.max || (regional ? readMax(router.query.max, market) : 0);
+  const max =
+    budget?.max ||
+    (regional ? readMax(readLocal(router.query).max, market) : 0);
   const base = section === "all" || section === "cn" ? "/" : "/" + section;
   const path = budget?.path || base;
   const { t, locale, url, amount, budgetName } = useLocale();
@@ -206,7 +209,7 @@ export default function Discover({
     : t("homeDescription");
   useEffect(() => {
     if (!router.isReady) return;
-    setFilters(readFilters(router.query, budget));
+    setFilters(readFilters(readLocal(router.query), budget));
   }, [router.isReady, router.query, budget]);
   useEffect(() => {
     if (cached?.version === meta.version) {
@@ -259,7 +262,7 @@ export default function Discover({
       query.category = department;
     if (next.order !== defaults.order) query.order = next.order;
     if (next.limit !== perPage) query.limit = String(next.limit);
-    return { pathname: page?.path || base, query };
+    return { pathname: page?.path || base, query: localQuery(query) };
   }
   function update(changes: Partial<Filter>, ceiling = max) {
     const next = { ...filters, limit: perPage, ...changes };
@@ -436,10 +439,10 @@ export default function Discover({
               onChange={(key) =>
                 router.push({
                   pathname: key === "cn" ? "/" : "/" + key,
-                  query: {
+                  query: localQuery({
                     ...marketQuery,
                     ...(key === "cn" && { market: key }),
-                  },
+                  }),
                 })
               }
             />
@@ -756,7 +759,7 @@ export default function Discover({
                   market === "cn" &&
                   q &&
                   locale === "zh-CN" && (
-                    <Link href={{ pathname: "/cn", query: { q } }}>
+                    <Link href={{ pathname: "/cn", query: localQuery({ q }) }}>
                       在中国指南中查旧货号 →
                     </Link>
                   )}

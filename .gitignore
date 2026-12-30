@@ -35,7 +35,17 @@ yarn-error.log*
 
 # js map
 *.js.map
-# Generated from a pinned public display file
+# Private inputs and local credentials must never ship with the public site
+.env
+.env.*
+!.env.example
+*.json.gz
+*.bundle
+*.p12
+*.pfx
+*.key
+
+# Generated only at build time
 /public/market-index.json
 /data/index-meta.json
 /data/.feed/

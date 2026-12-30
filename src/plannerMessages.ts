@@ -89,6 +89,12 @@ export const plannerMessages = {
     "Wähle Artikel, um dein Restbudget zu sehen.",
   ],
   resetPlan: ["恢复初始搭配", "Reset", "初期設定に戻す", "Zurücksetzen"],
+  sharePlanNotice: [
+    "拿到搭配链接的人可以看到所选商品和自定义预算。",
+    "Anyone with the copied link can see your selection and custom budget.",
+    "共有リンクを開くと、選んだ商品と設定した予算が表示されます。",
+    "Wer den kopierten Link öffnet, sieht deine Auswahl und dein Budget.",
+  ],
   sharePlan: ["复制搭配链接", "Copy link", "リンクをコピー", "Link kopieren"],
   copied: ["链接已复制", "Link copied", "コピーしました", "Link kopiert"],
   expiredPlan: [

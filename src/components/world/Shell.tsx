@@ -1,3 +1,4 @@
+import { localQuery } from "@/localFilters";
 import { catalogPath } from "../../../scripts/arCatalog";
 import { productHref, Space } from "@/fit";
 import { TileFit } from "./SpaceFit";
@@ -263,7 +264,7 @@ export function Header({
             }
             router.push({
               pathname: "/",
-              query: { market: region, ...(text.trim() && { q: text.trim() }) },
+              query: localQuery({ market: region, q: text.trim() }),
             });
           }}
         >

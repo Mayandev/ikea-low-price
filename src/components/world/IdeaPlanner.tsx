@@ -1,3 +1,4 @@
+import { localQuery, readLocal } from "@/localFilters";
 import { useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -54,13 +55,13 @@ export default function IdeaPlanner({
     options: [p, ...options[p.id]],
   }));
   const defaults = products.map((product) => ({ product, included: true }));
-  const parsed = decode(slots, router.query.picks);
+  const params = readLocal(router.query);
+  const parsed = decode(slots, params.picks);
   const picks = parsed || defaults;
-  const budget = readMax(router.query.budget, market) || limit;
+  const budget = readMax(params.budget, market) || limit;
   const stale =
-    (!parsed && router.query.picks !== undefined) ||
-    (router.query.budget !== undefined &&
-      !readMax(router.query.budget, market));
+    (!parsed && params.picks !== undefined) ||
+    (params.budget !== undefined && !readMax(params.budget, market));
   const path = ideaPath(market, scene);
   const changed = encode(picks) !== encode(defaults) || budget !== limit;
   const items = picks.filter((p) => p.included).map((p) => p.product);
@@ -75,18 +76,18 @@ export default function IdeaPlanner({
   const saving = best ? cents(total) - best.cents : 0;
   const reduce = best && best.count < items.length;
   const cost = (value: number) => money({ key: market, price: value / 100 });
-  function href(state: State) {
-    const params = new URLSearchParams();
-    if (state.budget !== limit) params.set("budget", String(state.budget));
+  function planFields(state: State) {
+    const fields: Record<string, string> = {};
+    if (state.budget !== limit) fields.budget = String(state.budget);
     if (encode(state.picks) !== encode(defaults))
-      params.set("picks", encode(state.picks));
-    return path + (params.toString() ? "?" + params.toString() : "");
+      fields.picks = encode(state.picks);
+    return fields;
   }
   function update(selection: Selection, action: string, value = budget) {
     setPrevious(action === "undo" ? undefined : { picks, budget });
     setCopied(undefined);
-    // Only item codes and the local limit go in the link. Leave the shopping list private.
-    router.replace(href({ picks: selection, budget: value }), undefined, {
+    const query = localQuery(planFields({ picks: selection, budget: value }));
+    router.replace({ pathname: path, query }, undefined, {
       shallow: true,
       scroll: false,
     });
@@ -97,7 +98,8 @@ export default function IdeaPlanner({
       selected_count: selection.filter((p) => p.included).length,
     });
   }
-  const share = url(href({ picks, budget }));
+  const shared = new URLSearchParams(planFields({ picks, budget })).toString();
+  const share = url(path) + (shared ? "#plan:" + shared : "");
   async function copy() {
     try {
       await navigator.clipboard.writeText(share);
@@ -215,6 +217,7 @@ export default function IdeaPlanner({
         )}
         <button
           className="copy-plan"
+          aria-describedby={changed ? "plan-sharing" : undefined}
           type="button"
           onClick={copy}
           aria-live="polite"
@@ -223,6 +226,11 @@ export default function IdeaPlanner({
           {t(copied === "done" ? "copied" : "sharePlan")}
         </button>
       </div>
+      {changed && (
+        <p id="plan-sharing" className="plan-hint">
+          {t("sharePlanNotice")}
+        </p>
+      )}
       {copied === "manual" && (
         <input
           className="copy-manual"

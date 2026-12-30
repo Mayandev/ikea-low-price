@@ -28,7 +28,6 @@ function thumbnail(image: string) {
   return existsSync("public" + path) ? path : image;
 }
 
-type Observation = [string, number, string, string];
 type ChinaItem = {
   id: string;
   price: number;
@@ -45,10 +44,8 @@ type ChinaItem = {
 };
 const {
   china: productsData,
-  history,
 }: {
   china: { date: string; source: string; products: ChinaItem[] };
-  history: Record<string, Observation[]>;
 } = JSON.parse(readFileSync("data/.feed/display.json", "utf8"));
 const related = new Map(Object.entries(relations));
 const offers = new Map(
@@ -63,27 +60,24 @@ function alternative(id: string) {
   return { ...link, name, description, price, unit, member };
 }
 
-// Only include changes and the last observation in the page payload.
-function changes(id: string) {
-  const rows = history["cn/" + id] || [];
-  if (rows.length < 2) return [];
-  return rows.filter(
-    (row, i) =>
-      !i ||
-      i === rows.length - 1 ||
-      row.slice(1).some((v, j) => v !== rows[i - 1][j + 1])
-  );
-}
-
 function getProducts(room: RoomType) {
   return productsData.products
     .filter((p) => room === "all" || p.rooms.includes(room))
-    .map(({ rooms, campaign, ...product }) => ({
-      ...product,
+    // Keep collection-only fields out of the legacy guide and room payloads.
+    .map((product) => ({
+      id: product.id,
+      name: product.name,
+      description: product.description,
+      price: product.price,
+      unit: product.unit,
+      member: product.member,
+      expires: product.expires,
+      date: product.date,
+      verified: product.verified,
       image: thumbnail(product.image),
       original: original.has(product.id),
       alternative: product.verified ? null : alternative(product.id),
-      changes: changes(product.id),
+      campaign: product.campaign,
     }))
     .sort(
       (a, b) => Number(b.verified) - Number(a.verified) || a.price - b.price

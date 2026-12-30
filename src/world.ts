@@ -1,3 +1,4 @@
+import type { HistorySummary } from "./history";
 import type { Budget } from "./budget";
 import type { Size } from "./fit";
 import departments from "../data/sections.json";
@@ -88,7 +89,7 @@ export type Detail = {
     key: Market;
     url: string;
     description: string;
-    history: Observation[];
+    history: HistorySummary;
     alternatives: Alternative[];
   }[];
 };

@@ -15,7 +15,6 @@ const normalize = (s: string) =>
 
 function Card({ product: p }: { product: Item }) {
   const [error, setError] = useState(false);
-  const last = p.changes[p.changes.length - 1];
   const body = (
     <>
       <div className="cn-picture">
@@ -43,7 +42,7 @@ function Card({ product: p }: { product: Item }) {
         <div>
           {!p.verified && <small>历史价 · {p.date}</small>}
           {p.member && <strong className="cn-member">宜家会员价</strong>}
-          {!p.verified && last?.[2] === "PMP" && <small>活动价</small>}
+          {!p.verified && p.campaign && <small>活动价</small>}
           {p.verified ? (
             <PriceTag value={"¥" + money.format(p.price)} />
           ) : (
@@ -99,34 +98,15 @@ function Card({ product: p }: { product: Item }) {
           </span>
         </a>
       )}
-      {!!p.changes.length && (
-        <details className="cn-changes">
-          <summary>价格记录 · {p.id}</summary>
-          {p.verified && (
-            <Link
-              href={"/product/" + p.id + "?market=cn#price-history"}
-              prefetch={false}
-            >
-              <a className="block mt-2 text-ikea-blue hover:underline">
-                查看近期价格走势 →
-              </a>
-            </Link>
-          )}
-          <p>仅列首次、价格或优惠变动及末次记录。未采集的日期不补价。</p>
-          {p.changes
-            .slice()
-            .reverse()
-            .map(([day, price, kind, unit]) => (
-              <div key={day}>
-                <time>{day}</time>
-                <span>
-                  {kind === "FAM" ? "会员价 " : kind === "PMP" ? "活动价 " : ""}
-                  ¥{money.format(price)}
-                  {unit && " / " + unit}
-                </span>
-              </div>
-            ))}
-        </details>
+      {p.verified && (
+        <Link
+          href={"/product/" + p.id + "?market=cn#price-history"}
+          prefetch={false}
+        >
+          <a className="cn-changes block text-ikea-blue hover:underline">
+            查看价格摘要 →
+          </a>
+        </Link>
       )}
     </article>
   );

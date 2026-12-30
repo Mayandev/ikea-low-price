@@ -1,6 +1,7 @@
 // Server only. Ship a small initial list in the HTML and fetch the searchable index separately.
 import { catalogPages } from "../../scripts/arCatalog";
 import models from "../../data/ar-models.json";
+import { summarizeHistory } from "../history";
 import { canPreview } from "../ar";
 import { groupSeries } from "../series";
 import { buildValueRanks } from "../valueRank";
@@ -139,7 +140,7 @@ export function getDetail(id: string): Detail {
       key,
       description,
       url,
-      history,
+      history: summarizeHistory(history),
       alternatives: (alternatives || []).map((other) => {
         const item = byId.get(other)!;
         return { product: item, description: source(item, key).description };

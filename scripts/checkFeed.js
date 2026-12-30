@@ -29,6 +29,14 @@ assert.throws(
   () => decodeFeed(bytes, { ...manifest, date: "2026-02-31" }),
   /Invalid date/
 );
+for (const revision of [
+  "",
+  "main",
+  "../contents",
+  "0".repeat(40) + "&ref=main",
+]) {
+  assert.throws(() => decodeFeed(bytes, { ...manifest, revision }), /revision/);
+}
 const fixture = JSON.parse(gunzipSync(bytes));
 for (const rows of Object.values(fixture.entries)) rows.length = 1;
 fixture.china.products = [china.products.find((p) => p.verified)];

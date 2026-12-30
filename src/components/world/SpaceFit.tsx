@@ -1,3 +1,4 @@
+import { localQuery, readLocal } from "@/localFilters";
 import { useState } from "react";
 import { useRouter } from "next/router";
 import {
@@ -250,7 +251,7 @@ export function FitForm(props: Props) {
 export function ProductFit({ size, market }: { size: Size; market: Market }) {
   const router = useRouter();
   const { t, number } = useMeasures();
-  const space = readSpace(router.query);
+  const space = readSpace(readLocal(router.query));
   return (
     <details className="product-fit" open={!!space}>
       <summary>
@@ -267,7 +268,7 @@ export function ProductFit({ size, market }: { size: Size; market: Market }) {
         onApply={(limits) =>
           router.push({
             pathname: "/",
-            query: { market, ...spaceQuery(limits) },
+            query: localQuery({ market, ...spaceQuery(limits) }),
           })
         }
       />

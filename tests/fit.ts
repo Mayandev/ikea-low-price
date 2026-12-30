@@ -22,7 +22,7 @@ for (const d of ["0", "-1", "2e5", "20cm", "1.23", "10000", ["20"], 1, null]) {
 assert.deepEqual(readSpace(spaceQuery(limits)), limits);
 assert.equal(
   productHref("00576318", "gb", { w: 40 }),
-  "/product/00576318?market=gb&w=40"
+  "/product/00576318?market=gb"
 );
 assert.equal(productHref("00576318"), "/product/00576318");
 assert(fits(undefined));

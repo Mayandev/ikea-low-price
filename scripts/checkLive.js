@@ -89,6 +89,14 @@ async function check() {
     const html = await get(page);
     checkLowPrice(page, html);
     assert(
+      html.includes('id="local-filters"'),
+      page + " missing private filter handling"
+    );
+    assert(
+      !/"(?:changes|history)"\s*:\s*\[|"charts"\s*:/.test(html),
+      page + " exposes daily prices"
+    );
+    assert(
       html.includes('href="/favicon/furniradar.svg?v=2"'),
       page + " missing favicon"
     );
@@ -205,7 +213,13 @@ async function check() {
       "Missing GA4 tag " + page
     );
   }
-  for (const missingPath of ["/product/00000000", "/ikea-ar/cn/page/9999"]) {
+  for (const missingPath of [
+    "/product/00000000",
+    "/ikea-ar/cn/page/9999",
+    "/data.json",
+    "/catalog.json",
+    "/roomMap.json",
+  ]) {
     const missing = await fetch(target + missingPath, {
       redirect: "manual",
       timeout: 15000,

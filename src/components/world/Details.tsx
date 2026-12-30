@@ -1,3 +1,4 @@
+import { readLocal } from "@/localFilters";
 import ArButton from "./ArButton";
 import { canPreview, placementNote } from "@/ar";
 import { axes, productHref, readSpace } from "@/fit";
@@ -215,7 +216,11 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
                       item_id: p.id,
                     });
                     router.replace(
-                      productHref(p.id, key, readSpace(router.query)),
+                      productHref(
+                        p.id,
+                        key,
+                        readSpace(readLocal(router.query))
+                      ),
                       undefined,
                       { shallow: true, scroll: false }
                     );
@@ -290,7 +295,7 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
             </div>
             <PriceHistory
               key={"history-" + active.key}
-              rows={active.history}
+              summary={active.history}
               offer={p.offers[selected]}
             />
           </section>

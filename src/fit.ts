@@ -1,3 +1,4 @@
+import { localQuery } from "./localFilters";
 import type { Market } from "./world";
 
 export const axes = ["w", "d", "h"] as const;
@@ -31,7 +32,11 @@ export function spaceQuery(space?: Space) {
 export function productHref(id: string, market?: Market, space?: Space) {
   const path = "/product/" + id;
   if (!market) return path;
-  return path + "?" + new URLSearchParams({ market, ...spaceQuery(space) });
+  return (
+    path +
+    "?" +
+    new URLSearchParams(localQuery({ market, ...spaceQuery(space) }))
+  );
 }
 
 // Measurements are for the assembled item in its listed orientation.
