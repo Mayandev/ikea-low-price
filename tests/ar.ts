@@ -49,6 +49,15 @@ assert.equal(furnitureType({ label: "茶几" }), "tables");
 assert.equal(furnitureType({ label: "床与床架" }), "beds");
 assert.equal(furnitureType({ label: "办公椅" }), "seating");
 assert.equal(furnitureType({ label: "餐椅配件" }), undefined);
+assert.equal(furnitureType({ label: "收纳脚凳" }), "seating");
+assert.equal(furnitureType({ label: "踏脚凳" }), "seating");
+assert.equal(furnitureType({ label: "衣架" }), "organizers");
+assert.equal(placementNote(item("80605430")), "arSandsberg");
+assert.equal(placementNote(item("90255308")), "arFejan");
+assert.equal(placementNote(item("40341568")), "arMirror");
+assert.notEqual(asset(item("60246198")), asset(item("00162380")));
+assert.equal(asset(item("80179433")), asset(item("60179434")));
+assert.notEqual(asset(item("40561843")), asset(item("60179434")));
 
 const variant = {
   ...blue,

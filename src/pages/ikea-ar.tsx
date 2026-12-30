@@ -9,12 +9,13 @@ import {
   layout,
   Measured,
 } from "@/ar";
-import { arGuide } from "@/arGuide";
+import { batch, catalogPath } from "../../scripts/arCatalog";
+import { directoryCopy, arGuide } from "@/arGuide";
 import { levels, readMax } from "@/budget";
 import { axes, fits, productHref, readSpace, spaceQuery, Space } from "@/fit";
 import { useLocale } from "@/i18n";
-import { current, inSection } from "@/world";
-import { getArCatalog } from "@/utils/worldData";
+import { current, inSection, marketKeys } from "@/world";
+import { CatalogRoute, getArCatalog } from "@/utils/worldData";
 import { event as track, itemEvent } from "@/utils/ga";
 import PriceTag from "@/components/PriceTag";
 import ArButton from "@/components/world/ArButton";
@@ -29,8 +30,6 @@ export function getStaticProps() {
   return { props: getArCatalog() };
 }
 
-const path = "/ikea-ar";
-const batch = 12;
 const types = [
   "all",
   "sofas",
@@ -62,15 +61,16 @@ function featured(items: Measured[]) {
 export default function ArFinder({
   items,
   meta,
-}: ReturnType<typeof getArCatalog>) {
+  catalog,
+}: ReturnType<typeof getArCatalog> & { catalog?: CatalogRoute }) {
+  const path = catalog?.path || "/ikea-ar";
   const router = useRouter();
-  const market = useMarket();
+  const market = useMarket(catalog?.market);
   const { t, locale, url, productLabel, money, amount, terms } = useLocale();
   const copy = arGuide[locale];
   const variant = (p: Measured) =>
     arVariant(p, market, locale) || productLabel(p);
   const cm = (n: number) => n.toLocaleString(locale) + " cm";
-  const [limit, setLimit] = useState(batch);
   const [editing, setEditing] = useState(false);
   const fitButton = useRef<HTMLButtonElement>(null);
   const space = readSpace(router.query);
@@ -82,28 +82,50 @@ export default function ArFinder({
     (type) => type === "all" || local.some((p) => furnitureType(p) === type)
   );
   const selected =
-    categories.find((type) => router.query.type === type) || "all";
+    categories.find((type) => (catalog?.type ?? router.query.type) === type) ||
+    "all";
   const example = local.find((p) => p.name === "KNARREVIK");
   const second = local.find((p) => p.name === "BAGGEBO");
   const pair = example && second && [example, second];
   const price = (p: Measured) => current(p, market).price;
-  const candidates = local.filter(
-    (p) =>
-      (selected === "all" || furnitureType(p) === selected) &&
-      (!max || price(p) <= max)
+  const collection = local.filter(
+    (p) => selected === "all" || furnitureType(p) === selected
   );
+  const candidates = collection.filter((p) => !max || price(p) <= max);
   const matches = candidates.filter((p) => fits(p.size, space));
   if (cheapest) matches.sort((a, b) => price(a) - price(b));
-  const visible = matches.slice(0, limit);
-
+  const pages = Math.ceil(matches.length / batch);
+  const page = Math.min(catalog?.page || 1, Math.max(1, pages));
+  const visible = matches.slice((page - 1) * batch, page * batch);
+  const widths = collection.map((p) => p.size.w);
+  const width =
+    Array.from(new Set([Math.min(...widths), Math.max(...widths)]))
+      .map((w) => w.toLocaleString(locale))
+      .join("–") + " cm";
+  const directory = directoryCopy(
+    locale,
+    t(market),
+    selected,
+    page,
+    collection.length,
+    width,
+    amount(market, Math.min(...collection.map(price)))
+  );
+  const { title, description } = catalog ? directory : copy;
+  // Only carry user filters across pages. Market, type and page are in the path.
+  const filters = {
+    ...spaceQuery(space),
+    ...(max && { max: String(max) }),
+    ...(cheapest && { sort: "low" }),
+  };
   function update(changes: Record<string, string | undefined>) {
-    const query: typeof router.query = { ...router.query, market, ...changes };
+    const query: typeof router.query = { ...filters, ...changes };
     for (const key of Object.keys(query)) if (!query[key]) delete query[key];
-    setLimit(batch);
-    router.replace({ pathname: path, query }, undefined, {
-      shallow: true,
-      scroll: false,
-    });
+    router.replace(
+      { pathname: catalogPath(market, selected), query },
+      undefined,
+      { scroll: !catalog }
+    );
   }
   function closeFit() {
     setEditing(false);
@@ -116,15 +138,15 @@ export default function ArFinder({
   return (
     <div className="world">
       <Seo
-        title={copy.title}
-        description={copy.description}
+        title={title}
+        description={description}
         path={path}
         image="/ar-room.webp"
         schema={{
           "@context": "https://schema.org",
           "@type": "CollectionPage",
-          name: copy.title,
-          description: copy.description,
+          name: title,
+          description,
           url: url(path),
           inLanguage: locale,
           mainEntity: {
@@ -144,58 +166,76 @@ export default function ArFinder({
           <MarketPicker
             market={market}
             onChange={(key) =>
-              update({ market: key, max: undefined, type: undefined })
+              router.push({
+                pathname: catalogPath(key),
+                query: {
+                  ...spaceQuery(space),
+                  ...(cheapest && { sort: "low" }),
+                },
+              })
             }
           />
         }
       />
       <main className={"world-wrap " + css.page}>
-        <section className={css.hero}>
-          <div>
-            <h1>{copy.heading}</h1>
-            <p>{copy.lead}</p>
+        {catalog ? (
+          <section className={css.intro}>
+            <Link href="/ikea-ar">
+              <a>← {copy.heading}</a>
+            </Link>
+            <h1>{directory.heading}</h1>
+            <p>
+              <strong>{directory.summary}</strong> {directory.tip}
+            </p>
+          </section>
+        ) : (
+          <section className={css.hero}>
+            <div>
+              <h1>{copy.heading}</h1>
+              <p>{copy.lead}</p>
+              {example && (
+                <div className={css.demo}>
+                  <ArButton
+                    key={example.id}
+                    products={[example]}
+                    market={market}
+                  />
+                  <small>
+                    {copy.example} · {example.name}
+                    <br />
+                    {copy.caption}
+                  </small>
+                </div>
+              )}
+            </div>
             {example && (
-              <div className={css.demo}>
-                <ArButton
-                  key={example.id}
-                  products={[example]}
-                  market={market}
+              <div className={css.art}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/ar-room.webp"
+                  width={1000}
+                  height={760}
+                  alt={example.name + " " + productLabel(example)}
                 />
-                <small>
-                  {copy.example} · {example.name}
-                  <br />
-                  {copy.caption}
-                </small>
+                <svg viewBox="0 0 1000 760" aria-hidden="true">
+                  <path
+                    d="M242 278V665 M226 278H258 M226 665H258 M294 688L588 740 M296 673L292 703 M590 725L586 755 M592 739L805 620H900"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                  />
+
+                  <text x="215" y="484" textAnchor="end">
+                    {cm(example.size.h)}
+                  </text>
+                  <text x="845" y="596" textAnchor="middle">
+                    {cm(example.size.w)}
+                  </text>
+                </svg>
               </div>
             )}
-          </div>
-          {example && (
-            <div className={css.art}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/ar-room.webp"
-                width={1000}
-                height={760}
-                alt={example.name + " " + productLabel(example)}
-              />
-              <svg viewBox="0 0 1000 760" aria-hidden="true">
-                <path
-                  d="M242 278V665 M226 278H258 M226 665H258 M294 688L588 740 M296 673L292 703 M590 725L586 755 M592 739L805 620H900"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                />
-
-                <text x="215" y="484" textAnchor="end">
-                  {cm(example.size.h)}
-                </text>
-                <text x="845" y="596" textAnchor="middle">
-                  {cm(example.size.w)}
-                </text>
-              </svg>
-            </div>
-          )}
-        </section>
+          </section>
+        )}
         <section aria-labelledby="ar-items">
           <div className={css.toolbar}>
             <h2 id="ar-items">{copy.items}</h2>
@@ -242,16 +282,16 @@ export default function ArFinder({
           </div>
           <div className={css.types} role="group" aria-labelledby="ar-items">
             {categories.map((type) => (
-              <button
+              <Link
                 key={type}
-                type="button"
-                aria-pressed={type === selected}
-                onClick={() =>
-                  update({ type: type === "all" ? undefined : type })
-                }
+                href={{ pathname: catalogPath(market, type), query: filters }}
+                prefetch={false}
+                scroll={!catalog}
               >
-                {copy.types[type]}
-              </button>
+                <a aria-current={type === selected ? "page" : undefined}>
+                  {copy.types[type]}
+                </a>
+              </Link>
             ))}
           </div>
           {editing && (
@@ -317,8 +357,6 @@ export default function ArFinder({
                 onClick={() =>
                   update({
                     max: undefined,
-                    models: undefined,
-                    type: undefined,
                     w: undefined,
                     d: undefined,
                     h: undefined,
@@ -329,19 +367,46 @@ export default function ArFinder({
               </button>
             </p>
           )}
-          {visible.length < matches.length && (
-            <button
-              className="load-more"
-              onClick={() => setLimit(limit + batch)}
-            >
-              {t("more")}{" "}
-              <span>
-                {visible.length} / {matches.length}
-              </span>
-            </button>
+          {pages > 1 && (
+            <nav className={css.pagination} aria-label={copy.items}>
+              {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
+                <Link
+                  key={n}
+                  href={{
+                    pathname: catalogPath(market, selected, n),
+                    query: filters,
+                  }}
+                  prefetch={false}
+                >
+                  <a
+                    aria-label={directory.pageLabel(n)}
+                    aria-current={n === page ? "page" : undefined}
+                    rel={
+                      n === page - 1
+                        ? "prev"
+                        : n === page + 1
+                        ? "next"
+                        : undefined
+                    }
+                  >
+                    {n}
+                  </a>
+                </Link>
+              ))}
+            </nav>
           )}
         </section>
-        {pair && (
+        <nav className={css.regions} aria-label={t("market")}>
+          <strong>{t("arFinder")}</strong>
+          {marketKeys.map((key) => (
+            <Link href={catalogPath(key)} prefetch={false} key={key}>
+              <a aria-current={path === catalogPath(key) ? "page" : undefined}>
+                {t(key)}
+              </a>
+            </Link>
+          ))}
+        </nav>
+        {!catalog && pair && (
           <section className={css.pair}>
             <div>
               <h2>{copy.pair}</h2>
@@ -361,15 +426,17 @@ export default function ArFinder({
             </div>
           </section>
         )}
-        <section className={css.faq}>
-          <h2>{copy.questions}</h2>
-          {copy.answers.map(([question, answer]) => (
-            <details key={question}>
-              <summary>{question}</summary>
-              <p>{answer}</p>
-            </details>
-          ))}
-        </section>
+        {!catalog && (
+          <section className={css.faq}>
+            <h2>{copy.questions}</h2>
+            {copy.answers.map(([question, answer]) => (
+              <details key={question}>
+                <summary>{question}</summary>
+                <p>{answer}</p>
+              </details>
+            ))}
+          </section>
+        )}
       </main>
       <Footer meta={meta} market={market} />
     </div>

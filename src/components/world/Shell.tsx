@@ -1,3 +1,4 @@
+import { catalogPath } from "../../../scripts/arCatalog";
 import { productHref, Space } from "@/fit";
 import { TileFit } from "./SpaceFit";
 import { rankPath } from "@/rankings";
@@ -209,7 +210,9 @@ export function Header({
     ? valuePath
     : router.pathname.startsWith("/ideas/")
     ? ideasPath
-    : router.pathname === "/saved" || router.pathname === "/ikea-ar"
+    : router.pathname.startsWith("/ikea-ar")
+    ? "/ikea-ar"
+    : router.pathname === "/saved"
     ? router.pathname
     : market && router.query.order === "drops"
     ? dropPath
@@ -368,6 +371,11 @@ export function Footer({ meta, market }: { meta: Meta; market?: Market }) {
         </Link>
         <Link href="/ikea-ar" prefetch={false}>
           {t("arFinder")}
+        </Link>
+        <Link href={catalogPath(region)} prefetch={false}>
+          <a>
+            {t(region)} · {t("arFinder")}
+          </a>
         </Link>
         <Link href="/compare" prefetch={false}>
           {t("compare")}

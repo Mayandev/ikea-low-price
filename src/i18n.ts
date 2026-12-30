@@ -363,8 +363,8 @@ const messages = {
   ],
   hero: ["宜家", "IKEA ", "イケア", "IKEA "],
   highlight: ["低价好物", "Low Price", "低価格商品", "Tiefpreise"],
-  marketHero: ["{0}宜家", "IKEA finds · ", "イケア（{0}）", "IKEA-Preise · "],
-  marketHighlight: ["低价好物", "{0}", "低価格商品", "{0}"],
+  marketHero: ["{0}宜家", "IKEA {0} ", "イケア（{0}）", "IKEA-Preise · "],
+  marketHighlight: ["低价好物", "Low Price", "低価格商品", "{0}"],
   homeDescription: [
     "用 IKEA Low Price Products 按预算发现宜家低价好物，浏览本地性价比榜和热门商品，查看当地售价、价格记录和近期降价。",
     "Find IKEA low prices in your market, compare unit costs, browse popular picks and track price changes.",
@@ -373,7 +373,7 @@ const messages = {
   ],
   marketDescription: [
     "收录宜家{0}站低价专区的 {1} 款商品，查看当地售价、历史价格与近期降价。",
-    "Browse {1} low-priced products from IKEA {0}. Check local prices, price history and recent drops.",
+    "Explore {1} IKEA {0} low-price products. See local prices and recent price drops, check dimensions and preview selected furniture in 3D.",
     "イケア（{0}）の低価格商品{1}点を現地価格でチェック。価格の推移と値下げを確認できます。",
     "Entdecke {1} günstige Produkte bei IKEA {0}, lokale Preise, Preisverläufe und aktuelle Preissenkungen.",
   ],

@@ -17,6 +17,9 @@ const ideas = require("../data/ideas.json");
 const scenePaths = Object.keys(ideas).flatMap((scene) =>
   ["cn", ...Object.keys(markets)].map((key) => "/ideas/" + key + "/" + scene)
 );
+const { batch, classify, catalogPath, catalogPages } = require("./arCatalog");
+const arPages = new Map(catalogPages(products, models).map((p) => [p.path, p]));
+const crawled = new Map();
 const globalPaths = [
   ...scenePaths,
   ...["cn", ...Object.keys(markets)].map((key) => "/alternatives/" + key),
@@ -26,6 +29,7 @@ const globalPaths = [
   "/",
   "/compare",
   "/ikea-ar",
+  ...arPages.keys(),
   ...budgetByPath.keys(),
   ...Object.keys(markets).map((m) => "/" + m),
   ...byPath.keys(),
@@ -179,10 +183,22 @@ for (const { locale, path } of pages) {
     }
     continue;
   }
-  if (path === "/ikea-ar") {
-    const market = defaultMarkets[locale];
+  if (path === "/ikea-ar" || arPages.has(path)) {
+    const directory = arPages.get(path);
+    const { market, type, page } = directory || {
+      market: defaultMarkets[locale],
+      type: "all",
+      page: 1,
+    };
+    const key = [locale, market, type].join("/");
+    if (!crawled.has(key)) crawled.set(key, new Set());
+    const linked = crawled.get(key);
     const local = products.filter(
-      (p) => p.size && models[p.id] && p.offers.some((o) => o.key === market)
+      (p) =>
+        p.size &&
+        models[p.id] &&
+        (type === "all" || classify(p) === type) &&
+        p.offers.some((o) => o.key === market)
     );
     const cards = Array.from(
       html.matchAll(
@@ -191,7 +207,27 @@ for (const { locale, path } of pages) {
       (m) => m[1]
     );
     assert(local.length, route + " empty AR market");
-    assert.equal(cards.length, Math.min(12, local.length), route);
+    assert.equal(
+      cards.length,
+      Math.min(batch, local.length - (page - 1) * batch),
+      route
+    );
+    const connects = (path) =>
+      assert(
+        html.includes('href="' + localPath(locale, path) + '"'),
+        route + " missing link to " + path
+      );
+    if (!directory) {
+      for (const region of ["cn", ...Object.keys(markets)])
+        connects(catalogPath(region));
+    }
+    for (let n = 1; n <= Math.ceil(local.length / batch); n++)
+      connects(catalogPath(market, type, n));
+    if (type === "all") {
+      assert(local.every(classify), route + " uncategorized model");
+      for (const group of new Set(local.map(classify)))
+        connects(catalogPath(market, group));
+    }
     assert.match(title, /\bAR\b/, route);
     assert.equal(schema.mainEntity["@type"], "ItemList", route);
     const list = schema.mainEntity.itemListElement;
@@ -202,6 +238,11 @@ for (const { locale, path } of pages) {
         (item) => origin + localPath(locale, "/product/" + item.id) === row.url
       );
       assert(p, route + " nonlocal or unmeasured product " + row.url);
+      // Every page has the expected length. Reject overlaps so no SKU is skipped.
+      if (directory) {
+        assert(!linked.has(p.id), route + " repeated AR product " + row.url);
+        linked.add(p.id);
+      }
       assert.equal(row["@type"], "ListItem", route);
       assert.equal(row.position, i + 1, route);
       assert(row.name.includes(p.name), row.url);

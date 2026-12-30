@@ -13,6 +13,7 @@ const target = release
   ? origin
   : new URL(process.env.CHECK_ORIGIN || origin).origin;
 const aliases = [];
+if (release) aliases.push(origin.replace(/^https:/, "http:"));
 if (process.argv.includes("--www")) aliases.push("https://www.furniradar.com");
 if (process.argv.includes("--netlify"))
   aliases.push("https://ikea-lp.netlify.app");
@@ -65,6 +66,10 @@ async function check() {
     "/de-DE",
     "/ikea-ar",
     "/en/ikea-ar",
+    "/en/ikea-ar/gb",
+    "/en/ikea-ar/gb/storage/page/2",
+    "/en/ikea-ar/au/page/2",
+    "/ikea-ar/cn/seating",
     "/de",
     "/cn",
     "/ja/compare",
@@ -102,7 +107,7 @@ async function check() {
         page + " still serves " + data.buildId
       );
     }
-    if (page.endsWith("/ikea-ar")) {
+    if (page.includes("/ikea-ar")) {
       assert(!html.includes('name="robots" content="noindex'), page);
       assert(html.includes('class="ar-finder-card'), page + " no AR products");
       const schema = JSON.parse(
@@ -200,11 +205,13 @@ async function check() {
       "Missing GA4 tag " + page
     );
   }
-  const missing = await fetch(target + "/product/00000000", {
-    redirect: "manual",
-    timeout: 15000,
-  });
-  assert.equal(missing.status, 404);
+  for (const missingPath of ["/product/00000000", "/ikea-ar/cn/page/9999"]) {
+    const missing = await fetch(target + missingPath, {
+      redirect: "manual",
+      timeout: 15000,
+    });
+    assert.equal(missing.status, 404, missingPath);
+  }
   for (const alias of aliases) {
     if (alias === origin) continue;
     for (const test of ["/", path + "?utm_source=domain_check"]) {

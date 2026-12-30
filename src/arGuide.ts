@@ -16,7 +16,7 @@ export const arGuide = {
       storage: "柜架",
       beds: "床具",
       seating: "座椅",
-      organizers: "收纳用品",
+      organizers: "收纳家居",
     },
     dimensions: "宽 × 深 × 高",
     pair: "两件并排，要留多宽？",
@@ -44,7 +44,7 @@ export const arGuide = {
     ],
   },
   en: {
-    title: "IKEA furniture in AR | Check dimensions and fit – FurniRadar",
+    title: "IKEA Furniture 3D Viewer & AR | Check dimensions and fit",
     description:
       "See IKEA furniture in your room at actual size. Filter low-price finds by width, depth and height, check local prices and preview two or three pieces side by side.",
     heading: "Try IKEA furniture in AR",
@@ -59,7 +59,7 @@ export const arGuide = {
       storage: "Storage",
       beds: "Beds",
       seating: "Chairs",
-      organizers: "Organizers",
+      organizers: "Home accessories",
     },
     dimensions: "Width × depth × height",
     pair: "How wide are two pieces side by side?",
@@ -102,7 +102,7 @@ export const arGuide = {
       storage: "収納",
       beds: "ベッド",
       seating: "チェア",
-      organizers: "収納用品",
+      organizers: "収納・雑貨",
     },
     dimensions: "幅 × 奥行き × 高さ",
     pair: "2点並べると幅はどれくらい？",
@@ -145,7 +145,7 @@ export const arGuide = {
       storage: "Schränke & Regale",
       beds: "Betten",
       seating: "Stühle",
-      organizers: "Ordnungshelfer",
+      organizers: "Wohnzubehör",
     },
     dimensions: "Breite × Tiefe × Höhe",
     pair: "Wie viel Platz brauchen zwei Möbel nebeneinander?",
@@ -173,3 +173,108 @@ export const arGuide = {
     ],
   },
 };
+
+type Category = keyof typeof arGuide.en.types;
+const tips = {
+  all: [
+    "量好可用空间的宽、深、高，再用「放得下吗」筛选。",
+    "Measure your available width, depth and height, then filter by fit.",
+    "置き場所の幅・奥行き・高さを測って、サイズで絞り込めます。",
+    "Miss Breite, Tiefe und Höhe des freien Platzes und filtere nach den Maßen.",
+  ],
+  sofas: [
+    "量好扶手两端之间的总宽，也要核对入户门和楼梯转角。",
+    "Check the full width across the arms and measure doorways and stairs for delivery.",
+    "ひじ掛けを含む幅と、搬入経路のドア幅や階段の曲がり角も確認しましょう。",
+    "Prüfe die Gesamtbreite mit Armlehnen und miss auch Türen und Treppenabsätze aus.",
+  ],
+  seating: [
+    "核对桌腿之间的净宽，再给拉出座椅和起身留出空间。",
+    "Measure between the table legs and leave space to pull the chair out and stand up.",
+    "テーブルの脚の間隔を測り、椅子を引いて立てるスペースを残しましょう。",
+    "Miss den Abstand zwischen den Tischbeinen und lass Platz zum Aufstehen.",
+  ],
+  tables: [
+    "沿桌面边缘量到墙的距离，确认拉开椅子后仍能通行。",
+    "Measure from the tabletop edge to the wall. Check the walkway with chairs pulled out.",
+    "天板の端から壁までを測り、椅子を引いた時の通路幅を確認しましょう。",
+    "Miss von der Tischkante bis zur Wand. Bleibt bei herausgezogenen Stühlen ein Durchgang frei?",
+  ],
+  beds: [
+    "按床架外沿量尺寸，床侧有抽屉时还要预留拉出的距离。",
+    "Use the outer frame dimensions and allow room to open underbed drawers.",
+    "フレームの外寸を確認し、ベッド下の引き出しを開ける余裕を取りましょう。",
+    "Nutze die Außenmaße des Gestells und plane Platz für ausgezogene Schubladen ein.",
+  ],
+  storage: [
+    "把踢脚线厚度算在内，检查门板或抽屉能否完全打开。",
+    "Allow for skirting boards and check that doors and drawers can open fully.",
+    "幅木の厚みも考慮し、扉や引き出しが全開になるか確認しましょう。",
+    "Berücksichtige Fußleisten und prüfe, ob sich Türen und Schubladen ganz öffnen lassen.",
+  ],
+  organizers: [
+    "在最窄处测量可用空间，还要给取放物品留出余量。",
+    "Measure the narrowest point and leave enough room to take things out.",
+    "一番狭い箇所を測り、物を出し入れするスペースも確保しましょう。",
+    "Miss an der engsten Stelle und plane Platz zum Herausnehmen ein.",
+  ],
+};
+
+export function directoryCopy(
+  locale: keyof typeof arGuide,
+  country: string,
+  type: Category,
+  page: number,
+  count: number,
+  width: string,
+  price: string
+) {
+  const column = { "zh-CN": 0, en: 1, ja: 2, "de-DE": 3 }[locale];
+  const label =
+    type === "all"
+      ? ["家具", "Furniture", "家具", "Möbel"][column]
+      : arGuide[locale].types[type];
+  const heading = [
+    country + "宜家" + label + "尺寸与 AR 试摆",
+    "IKEA " + country + " " + label + " in AR",
+    "IKEA（" + country + "）の" + label + "をARで試し置き",
+    "IKEA " + country + " · " + label + " in AR",
+  ][column];
+  const summary = [
+    count + " 款，宽 " + width + "，" + price + "起。",
+    count +
+      (count === 1 ? " item" : " items") +
+      " · Width " +
+      width +
+      " · From " +
+      price +
+      ".",
+    count + "点、幅 " + width + "、" + price + "から。",
+    count +
+      (count === 1 ? " Produkt · Breite " : " Produkte · Breite ") +
+      width +
+      " · Ab " +
+      price +
+      ".",
+  ][column];
+  const pageLabel = (n: number) =>
+    ["第 " + n + " 页", "Page " + n, n + " ページ", "Seite " + n][column];
+  const suffix = page > 1 ? " · " + pageLabel(page) : "";
+  const tip = tips[type][column];
+  return {
+    heading: heading + suffix,
+    title:
+      heading +
+      [
+        "｜3D 预览与价格",
+        " | Dimensions, prices & 3D viewer",
+        "｜サイズ・価格・3D表示",
+        " | Maße, Preise und 3D-Ansicht",
+      ][column] +
+      suffix,
+    description: heading + " · " + summary + " " + tip + suffix,
+    summary,
+    tip,
+    pageLabel,
+  };
+}

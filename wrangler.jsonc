@@ -19,7 +19,7 @@
   "assets": {
     "directory": "./cloudflare/dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/popular/*"],
+    "run_worker_first": true,
     "html_handling": "drop-trailing-slash",
     "not_found_handling": "404-page"
   }

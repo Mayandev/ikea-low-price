@@ -1,3 +1,4 @@
+import { classify } from "../scripts/arCatalog";
 import catalogModels from "../data/ar-models.json";
 import { productHref, Size } from "./fit";
 import type { Market, Product } from "./world";
@@ -17,14 +18,7 @@ export function furnitureType({
   label,
   name,
 }: Pick<Product, "label"> & Partial<Pick<Product, "name">>) {
-  if (name === "JONAXEL" || name === "BESTÅ" || label === "鞋架")
-    return "storage";
-  if (/收纳/.test(label)) return "organizers";
-  if (label === "沙发" || label === "沙发床") return "sofas";
-  if (/桌|茶几/.test(label)) return "tables";
-  if (/柜|置物架/.test(label)) return "storage";
-  if (label === "床与床架" || label === "床垫") return "beds";
-  if (/[椅凳]子?$/.test(label)) return "seating";
+  return classify({ label, name });
 }
 
 // Retain colour and finish, omitting the nominal size. The measured outer
@@ -57,8 +51,14 @@ const wallUnits = new Set([
 export function placementNote(p: Product) {
   const model = models[p.id];
   if (!model) return;
+  if (p.name === "MARIUS" || p.name === "MAMMUT") return "arStoolLegs";
+  if (model === "10605424" || model === "30605423") return "arSandsberg";
+  if (model === "10255307") return "arFejan";
+  if (model === "10257429") return "arMirror";
+  if (p.name === "MULIG" || p.name === "BRUKSVARA") return "arClothesRack";
+  if (p.name === "ANTILOP") return "arHighchair";
   if (model === "60480544") return "arBasketHandle";
-  if (model === "80217798") return "arFoldingChair";
+  if (model === "80217798" || model === "00217797") return "arFoldingChair";
   if (model === "30303736" || model === "70443928") return "arRail";
   if (p.name === "PÅLYCKE") return "arClip";
   if (wallUnits.has(model)) return "arWallUnit";
@@ -68,7 +68,8 @@ export function placementNote(p: Product) {
   if (p.name === "GLOSTAD" && p.label === "沙发") return "arBackrest";
   if (p.name === "TÄRNÖ" || p.name === "PLUTTEN") return "arUnfolded";
   if (p.name === "TUFFING") return "arLadder";
-  if (p.label === "办公椅") return "arOfficeChair";
+  if (p.label === "办公椅" || p.name === "LOBERGET / SIBBEN")
+    return "arOfficeChair";
   if (p.label === "鞋架") return;
   if (furnitureType(p) === "storage" || p.name === "SUNNERSTA")
     return "arAnchor";

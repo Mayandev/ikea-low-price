@@ -46,7 +46,7 @@ function PreviewButton({
     HTMLDialogElement & { showModal?: () => void; close?: () => void }
   >(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const finder = router.pathname === "/ikea-ar";
+  const finder = router.pathname.startsWith("/ikea-ar");
   const title = t(saved ? "arGroup" : finder ? "arHome" : "arTryModel");
 
   useEffect(() => {

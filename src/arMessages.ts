@@ -37,6 +37,42 @@ export const arMessages = {
     "表示は持ち手を倒した状態で高さ18cmです。立てると30cmになります。",
     "Mit umgeklapptem Griff wie abgebildet 18 cm hoch, mit aufgestelltem Griff 30 cm.",
   ],
+  arStoolLegs: [
+    "宽度和深度按凳脚最宽处预留，座面直径更小。",
+    "The footprint uses the widest span of the legs. The seat is smaller.",
+    "幅と奥行きは脚の最大幅です。座面の直径はそれより小さくなります。",
+    "Breite und Tiefe entsprechen der größten Spannweite der Beine. Die Sitzfläche ist kleiner.",
+  ],
+  arSandsberg: [
+    "按椅脚最宽处 42 厘米试摆。座面宽 39 厘米，放到桌下时请核对桌腿间距。",
+    "The legs span 42 cm and the seat is 39 cm wide. Check the gap between the table legs.",
+    "座面幅は39cm、脚を含む幅は42cmです。テーブルの脚の間隔も確認してください。",
+    "Sitzbreite 39 cm, Außenbreite mit Beinen 42 cm. Den Abstand zwischen den Tischbeinen prüfen.",
+  ],
+  arFejan: [
+    "宜家商品页标高 89 厘米，尺寸图标高 79 厘米。试摆按 89 厘米预留，空间紧张时请实测。",
+    "IKEA lists 89 cm in the text and 79 cm in the diagram. We allow 89 cm. Measure before buying if space is tight.",
+    "高さは商品説明で89cm、図で79cmです。ここでは89cmで表示しています。余裕がない場合は実測してください。",
+    "IKEA nennt im Text 89 cm und in der Zeichnung 79 cm Höhe. Wir rechnen mit 89 cm. Bei wenig Platz bitte nachmessen.",
+  ],
+  arMirror: [
+    "按支架打开时的深度试摆。镜面仅示意，无法反射房间实景。",
+    "Depth includes the open stand. The mirror does not show a live reflection.",
+    "奥行きはスタンドを開いた状態です。鏡に実際の部屋は映りません。",
+    "Die Tiefe gilt bei geöffnetem Ständer. Der Spiegel zeigt kein Livebild.",
+  ],
+  arClothesRack: [
+    "尺寸只含架体，挂上衣物后可能需要更多空间。",
+    "Dimensions cover the rack alone. Allow extra space for hanging clothes.",
+    "サイズはラック本体のものです。衣類を掛ける余裕も確保してください。",
+    "Die Maße gelten für das Gestell. Plane zusätzlich Platz für Kleidung ein.",
+  ],
+  arHighchair: [
+    "按展开的椅脚计算占地，请在四周留出通行空间。",
+    "The footprint includes the splayed legs. Keep the walkway clear around them.",
+    "脚の広がりを含む寸法です。周囲の通路に余裕を持たせてください。",
+    "Die Stellfläche umfasst die ausgestellten Beine. Lass rundherum Platz zum Vorbeigehen.",
+  ],
   arFoldingChair: [
     "按展开状态试摆。椅架宽 41 厘米，椅背最宽处请预留 42 厘米。",
     "Shown unfolded. The frame is 41 cm wide. Allow 42 cm across the backrest.",

@@ -1,4 +1,6 @@
 // Server only. Ship a small initial list in the HTML and fetch the searchable index separately.
+import { catalogPages } from "../../scripts/arCatalog";
+import models from "../../data/ar-models.json";
 import { canPreview } from "../ar";
 import { groupSeries } from "../series";
 import { buildValueRanks } from "../valueRank";
@@ -33,31 +35,44 @@ const meta: Meta = read("data/index-meta.json");
 const byId = new Map(products.map((p) => [p.id, p]));
 export const productIds = Array.from(byId.keys());
 
+export type CatalogRoute = {
+  market: Market;
+  type: string;
+  page: number;
+  path: string;
+};
+export const arRoutes: CatalogRoute[] = catalogPages(products, models);
+
 // Include the modeled subset only. Region switching and fit checks work
 // without another index request or the full offer histories.
-export function getArCatalog() {
+export function getArCatalog(market?: Market) {
   return {
     meta,
-    items: products.filter(canPreview).map((p) => ({
-      id: p.id,
-      name: p.name,
-      label: p.label,
-      category: p.category,
-      size: p.size,
-      type: p.type,
-      deType: p.deType,
-      image: p.image,
-      ...(p.cnName && { cnName: p.cnName }),
-      ...(p.cnDescription && { cnDescription: p.cnDescription }),
-      offers: p.offers.map(({ key, unit, price, cny, member, expires }) => ({
-        key,
-        unit,
-        price,
-        cny,
-        ...(member && { member }),
-        ...(expires && { expires }),
+    items: products
+      .filter(canPreview)
+      .filter((p) => !market || inSection(p, market))
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        label: p.label,
+        category: p.category,
+        size: p.size,
+        type: p.type,
+        deType: p.deType,
+        image: p.image,
+        ...(p.cnName && { cnName: p.cnName }),
+        ...(p.cnDescription && { cnDescription: p.cnDescription }),
+        offers: p.offers
+          .filter((o) => !market || o.key === market)
+          .map(({ key, unit, price, cny, member, expires }) => ({
+            key,
+            unit,
+            price,
+            cny,
+            ...(member && { member }),
+            ...(expires && { expires }),
+          })),
       })),
-    })),
   };
 }
 

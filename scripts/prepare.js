@@ -129,11 +129,15 @@ function prepare() {
     .update(list)
     .digest("hex")
     .slice(0, 12);
+  const { catalogPages } = require("./arCatalog");
   const globalPaths = [
     "/",
     ...Object.keys(markets).map((key) => "/" + key),
     "/compare",
     "/ikea-ar",
+    ...catalogPages(products, require("../data/ar-models.json")).map(
+      ({ path }) => path
+    ),
     ...["cn", ...Object.keys(markets)].map((key) => "/alternatives/" + key),
     ...["cn", ...Object.keys(markets)].flatMap((key) =>
       ["value", "popular"].map((kind) => "/rankings/" + key + "/" + kind)

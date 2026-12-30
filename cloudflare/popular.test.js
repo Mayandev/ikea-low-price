@@ -149,3 +149,27 @@ test("validate origin, action and local offer, limit bursts and isolate API outa
     "static"
   );
 });
+
+test("upgrade production HTTP before static assets or activity handling", async () => {
+  for (const [method, path, code] of [
+    ["GET", "/", 301],
+    ["HEAD", "/sitemap.xml", 301],
+    ["GET", "/en/product/80585026?market=de&ref=a%2Bb", 301],
+    ["GET", "//other.example/?a=1", 301],
+    ["POST", "/api/popular/cn", 308],
+  ]) {
+    const req = new Request("http://furniradar.com" + path, { method });
+    const response = await worker.fetch(req, {});
+    assert.equal(response.status, code);
+    assert.equal(response.headers.get("Location"), origin + path);
+  }
+});
+
+test("HTTPS and local development pass through to the assets binding", async () => {
+  for (const url of [origin + "/ikea-ar/gb", "http://localhost:8787/"]) {
+    const req = new Request(url);
+    const env = { ASSETS: { fetch: (request) => new Response(request.url) } };
+    const response = await worker.fetch(req, env);
+    assert.equal(await response.text(), url);
+  }
+});

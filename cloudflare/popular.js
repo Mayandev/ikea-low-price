@@ -116,6 +116,13 @@ const empty = (status) => new Response(null, { status, headers });
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // Static assets would otherwise bypass the Worker, including HTML pages.
+    // Keep the host fixed even for paths beginning with a double slash.
+    if (url.protocol === "http:" && url.hostname === "furniradar.com") {
+      url.protocol = "https:";
+      const status = ["GET", "HEAD"].includes(request.method) ? 301 : 308;
+      return Response.redirect(url.href, status);
+    }
     const market = url.pathname.match(
       /^\/api\/popular\/(cn|us|gb|de|jp|au)$/
     )?.[1];

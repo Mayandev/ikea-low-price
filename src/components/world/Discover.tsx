@@ -386,6 +386,8 @@ export default function Discover({
     ? t("homeTitle")
     : compare
     ? t("compareTitle")
+    : isMarket(section) && locale === "en"
+    ? title + " Products | Furniture and homeware"
     : title + t("suffix");
   const schema =
     section === "all"
