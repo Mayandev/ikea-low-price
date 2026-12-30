@@ -1,3 +1,5 @@
+import { productHref, readSpace } from "@/fit";
+import { ProductFit } from "./SpaceFit";
 import PriceTag from "@/components/PriceTag";
 import { event as track, itemEvent, pageview } from "@/utils/ga";
 import { useLocale } from "@/i18n";
@@ -183,12 +185,13 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
                   value={active.key}
                   onChange={(e) => {
                     const key = e.target.value;
+                    if (!isMarket(key)) return;
                     track("select_price_market", {
                       market: key,
                       item_id: p.id,
                     });
                     router.replace(
-                      { pathname: path, query: { market: key } },
+                      productHref(p.id, key, readSpace(router.query)),
                       undefined,
                       { shallow: true, scroll: false }
                     );
@@ -238,6 +241,7 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
                 </details>
               </div>
             )}
+            {p.size && <ProductFit size={p.size} market={active.key} />}
             <PriceWatch
               key={"watch-" + active.key}
               product={p}

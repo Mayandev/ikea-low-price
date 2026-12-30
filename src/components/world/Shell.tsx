@@ -1,3 +1,5 @@
+import { productHref, Space } from "@/fit";
+import { TileFit } from "./SpaceFit";
 import { rankPath } from "@/rankings";
 import { Quantities, quantity } from "@/shopping";
 import { ideaPath, scenes } from "@/ideas";
@@ -522,10 +524,12 @@ export function Tile({
   section = "all",
   priority = false,
   compact = false,
+  space,
   added,
   description,
 }: {
   compact?: boolean;
+  space?: Space;
   description?: string;
   added?: string;
   product: Product;
@@ -541,7 +545,7 @@ export function Tile({
   const regional = isMarket(section);
   const estimate = !regional && reference(offer, meta);
   const china = locale === "zh-CN" && offer.key === "cn";
-  const href = "/product/" + p.id + (regional ? "?market=" + section : "");
+  const href = productHref(p.id, regional ? section : undefined, space);
   const name = china ? p.cnName || p.name : p.name;
   const kind = description || (china ? p.cnDescription : productLabel(p));
   // Keep long dimension strings together on the small discovery cards.
@@ -580,8 +584,21 @@ export function Tile({
               </span>
             )}
           </div>
-          <p className="product-kind" title={compact ? kind : undefined}>
-            {caption}
+          <p
+            className="product-kind"
+            data-fit={space ? true : undefined}
+            title={compact && !space ? kind : undefined}
+          >
+            {space && p.size ? (
+              <TileFit
+                product={p}
+                size={p.size}
+                space={space}
+                chinese={china}
+              />
+            ) : (
+              caption
+            )}
             {offer.unit && " · " + unit(offer.unit)}
           </p>
           <div className="tile-price">

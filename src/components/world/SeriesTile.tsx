@@ -1,3 +1,4 @@
+import type { Space } from "@/fit";
 import { useState } from "react";
 import { useLocale } from "@/i18n";
 import { current, formatId, Market, Meta, Product } from "@/world";
@@ -10,6 +11,7 @@ const selectedVariants = new Map<string, string>();
 
 type Props = {
   groupKey: string;
+  space?: Space;
   products: Product[];
   market: Market;
   meta: Meta;
@@ -20,6 +22,7 @@ type Props = {
 export default function SeriesTile({
   products,
   groupKey,
+  space,
   market,
   meta,
   priority,
@@ -38,6 +41,7 @@ export default function SeriesTile({
       <Tile
         compact
         product={selection}
+        space={space}
         section={market}
         meta={meta}
         priority={priority}

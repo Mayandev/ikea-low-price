@@ -12,6 +12,7 @@ const markets = require("../data/markets.json");
 const { budgets } = require("./budgets");
 const ideas = require("../data/ideas.json");
 const picks = require("../data/featured.json");
+const dimensions = require("../data/dimensions.json");
 
 function prepare() {
   const { entries, date, exchange, history, china, started, stats } =
@@ -91,8 +92,10 @@ function prepare() {
       : local && fs.existsSync(path.join(root, "public", local))
       ? local
       : primary.image.replace("?f=xxs", "?f=xs");
+    const size = dimensions[id];
     return {
       id,
+      ...(size && { size: { w: size[0], d: size[1], h: size[2] } }),
       name: primary.name.replace(/\s*[\u4e00-\u9fff].*$/, ""),
       ...(rows.cn && {
         cnName: rows.cn.name,

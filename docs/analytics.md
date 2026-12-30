@@ -18,6 +18,7 @@
 | 想回答的问题 | 事件 | 观察方式 |
 | --- | --- | --- |
 | 哪些入口让用户找到商品？ | `page_view`、`catalog_search`、`select_category`、`select_sort`、`expand_series`、`select_item` | 按页面组、语言、地区和入口分组。搜索停顿 750 毫秒后上报结果数，结果为零的次数单独统计。 |
+| 用户会用尺寸筛选吗？ | `open_fit`、`apply_fit` | 统计列表打开次数和从列表或详情页应用筛选的次数。只记录市场、入口和已填维度数量，不上报具体尺寸。 |
 | 看完价格后去了哪里？ | `view_item`、`compare_prices`、`select_price_market`、`ikea_offer_click` | 对同一货号查看详情后跳转官网的人数除以详情访问人数。中国指南直接跳转单独统计。价格和币种为当地报价，不能视作订单收入。 |
 | 价格历史有人用吗？ | `select_history_range`、`open_price_log` | 区间切换只在连续报价超过 30 天时可用，按有效覆盖范围解释数据。 |
 | 价格提醒值得做邮件版吗？ | `add_to_wishlist`、`set_price_alert`、`open_price_alert`、`remove_price_alert`、`reset_price_watch`、`remove_from_wishlist` | 设定和修改都会触发设置事件。统计用户数，观察跨会话回访与官网跳转。启用提醒时自动收藏只记一次，整套收藏只记 `save_idea`。 |

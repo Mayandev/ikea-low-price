@@ -1,4 +1,6 @@
 import { Budget, collection, levels, readMax } from "@/budget";
+import { fits, readSpace, Space, spaceQuery } from "@/fit";
+import { FitForm, SpaceLimits } from "./SpaceFit";
 import MarketPicker from "./MarketPicker";
 import { ListSummary, ListRows } from "./ShoppingList";
 import { ideaPath } from "@/ideas";
@@ -57,6 +59,7 @@ const legacyOrders = [
 ];
 
 type Filter = {
+  space?: Space;
   q: string;
   category: string;
   order: typeof orders[number];
@@ -64,6 +67,7 @@ type Filter = {
   grouped: boolean;
 };
 const defaults: Filter = {
+  space: undefined,
   q: "",
   category: "全部",
   order: orders[0],
@@ -74,6 +78,7 @@ type Query = Record<string, string | string[] | undefined>;
 function readFilters(params: Query, budget?: Budget): Filter {
   const { q, category, order, limit } = params;
   return {
+    space: readSpace(params),
     grouped: params.group !== "items",
     q: typeof q === "string" ? q : "",
     category:
@@ -163,6 +168,8 @@ export default function Discover({
   );
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [fitOpen, setFitOpen] = useState(false);
+  const fitButton = useRef<HTMLButtonElement>(null);
   const controlsStart = useRef<HTMLDivElement>(null);
   const [filters, setFilters] = useState(() => readFilters({}, budget));
   const compare = section === "compare";
@@ -224,11 +231,26 @@ export default function Discover({
     return () => controller.abort();
   }, [attempt, meta.version]);
   const { q, category, order, limit } = filters;
+  const space = regional ? filters.space : undefined;
+  function closeFit() {
+    setFitOpen(false);
+    fitButton.current?.focus({ preventScroll: true });
+  }
+  function showControls() {
+    const start = controlsStart.current;
+    if (start && start.getBoundingClientRect().top < 0)
+      start.scrollIntoView({ block: "start" });
+  }
+  // Position the panel after insertion so scroll anchoring cannot hide it
+  // behind the sticky category bar when opened halfway down the catalogue.
+  useEffect(() => {
+    if (fitOpen) showControls();
+  }, [fitOpen]);
   function destination(next: Filter, ceiling: number) {
     const department = departmentKey(next.category);
     const page =
       regional && ceiling ? collection(market, ceiling, department) : undefined;
-    const query: Record<string, string> = {};
+    const query = spaceQuery(regional ? next.space : undefined);
     if (!page && (base === "/" || saved)) query.market = market;
     if (ceiling && !page) query.max = String(ceiling);
     if (next.q) query.q = next.q;
@@ -252,9 +274,7 @@ export default function Discover({
         sort_order: next.order,
       });
     if (changes.category || changes.order || changes.grouped !== undefined) {
-      const start = controlsStart.current;
-      if (start && start.getBoundingClientRect().top < 0)
-        start.scrollIntoView({ block: "start" });
+      showControls();
     }
     const target = destination(next, ceiling);
     if (target.pathname !== path || ceiling !== max) {
@@ -269,7 +289,7 @@ export default function Discover({
     return products.filter((p) => inSection(p, scope, ids));
   }, [index, initial, variants, ids, scope]);
   // Preserve all non-price filters when looking for the nearest higher price.
-  const matched = useMemo(() => {
+  const candidates = useMemo(() => {
     const matches = productMatcher(q, compare ? undefined : market);
     return catalogue.filter(
       (p) =>
@@ -293,6 +313,10 @@ export default function Discover({
     order,
     category,
   ]);
+  const matched = useMemo(
+    () => (space ? candidates.filter((p) => fits(p.size, space)) : candidates),
+    [candidates, space]
+  );
   const results = useMemo(() => {
     const list = matched.filter((p) => !max || current(p, scope).price <= max);
     if (order === orders[1] || order === orders[2]) {
@@ -337,17 +361,20 @@ export default function Discover({
     (drops || recent) &&
     index &&
     !max &&
+    !space &&
     !q &&
     category === "全部" &&
     !results.length;
   const affordable =
     emptyRanking && collection(market, levels[market][0], "all");
   const extraFilters =
+    space ||
     q ||
     (!budget && max > 0) ||
     (order !== defaults.order && !recent) ||
     departmentKey(category) !== (budget?.department || "all");
   const marketQuery = {
+    ...spaceQuery(space),
     ...(q && { q }),
     ...(!grouped && { group: "items" }),
     ...(category !== "全部" && { category: departmentKey(category) }),
@@ -498,6 +525,25 @@ export default function Discover({
             {regional && (
               <button
                 type="button"
+                className="fit-trigger"
+                ref={fitButton}
+                aria-expanded={fitOpen}
+                aria-controls={fitOpen ? "fit-form" : undefined}
+                title={t("fitTitle")}
+                data-active={!!space}
+                onClick={() => {
+                  if (!fitOpen)
+                    track("open_fit", { market, placement: "catalog" });
+                  setFitOpen(!fitOpen);
+                }}
+              >
+                <Icon name="ruler" size={18} />
+                <span>{t("fitTrigger")}</span>
+              </button>
+            )}
+            {regional && (
+              <button
+                type="button"
                 className="series-toggle"
                 aria-label={t("groupSeries")}
                 title={t("groupSeries")}
@@ -538,8 +584,34 @@ export default function Discover({
             </label>
           </div>
         )}
+        {regional && fitOpen && !emptyRanking && (
+          <FitForm
+            key={market + JSON.stringify(space)}
+            market={market}
+            initial={space}
+            candidates={
+              index
+                ? candidates.filter(
+                    (p) => !max || current(p, market).price <= max
+                  )
+                : undefined
+            }
+            onClose={closeFit}
+            onApply={(value) => {
+              closeFit();
+              showControls();
+              update({ space: value });
+            }}
+          />
+        )}
         {!emptyRanking && extraFilters && (
-          <div className="results-line">
+          <div className="results-line" data-fit={!!space}>
+            {space && (
+              <SpaceLimits
+                space={space}
+                clear={() => update({ space: undefined })}
+              />
+            )}
             <span aria-live="polite">
               {q && `“${q}” · `}
               {order !== defaults.order && (
@@ -582,6 +654,7 @@ export default function Discover({
                       <SeriesTile
                         key={groupKey}
                         groupKey={groupKey}
+                        space={space}
                         products={products}
                         meta={meta}
                         market={market}
@@ -600,6 +673,7 @@ export default function Discover({
                       product={p}
                       meta={meta}
                       section={scope}
+                      space={space}
                       added={recent ? current(p, scope).added : undefined}
                       compact
                       priority={i < 5}
@@ -642,6 +716,20 @@ export default function Discover({
                       </button>
                     )}
                   </>
+                ) : space && !matched.length ? (
+                  <>
+                    <h2>{t("fitNone")}</h2>
+                    <p>
+                      {t(
+                        candidates.some((p) => p.size)
+                          ? "fitMore"
+                          : "fitUnknown"
+                      )}
+                    </p>
+                    <button onClick={() => update({ space: undefined })}>
+                      {t("fitClear")}
+                    </button>
+                  </>
                 ) : (
                   <h2>
                     {saved && !ids.length
@@ -654,17 +742,22 @@ export default function Discover({
                 {regional && max > 0 && (
                   <NearBudget
                     products={matched}
+                    space={space}
                     market={market}
                     max={max}
                     meta={meta}
                     onRaise={(amount) => update({}, amount)}
                   />
                 )}
-                {regional && market === "cn" && q && locale === "zh-CN" && (
-                  <Link href={{ pathname: "/cn", query: { q } }}>
-                    在中国指南中查旧货号 →
-                  </Link>
-                )}
+                {regional &&
+                  !space &&
+                  market === "cn" &&
+                  q &&
+                  locale === "zh-CN" && (
+                    <Link href={{ pathname: "/cn", query: { q } }}>
+                      在中国指南中查旧货号 →
+                    </Link>
+                  )}
                 {max > 0 && (
                   <button onClick={() => update({}, 0)}>
                     {t("clearBudget")}

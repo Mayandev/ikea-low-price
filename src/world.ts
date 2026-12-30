@@ -1,4 +1,5 @@
 import type { Budget } from "./budget";
+import type { Size } from "./fit";
 import departments from "../data/sections.json";
 import international from "../data/markets.json";
 
@@ -48,6 +49,7 @@ export function marketLink(key: Market) {
 }
 export type Product = {
   id: string;
+  size?: Size;
   name: string;
   cnName?: string;
   cnDescription?: string;

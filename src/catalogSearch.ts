@@ -8,6 +8,8 @@ const aliases: Record<string, string> = {
   收纳推车: "小推车 置物推车 trolley",
   置物架: "搁架 shelf shelves",
   书柜: "书架 bookshelf bookshelves",
+  床头柜: "床头桌 nightstand bedside table",
+  床头桌: "床头柜 nightstand bedside table",
   沙发: "couch",
   工作灯: "台灯 书桌灯 desk lamp",
   台灯: "desk lamp",

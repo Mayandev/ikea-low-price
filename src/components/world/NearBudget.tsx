@@ -1,3 +1,5 @@
+import { productHref, Space } from "@/fit";
+import { TileFit } from "./SpaceFit";
 import Link from "next/link";
 import PriceTag from "@/components/PriceTag";
 import { useLocale } from "@/i18n";
@@ -8,6 +10,7 @@ import { Photo, Save } from "./Shell";
 
 type Props = {
   products: Product[];
+  space?: Space;
   market: Market;
   max: number;
   meta: Meta;
@@ -16,6 +19,7 @@ type Props = {
 
 export default function NearBudget({
   products,
+  space,
   market,
   max,
   meta,
@@ -31,10 +35,7 @@ export default function NearBudget({
       <strong role="status">
         {t("nearestOverBudget", amount(market, gap))}
       </strong>
-      <Link
-        href={"/product/" + product.id + "?market=" + market}
-        prefetch={false}
-      >
+      <Link href={productHref(product.id, market, space)} prefetch={false}>
         <a
           className="near-product"
           onClick={() =>
@@ -49,7 +50,16 @@ export default function NearBudget({
           <div>
             <h3>{(china && product.cnName) || product.name}</h3>
             <p>
-              {(china && product.cnDescription) || productLabel(product)}
+              {space && product.size ? (
+                <TileFit
+                  product={product}
+                  size={product.size}
+                  space={space}
+                  chinese={china}
+                />
+              ) : (
+                (china && product.cnDescription) || productLabel(product)
+              )}
               {offer.unit && " · " + unit(offer.unit)}
             </p>
             <div className="tile-price">
