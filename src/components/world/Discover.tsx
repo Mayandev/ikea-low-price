@@ -8,6 +8,7 @@ import MarketPicker from "./MarketPicker";
 import { ListSummary, ListRows } from "./ShoppingList";
 import { ideaPath } from "@/ideas";
 import BudgetPicker from "./BudgetPicker";
+import RoomLink from "./RoomLink";
 import PriceTag from "@/components/PriceTag";
 import { useSearchAnalytics } from "./useSearchAnalytics";
 import { event as track, itemEvent } from "@/utils/ga";
@@ -532,28 +533,7 @@ export default function Discover({
                 {budget ? title.replace(/(\d) (元|€)/, "$1\u00a0$2") : title}
               </h1>{" "}
             </div>
-            <Link href={"/room-studio?market=" + market} prefetch={false}>
-              <a className="discovery-room">
-                <picture>
-                  <source
-                    media="(max-width: 760px)"
-                    srcSet="/thumb/discover-room.webp"
-                  />
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/discover-room.webp"
-                    alt=""
-                    width={1160}
-                    height={496}
-                    {...{ fetchpriority: "high" }}
-                  />
-                </picture>
-                <span>
-                  <Icon name="cube" size={18} />
-                  {t("roomStudio")} <Icon name="right" size={14} />
-                </span>
-              </a>
-            </Link>
+            <RoomLink market={market} />
             {((!drops && !recent) || max > 0) && (
               <BudgetPicker
                 key={market}

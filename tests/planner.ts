@@ -2,6 +2,7 @@ import "./fit";
 import "./furniture";
 import "./ar";
 import "./measure";
+import "./roomTilt";
 import "./studioPlans";
 import "./studioDecor";
 import "./studioRoom";

@@ -68,6 +68,18 @@ const messages = {
     "3Dルームプランナー",
     "3D-Raumplaner",
   ],
+  roomTilt: [
+    "倾斜手机控制插画视差",
+    "Tilt your device to move the illustration",
+    "端末の傾きでイラストを動かす",
+    "Illustration durch Neigen des Geräts bewegen",
+  ],
+  roomTiltFailed: [
+    "无法读取设备方向，请检查浏览器的运动传感器权限。",
+    "Tilt unavailable. Check motion sensor access in your browser.",
+    "傾きを取得できません。ブラウザのモーションセンサーの許可を確認してください。",
+    "Neigung nicht verfügbar. Prüfe die Berechtigung für Bewegungssensoren im Browser.",
+  ],
   arFinder: [
     "AR 家具试摆",
     "AR furniture preview",
