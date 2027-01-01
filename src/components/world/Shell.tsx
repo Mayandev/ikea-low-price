@@ -684,7 +684,7 @@ export function Tile({
               (locale === "en" || locale === "de-DE") && (
                 <small>{t("from")}</small>
               )}
-            <PriceTag value={money(offer)} />
+            <PriceTag offer={offer} value={money(offer)} />
             {terms(offer) && <small>{terms(offer)}</small>}
             {regional && offer.drop && (
               <span className="reduction">

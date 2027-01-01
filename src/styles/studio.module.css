@@ -372,7 +372,6 @@
 }
 .row :global(.price-tag) {
   font-size: 23px;
-  box-shadow: 3px 3px 0 #df0000;
 }
 .meter {
   background: #eaf0f5;

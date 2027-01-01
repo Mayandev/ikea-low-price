@@ -63,7 +63,7 @@ export default function NearBudget({
               {offer.unit && " · " + unit(offer.unit)}
             </p>
             <div className="tile-price">
-              <PriceTag value={money(offer)} />
+              <PriceTag offer={offer} value={money(offer)} />
               {terms(offer) && <small>{terms(offer)}</small>}
             </div>
           </div>

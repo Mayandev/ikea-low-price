@@ -75,7 +75,7 @@ function Article({
               {description}
               {offer.unit && " · " + unit(offer.unit)}
             </p>
-            <PriceTag value={money(offer)} />
+            <PriceTag offer={offer} value={money(offer)} />
             <UnitRate rate={rate} market={market} />
           </div>
         </a>

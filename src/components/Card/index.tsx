@@ -44,7 +44,7 @@ function Card({ product: p }: { product: Item }) {
           {p.member && <strong className="cn-member">宜家会员价</strong>}
           {!p.verified && p.campaign && <small>活动价</small>}
           {p.verified ? (
-            <PriceTag value={"¥" + money.format(p.price)} />
+            <PriceTag offer={p} value={"¥" + money.format(p.price)} />
           ) : (
             <strong>¥{money.format(p.price)}</strong>
           )}
@@ -93,7 +93,7 @@ function Card({ product: p }: { product: Item }) {
           <small>{other.note}</small>
           <span>
             {other.member && "会员价 "}
-            <PriceTag value={"¥" + money.format(other.price)} />
+            <PriceTag offer={other} value={"¥" + money.format(other.price)} />
             {other.unit && " / " + other.unit}
           </span>
         </a>

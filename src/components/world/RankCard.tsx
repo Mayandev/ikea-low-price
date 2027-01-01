@@ -132,7 +132,7 @@ export default function RankCard({
             </p>
           </div>
           <div className="tile-price">
-            <PriceTag value={money(offer)} />
+            <PriceTag offer={offer} value={money(offer)} />
             {terms(offer) && <small>{terms(offer)}</small>}
           </div>
         </a>

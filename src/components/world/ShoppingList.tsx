@@ -215,6 +215,7 @@ export function ListRows({ market, products }: Props) {
               </button>
             </div>
             <PriceTag
+              offer={n === 1 ? offer : undefined}
               value={money({
                 key: market,
                 price: (Math.round(offer.price * 100) * n) / 100,

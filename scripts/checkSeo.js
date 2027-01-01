@@ -430,9 +430,15 @@ for (const { locale, path } of pages) {
         route + " missing " + href
       );
       const tag = cards[i].match(
-        /<strong class="price-tag">([\s\S]*?)<\/strong>/
+        /<strong class="price-tag"(?: data-sale="true")?>([\s\S]*?)<\/strong>/
       );
       assert(tag, route + " missing local price " + p.id);
+      const quote = p.offers.find((o) => o.key === market);
+      assert.equal(
+        tag[0].includes('data-sale="true"'),
+        !!(quote.lower || quote.expires || quote.member),
+        route + " misleading price styling " + p.id
+      );
       const symbol = market === "cn" ? "¥" : markets[market].symbol;
       assert(tag[1].includes(symbol), row.url + " wrong currency");
       assert.equal(

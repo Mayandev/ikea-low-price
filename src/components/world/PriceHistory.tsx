@@ -40,7 +40,7 @@ export default function PriceHistory({
         </div>
         <div>
           {terms(summary.kind)}
-          <PriceTag value={format(offer.price)} />
+          <PriceTag offer={offer} value={format(offer.price)} />
           {offer.unit && <span>/ {unit(offer.unit)}</span>}
         </div>
       </div>

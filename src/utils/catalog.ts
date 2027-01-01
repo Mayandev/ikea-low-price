@@ -56,32 +56,34 @@ function alternative(id: string) {
   const link = related.get(id);
   const item = link && offers.get(link.id);
   if (!link || !item) return null;
-  const { name, description, price, unit, member } = item;
-  return { ...link, name, description, price, unit, member };
+  const { name, description, price, unit, member, expires } = item;
+  return { ...link, name, description, price, unit, member, expires };
 }
 
 function getProducts(room: RoomType) {
-  return productsData.products
-    .filter((p) => room === "all" || p.rooms.includes(room))
-    // Keep collection-only fields out of the legacy guide and room payloads.
-    .map((product) => ({
-      id: product.id,
-      name: product.name,
-      description: product.description,
-      price: product.price,
-      unit: product.unit,
-      member: product.member,
-      expires: product.expires,
-      date: product.date,
-      verified: product.verified,
-      image: thumbnail(product.image),
-      original: original.has(product.id),
-      alternative: product.verified ? null : alternative(product.id),
-      campaign: product.campaign,
-    }))
-    .sort(
-      (a, b) => Number(b.verified) - Number(a.verified) || a.price - b.price
-    );
+  return (
+    productsData.products
+      .filter((p) => room === "all" || p.rooms.includes(room))
+      // Keep collection-only fields out of the legacy guide and room payloads.
+      .map((product) => ({
+        id: product.id,
+        name: product.name,
+        description: product.description,
+        price: product.price,
+        unit: product.unit,
+        member: product.member,
+        expires: product.expires,
+        date: product.date,
+        verified: product.verified,
+        image: thumbnail(product.image),
+        original: original.has(product.id),
+        alternative: product.verified ? null : alternative(product.id),
+        campaign: product.campaign,
+      }))
+      .sort(
+        (a, b) => Number(b.verified) - Number(a.verified) || a.price - b.price
+      )
+  );
 }
 
 // Only send fields needed by this page to the browser.

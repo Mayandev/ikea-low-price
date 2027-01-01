@@ -68,6 +68,8 @@
 .discovery .product-grid .price-tag {
   font-size: 22px;
   letter-spacing: -0.05em;
+}
+.discovery .product-grid .price-tag[data-sale] {
   padding-inline: 0.29em;
 }
 /* The price is the fourth shared row. The shortcut stays independent of

@@ -143,15 +143,19 @@ a.cn-item:hover h3 {
   gap: 0.09em;
   width: fit-content;
   flex: none;
-  padding: 0.21em 0.34em;
-  margin: 0 2px 2px 0;
-  background: #ffda00;
-  color: #101010;
-  box-shadow: 2px 2px 0 #e00000;
+  padding: 0.21em 0;
+  color: #101e33;
   font: 900 17px/1 var(--font-ui);
   font-variant-numeric: lining-nums tabular-nums;
   letter-spacing: -0.03em;
   white-space: nowrap;
+}
+.price-tag[data-sale] {
+  padding-inline: 0.34em;
+  margin: 0 2px 2px 0;
+  color: #101010;
+  background: #ffda00;
+  box-shadow: 2px 2px 0 #e00000;
 }
 .price-tag sup {
   position: static;
@@ -162,8 +166,10 @@ a.cn-item:hover h3 {
 }
 .cn-details .price-tag {
   margin: 4px 4px 4px 0;
-  box-shadow: 3px 3px 0 #e00000;
   font-size: 32px;
+}
+.cn-details .price-tag[data-sale] {
+  box-shadow: 3px 3px 0 #e00000;
 }
 .cn-details .price-tag sup {
   font-size: 16px;

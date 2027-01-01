@@ -104,7 +104,7 @@ function Row({
         {terms(offer) && <small>{terms(offer)}</small>}
         <span>
           {morePrices && (locale === "en" || locale === "de-DE") && t("from")}
-          <PriceTag value={money(offer)} />
+          <PriceTag offer={offer} value={money(offer)} />
           {morePrices && (locale === "zh-CN" || locale === "ja") && t("from")}
         </span>
         {offer.unit && <small>/ {unit(offer.unit)}</small>}

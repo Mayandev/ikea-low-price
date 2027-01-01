@@ -78,12 +78,23 @@ export function getArCatalog(market?: Market) {
         offers: p.offers
           .filter((o) => !market || o.key === market)
           .map(
-            ({ key, unit, price, cny, member, expires, family, checked }) => ({
+            ({
+              key,
+              unit,
+              price,
+              cny,
+              member,
+              expires,
+              family,
+              checked,
+              lower,
+            }) => ({
               key,
               unit,
               price,
               cny,
               ...(family && { family, checked }),
+              ...(lower && { lower }),
               ...(member && { member }),
               ...(expires && { expires }),
             })

@@ -75,7 +75,7 @@ export default function Alternatives({
                       {offer.unit && " · " + unit(offer.unit)}
                     </p>
                     <div className="alt-price">
-                      <PriceTag value={money(offer)} />
+                      <PriceTag offer={offer} value={money(offer)} />
                       <span>
                         {t("lowerPrice", money({ key, price: diff }))}
                       </span>

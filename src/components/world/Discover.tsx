@@ -139,7 +139,7 @@ function ComparisonRows({
                       {t(o.key)}
                     </span>
                     {terms(o) && <small>{terms(o)}</small>}
-                    <PriceTag value={money(o)} />
+                    <PriceTag offer={o} value={money(o)} />
                     {o.unit && <small className="unit">/ {unit(o.unit)}</small>}
                     <small>{reference(o, meta)}</small>
                   </div>

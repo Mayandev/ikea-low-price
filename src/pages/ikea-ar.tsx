@@ -345,7 +345,7 @@ export default function ArFinder({
                       </p>
                       <div className="tile-price">
                         {terms(offer) && <small>{terms(offer)}</small>}
-                        <PriceTag value={money(offer)} />
+                        <PriceTag offer={offer} value={money(offer)} />
                       </div>
                     </a>
                   </Link>

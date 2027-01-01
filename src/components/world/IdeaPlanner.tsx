@@ -353,7 +353,7 @@ export default function IdeaPlanner({
                     </small>
                   </span>
                   <span>
-                    <PriceTag value={money(offer)} />
+                    <PriceTag offer={offer} value={money(offer)} />
                     <small data-lower={diff < 0}>
                       {active
                         ? t("picked")

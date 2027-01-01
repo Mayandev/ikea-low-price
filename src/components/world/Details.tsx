@@ -159,7 +159,7 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
               {terms(price)} · {t("until", price.expires!)}
             </small>
           )}
-          <PriceTag value={money(price)} />
+          <PriceTag offer={price} value={money(price)} />
           {price.unit && <small>/ {unit(price.unit)}</small>}
           <small>{reference(price, meta)}</small>
         </span>
