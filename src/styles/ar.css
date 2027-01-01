@@ -386,6 +386,22 @@
   inset: 0;
   padding: 40px 26px 10px;
 }
+/* Use the same model's small render while the WebGL scene initializes.
+   Groups and the measured floor plan keep their own loading states. */
+.ar-dialog[data-poster] > .ar-wait::before,
+.ar-dialog[data-poster]
+  .ar-stage[data-single][data-state="loading"]
+  .ar-wait::after {
+  content: "";
+  order: -1;
+  width: min(70%, 320px);
+  height: 60%;
+  min-height: 96px;
+  background: var(--ar-poster) center / contain no-repeat;
+}
+.ar-dialog[data-poster] > .ar-wait::before {
+  height: 148px;
+}
 .ar-stage .fit-diagram {
   max-height: 48%;
 }

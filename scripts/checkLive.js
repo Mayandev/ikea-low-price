@@ -78,6 +78,12 @@ async function check() {
       expected,
       key + " regional quotes"
     );
+    const models = require("../data/ar-models.json");
+    assert.deepEqual(
+      JSON.parse(await get("/browse/ar-" + key + ".json")),
+      slice.filter((p) => p.size && models[p.id]),
+      key + " AR catalog"
+    );
     localCatalogs.set(key, slice);
   }
   const { furniturePages } = require("./furnitureCatalog");

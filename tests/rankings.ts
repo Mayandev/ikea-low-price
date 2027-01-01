@@ -2,6 +2,7 @@ import { strict as assert } from "assert";
 import {
   activePicks,
   officialPicks,
+  restorePicks,
   OfficialPick,
   score,
   Signal,
@@ -62,4 +63,22 @@ assert.deepEqual(
     activity
   ).map((row) => row.product.id),
   ["a"]
+);
+
+// Loading more results must preserve rank order, text and local prices.
+const usCatalog = us.map(({ product: p }) => ({
+  ...p,
+  offers: p.offers.map((o) => ({ ...o, description: "Desk lamp" })),
+}));
+const restored = restorePicks(usCatalog, "us", [
+  { id: "h", signal: { reviews: 2 } },
+  { id: "missing", signal: { reviews: 1 } },
+  { id: "f", signal: { reviews: 58 }, cnName: "台灯" },
+]);
+assert.deepEqual(ids(restored), ["h", "f"]);
+assert.equal(restored[0].description, "Desk lamp");
+assert.equal(restored[1].product.cnName, "台灯");
+assert.deepEqual(
+  restorePicks(usCatalog, "cn", [{ id: "h", signal: lamp }]),
+  []
 );

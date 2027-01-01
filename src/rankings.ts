@@ -42,6 +42,32 @@ export function officialPicks(items: OfficialPick[], market: Market) {
   return Array.from(best.values()).sort((a, b) => weight(b) - weight(a));
 }
 
+export const rankPageSize = 12;
+export type RankedId = { id: string; signal: Signal; cnName?: string };
+
+// Preserve the official order, including ties. Rehydrate only this market's
+// public cards when the visitor requests more than the first twelve.
+export function restorePicks(
+  products: Product[],
+  market: Market,
+  order: RankedId[]
+): OfficialPick[] {
+  const byId = new Map(products.map((p) => [p.id, p]));
+  return order.flatMap(({ id, signal, cnName }) => {
+    const p = byId.get(id);
+    const offer = p?.offers.find((o) => o.key === market);
+    if (!p || !offer) return [];
+    return [
+      {
+        product: cnName ? { ...p, cnName } : p,
+        description:
+          (market === "cn" ? p.cnDescription : offer.description) || "",
+        signal,
+      },
+    ];
+  });
+}
+
 export function activePicks(
   products: Product[],
   market: Market,

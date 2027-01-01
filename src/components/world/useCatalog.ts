@@ -4,14 +4,23 @@ import type { Market, Product } from "@/world";
 // The initial cards are already in the HTML. Keep one in-flight request per
 // public slice. A quick filter change or opening the fit tools can reuse it.
 const catalogues = new Map<string, Promise<Product[]>>();
-export function getCatalog(market: Market | "all", version: string) {
-  const path =
+export function getCatalog(
+  market: Market | "all",
+  version: string,
+  preview = false
+) {
+  const full =
     (market === "all" ? "/market-index.json" : "/browse/" + market + ".json") +
     "?v=" +
     version;
+  // A regional list already in memory can also serve the AR finder.
+  const path =
+    preview && market !== "all" && !catalogues.has(full)
+      ? "/browse/ar-" + market + ".json?v=" + version
+      : full;
   let task = catalogues.get(path);
   if (!task) {
-    task = fetch(path, { referrerPolicy: "no-referrer" })
+    task = fetch(path, { referrerPolicy: "no-referrer", credentials: "omit" })
       .then(async (response) => {
         if (!response.ok) throw Error("Catalog unavailable");
         const items = await response.json();
@@ -38,16 +47,17 @@ export function getCatalog(market: Market | "all", version: string) {
 export function useCatalog(
   market: Market | "all",
   version: string,
-  enabled: boolean
+  enabled: boolean,
+  preview = false
 ) {
   const [attempt, retry] = useState(0);
-  const key = version + "-" + market;
+  const key = version + "-" + market + (preview ? "-ar" : "");
   const [data, update] = useState<{ key: string; items?: Product[] }>();
   const items = data?.key === key ? data.items : undefined;
   useEffect(() => {
     if (!enabled || items) return;
     let active = true;
-    getCatalog(market, version).then(
+    getCatalog(market, version, preview).then(
       (result) => {
         if (active) update({ key, items: result });
       },
@@ -58,9 +68,14 @@ export function useCatalog(
     return () => {
       active = false;
     };
-  }, [market, version, enabled, attempt, items, key]);
+  }, [market, version, enabled, attempt, items, key, preview]);
   return {
     items,
+    // A focused native picker can overlap the initial request with the
+    // visitor's choice. Failures are retried by the actual filter action.
+    warm: () => {
+      if (!items) getCatalog(market, version, preview).catch(() => undefined);
+    },
     failed: enabled && data?.key === key && !items,
     retry: () => {
       update(undefined);

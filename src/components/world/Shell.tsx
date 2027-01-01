@@ -1,3 +1,4 @@
+import { thumbnailFor } from "@/thumb";
 import useNearPhoto from "./useNearPhoto";
 import { socialCard, socialPhoto } from "@/social";
 import { localQuery } from "@/localFilters";
@@ -562,10 +563,7 @@ export function Photo({
   const [errors, setErrors] = useState<string[]>([]);
   const preview =
     product.render && "/studio/pieces/" + product.render + ".webp";
-  const variant =
-    !detail && product.image.startsWith("/featured/")
-      ? "/thumb/featured/" + product.id + ".webp"
-      : undefined;
+  const variant = !detail ? thumbnailFor(product.image, product.id) : undefined;
   const tiny =
     !detail && product.render && "/thumb/pieces/" + product.render + ".webp";
   const src = [variant, product.image, tiny, preview].find(

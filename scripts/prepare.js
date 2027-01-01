@@ -266,6 +266,10 @@ function prepare() {
       }
     );
     write("public/browse/" + key + ".json", JSON.stringify(local));
+    write(
+      "public/browse/ar-" + key + ".json",
+      JSON.stringify(local.filter((p) => p.size && models[p.id]))
+    );
   }
   write(
     "data/index-meta.json",

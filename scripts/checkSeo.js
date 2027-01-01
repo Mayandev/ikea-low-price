@@ -8,6 +8,10 @@ const products = require("../public/market-index.json");
 const { groupSeries } = require("../.next/planner-tests/src/series");
 const { perPage, formatId } = require("../.next/planner-tests/src/world");
 const models = require("../data/ar-models.json");
+const {
+  rankPageSize,
+  restorePicks,
+} = require("../.next/planner-tests/src/rankings");
 const { furniture } = require("../data/.feed/display.json");
 const regularUrls = new Map(
   Object.entries(furniture).flatMap(([key, shelf]) =>
@@ -547,7 +551,39 @@ for (const { locale, path } of pages) {
     assert.equal(pageProps.kind, kind);
     assert.equal(pageProps.market, market);
     assert.equal(schema.mainEntity["@type"], "ItemList");
-    const rows = pageProps.rows.length ? pageProps.rows : pageProps.fallback;
+    let rows = pageProps.rows.length ? pageProps.rows : pageProps.fallback;
+    if (kind === "popular" && pageProps.order.length) {
+      assert.equal(
+        rows.length,
+        Math.min(pageProps.order.length, rankPageSize),
+        route + " ranking seed"
+      );
+      const full = restorePicks(
+        require("../public/browse/" + market + ".json"),
+        market,
+        pageProps.order
+      );
+      assert.equal(full.length, pageProps.order.length);
+      const summary = (r) => [
+        r.product.id,
+        r.product.name,
+        r.product.cnName,
+        r.product.category,
+        r.description,
+        r.signal,
+        r.product.offers,
+      ];
+      assert.deepEqual(
+        full.slice(0, rankPageSize).map(summary),
+        rows.map(summary),
+        route + " first ranking page"
+      );
+      assert.deepEqual(
+        pageProps.categories,
+        Array.from(new Set(full.map((r) => r.product.category)))
+      );
+      rows = full;
+    }
     assert(rows?.length, route + " empty ranking");
     const ids = new Set();
     const units = rows.filter((r) => r.basis && r.basis !== "pack");
@@ -602,6 +638,14 @@ for (const { locale, path } of pages) {
       })
       .sort((a, b) => b.difference - a.difference);
     assert.equal(pageProps.market, key);
+    for (const { product } of Object.values(pageProps.entries)) {
+      assert.deepEqual(
+        product.offers.map((o) => o.key),
+        [key],
+        route + " nonlocal comparison"
+      );
+      assert.equal(product.offers[0].price, offer(product.id).price);
+    }
     assert.deepEqual(pageProps.pairs, pairs);
     assert(pairs.length);
     assert.equal((html.match(/class="pair"/g) || []).length, pairs.length);
@@ -804,6 +848,27 @@ for (const { locale, path } of pages) {
     const series = new Set(
       regional.map((p) => JSON.stringify([p.label, p.name]))
     );
+    const { pageProps: directory } = JSON.parse(
+      read(".next/server/pages" + route + ".json")
+    );
+    assert.equal(directory.market, market);
+    const cards = directory.groups.flatMap((g) => g.items);
+    assert.equal(cards.length, items.length);
+    assert.equal(cards.filter((p) => p.offers.length).length, regional.length);
+    for (const p of cards) {
+      const selected = byPath
+        .get("/product/" + p.id)
+        .offers.find((o) => o.key === market);
+      assert.deepEqual(
+        p.offers.map((o) => o.key),
+        selected ? [market] : []
+      );
+      if (!selected) assert.equal(p.image, "");
+      else {
+        assert.equal(p.offers[0].price, selected.price);
+        assert.equal(!!p.offers[0].lower, !!selected.lower);
+      }
+    }
     // Every article remains linked once, including the collapsed index.
     const hrefs = Array.from(
       html.matchAll(/<a [^>]*href="([^"]*\/product\/[^"]+)"/g),

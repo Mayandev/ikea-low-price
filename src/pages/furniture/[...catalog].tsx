@@ -233,6 +233,7 @@ function Catalog({ market, room, roomLinks, meta, initial, summary }: Props) {
     items: catalog,
     failed,
     retry,
+    warm,
   } = useCatalog(market, meta.version, needsIndex || fitOpen);
   const items = useMemo(
     () => catalog && arrangeCatalog(catalog, market),
@@ -490,6 +491,7 @@ function Catalog({ market, room, roomLinks, meta, initial, summary }: Props) {
         <div className={css.filters}>
           <label className={css.select} data-active={!!kind}>
             <select
+              onFocus={warm}
               value={kind || ""}
               aria-label={t("furnitureTypes")}
               onChange={(e) =>
@@ -510,6 +512,7 @@ function Catalog({ market, room, roomLinks, meta, initial, summary }: Props) {
           </label>
           <label className={css.select} data-active={!!signal}>
             <select
+              onFocus={warm}
               value={signal || ""}
               aria-label={t("furnitureFilter")}
               onChange={(e) =>
@@ -564,6 +567,7 @@ function Catalog({ market, room, roomLinks, meta, initial, summary }: Props) {
           <label className={css.order}>
             <Icon name="sort" size={18} />
             <select
+              onFocus={warm}
               aria-label={t("sort")}
               value={sort}
               onChange={(e) =>

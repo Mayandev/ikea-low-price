@@ -100,6 +100,18 @@
   padding: 22px 0;
   border-top: 1px solid var(--rule);
 }
+/* Keep all the product links in HTML while deferring offscreen layout. */
+@media screen {
+  .pair:nth-child(n + 7) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 210px;
+  }
+}
+@media screen and (max-width: 720px) {
+  .pair:nth-child(n + 7) {
+    contain-intrinsic-block-size: auto 345px;
+  }
+}
 .gap-info {
   text-align: center;
   display: flex;

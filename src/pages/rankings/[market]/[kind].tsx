@@ -1,12 +1,20 @@
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useEffect, useState } from "react";
-import { lists, rankPath, activePicks, List } from "@/rankings";
+import { useEffect, useState, useMemo } from "react";
+import {
+  lists,
+  rankPath,
+  activePicks,
+  List,
+  rankPageSize as step,
+  restorePicks,
+} from "@/rankings";
 import { getRankings } from "@/utils/worldData";
 import { languages, useLocale } from "@/i18n";
 import { Market, marketKeys, marketDates, current, normalize } from "@/world";
 import { levels } from "@/budget";
 import { Footer, Header, Seo } from "@/components/world/Shell";
+import { useCatalog } from "@/components/world/useCatalog";
 import { useMarket } from "@/components/world/useMarket";
 import MarketPicker from "@/components/world/MarketPicker";
 import RankCard, { PickRow } from "@/components/world/RankCard";
@@ -31,7 +39,6 @@ export function getStaticProps({ params }: { params: Params }) {
 }
 
 type Props = ReturnType<typeof getRankings>;
-const step = 12;
 
 function useActivity(market: Market, version: string, enabled: boolean) {
   const [items, setItems] = useState<PickRow[]>();
@@ -108,20 +115,44 @@ function Board(props: Props) {
     : t(second ? "packIntro" : "valueIntro");
   const description = title + " · " + t(popular ? officialRule : "valueIntro");
   const hasOfficial = props.rows.length > 0;
+  const filtering = !!(category || max || normalize(query));
+  const allPicks =
+    props.kind === "popular" &&
+    props.order.length > step &&
+    !site &&
+    (limit > step || filtering);
+  const catalog = useCatalog(market, meta.version, allPicks);
+  const warm =
+    props.kind === "popular" && !site && props.order.length > step
+      ? catalog.warm
+      : undefined;
+  const waiting = allPicks && !catalog.items;
+  const order = props.kind === "popular" ? props.order : undefined;
+  const expanded = useMemo(
+    () =>
+      order && catalog.items
+        ? restorePicks(catalog.items, market, order)
+        : undefined,
+    [order, catalog.items, market]
+  );
   const initial: PickRow[] =
     props.kind === "value"
       ? props.rows.map((value) => ({ entry: value.entry, value }))
       : props.rows.length
-      ? props.rows.map((entry) => ({ entry, signal: entry.signal }))
+      ? (expanded || props.rows).map((entry) => ({
+          entry,
+          signal: entry.signal,
+        }))
       : props.fallback.map((entry) => ({ entry }));
   const rows = site
     ? items || []
     : popular
     ? initial
     : initial.filter((r) => (r.value?.basis === "pack") === second);
-  const categories = Array.from(
-    new Set(rows.map((r) => r.entry.product.category))
-  );
+  const categories =
+    props.kind === "popular" && hasOfficial && !site
+      ? props.categories
+      : Array.from(new Set(rows.map((r) => r.entry.product.category)));
   const term = normalize(query);
   const results = rows.filter(
     ({ entry: { product: p, description }, value, signal }) =>
@@ -143,9 +174,13 @@ function Board(props: Props) {
           ].join(" ")
         ).includes(term))
   );
+  const count =
+    props.kind === "popular" && hasOfficial && !site && !expanded && !filtering
+      ? props.order.length
+      : results.length;
   useSearchAnalytics(
     query,
-    site && !items ? undefined : results.length,
+    (site && !items) || waiting ? undefined : results.length,
     "rankings",
     market
   );
@@ -264,6 +299,7 @@ function Board(props: Props) {
                 {category ? label(category) : t("rankChoose")}
                 <Icon name="down" size={14} />
                 <select
+                  onFocus={warm}
                   aria-label={t("rankChoose")}
                   value={category}
                   onChange={(e) => {
@@ -283,6 +319,7 @@ function Board(props: Props) {
                 {max ? t("within", amount(market, max)) : t("maxPrice")}
                 <Icon name="down" size={14} />
                 <select
+                  onFocus={warm}
                   aria-label={t("maxPrice")}
                   value={max}
                   onChange={(e) => {
@@ -298,7 +335,22 @@ function Board(props: Props) {
                   ))}
                 </select>
               </label>
-              <span role="status">{t("rankCount", results.length)}</span>
+              <span role="status">
+                {waiting ? (
+                  catalog.failed ? (
+                    <>
+                      {t("failed")}{" "}
+                      <button onClick={catalog.retry} type="button">
+                        {t("retry")}
+                      </button>
+                    </>
+                  ) : (
+                    t("loading")
+                  )
+                ) : (
+                  t("rankCount", count)
+                )}
+              </span>
             </div>
           )}
         </div>
@@ -311,7 +363,7 @@ function Board(props: Props) {
             </details>
           )}
         </div>
-        {site && !items?.length ? (
+        {waiting && filtering ? null : site && !items?.length ? (
           <div className="world-empty" role="status">
             <h2>
               {failed
@@ -351,14 +403,28 @@ function Board(props: Props) {
             )}
           </div>
         )}
-        {results.length > limit && (
-          <button className="load-more" onClick={() => setLimit(limit + step)}>
-            {t("more")}{" "}
-            <span>
-              {limit} / {results.length}
-            </span>
-            <Icon name="down" size={16} />
+        {waiting && !filtering ? (
+          <button
+            className="load-more"
+            disabled={!catalog.failed}
+            onClick={catalog.retry}
+          >
+            {catalog.failed ? t("retry") : t("loading")}
           </button>
+        ) : (
+          !waiting &&
+          count > limit && (
+            <button
+              className="load-more"
+              onClick={() => setLimit(limit + step)}
+            >
+              {t("more")}{" "}
+              <span>
+                {limit} / {count}
+              </span>
+              <Icon name="down" size={16} />
+            </button>
+          )
         )}
       </main>
       <Footer market={market} meta={meta} />

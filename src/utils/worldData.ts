@@ -21,9 +21,9 @@ import {
 } from "../furniture";
 import { groupSeries } from "../series";
 import { buildValueRanks } from "../valueRank";
-import { List, Signal, officialPicks } from "../rankings";
+import { List, Signal, officialPicks, rankPageSize } from "../rankings";
 import swaps from "../../data/idea-swaps.json";
-import type { DirectoryProduct } from "@/directory";
+import { directoryProduct } from "@/directory";
 import type { Budget } from "@/budget";
 import fs from "fs";
 import path from "path";
@@ -258,7 +258,8 @@ export function getDetail(id: string): Detail {
   };
 }
 
-export function getDepartment(name: string) {
+export function getDepartment(name: string, locale?: string) {
+  const market = defaultMarket(locale);
   const catalogue = products.filter((p) => p.category === name);
   const labels = Array.from(new Set(catalogue.map((p) => p.label)));
   const groups = labels
@@ -266,27 +267,10 @@ export function getDepartment(name: string) {
       label,
       items: catalogue
         .filter((p) => p.label === label)
-        .map(
-          (p): DirectoryProduct => ({
-            id: p.id,
-            name: p.name,
-            image: p.image,
-            ...(p.cnName && { cnName: p.cnName }),
-            offers: p.offers.map(
-              ({ key, price, cny, unit, member, expires }) => ({
-                key,
-                price,
-                cny,
-                unit,
-                description: source(p, key).description,
-                ...(expires && { expires, member: !!member }),
-              })
-            ),
-          })
-        ),
+        .map((p) => directoryProduct(p, market)),
     }))
     .sort((a, b) => b.items.length - a.items.length);
-  return { name, meta, groups, total: catalogue.length };
+  return { name, meta, market, groups, total: catalogue.length };
 }
 
 export function getIdea(ids: string[], market: Market) {
@@ -308,6 +292,47 @@ export function getIdea(ids: string[], market: Market) {
   return { products, meta, options, descriptions };
 }
 
+// A comparison card needs only its displayed local price and terms. Keep
+// the checked date for the saved-price snapshot. Do not repeat references,
+// dimensions, foreign prices or history in each pair.
+function comparisonEntry(
+  { product: p, description }: Alternative,
+  market: Market,
+  reference = false
+): Alternative {
+  const { id, name, cnName, category, label, type, deType, image, render } = p;
+  const { key, price, unit, cny, lower, expires, member, checked } = current(
+    p,
+    market
+  );
+  return {
+    description,
+    product: {
+      id,
+      name,
+      category,
+      label,
+      ...(cnName && { cnName }),
+      image: reference ? "" : image,
+      type: reference ? "" : type,
+      deType: reference ? "" : deType,
+      ...(!reference && render && { render }),
+      offers: [
+        {
+          key,
+          price,
+          unit,
+          cny,
+          ...(lower && { lower }),
+          ...(expires && { expires }),
+          ...(member && { member }),
+          ...(checked && { checked }),
+        },
+      ],
+    },
+  };
+}
+
 export function getAlternatives(market: Market) {
   const entries: Record<string, Alternative> = {};
   const pairs = products
@@ -316,10 +341,13 @@ export function getAlternatives(market: Market) {
       if (!offer?.alternatives?.length) return [];
       const other = byId.get(offer.alternatives[0])!;
       for (const product of [p, other]) {
-        entries[product.id] = {
-          product,
-          description: source(product, market).description,
-        };
+        entries[product.id] = comparisonEntry(
+          {
+            product,
+            description: source(product, market).description,
+          },
+          market
+        );
       }
       return [
         {
@@ -354,7 +382,12 @@ export function getRankings(market: Market, kind: List) {
   });
   const base = { market, meta };
   if (kind === "value") {
-    return { ...base, kind, rows: buildValueRanks(local, market) } as const;
+    const rows = buildValueRanks(local, market).map((row) => ({
+      ...row,
+      entry: comparisonEntry(row.entry, market),
+      other: comparisonEntry(row.other, market, true),
+    }));
+    return { ...base, kind, rows } as const;
   }
   const picks = officialPicks(
     local.flatMap((entry) => {
@@ -367,7 +400,15 @@ export function getRankings(market: Market, kind: List) {
   return {
     ...base,
     kind,
-    rows: picks,
+    rows: picks.slice(0, rankPageSize),
+    order: picks.map(({ product: { id, cnName }, signal }) => ({
+      id,
+      signal,
+      ...(market !== "cn" && cnName && { cnName }),
+    })),
+    categories: Array.from(
+      new Set(picks.map(({ product }) => product.category))
+    ),
     fallback: picks.length ? [] : local.slice(0, 8),
   } as const;
 }

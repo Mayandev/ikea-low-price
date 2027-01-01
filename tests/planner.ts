@@ -14,7 +14,7 @@ import "./valueRank";
 import "./rankings";
 import "./history";
 import "./watch";
-import { directoryGroups } from "../src/directory";
+import { directoryGroups, directoryProduct } from "../src/directory";
 import { unitPrice, compareUnitPrices } from "../src/unitPrice";
 import { strict as assert } from "assert";
 import { readFileSync } from "fs";
@@ -198,8 +198,24 @@ for (const category of new Set(products.map((p) => p.category))) {
         offers: p.offers.map((o) => ({ ...o, description: p.name })),
       })),
   }));
+  const regionalSeed = groups.map((g) => ({
+    label: g.label,
+    items: g.items.map((p) => directoryProduct(p, "cn")),
+  }));
   for (const key of [...directoryMarkets, "all"] as const) {
     const result = directoryGroups(groups, key);
+    const catalog = items.filter(
+      (p) => key === "all" || p.offers.some((o) => o.key === key)
+    );
+    const hydrated = directoryGroups(regionalSeed, key, catalog);
+    assert.deepEqual(hydrated.other, result.other);
+    const ids = (view: ReturnType<typeof directoryGroups>) =>
+      view.sections.map((s) =>
+        s.rows.map((r) => r.map((p) => [p.id, p.offer.price, p.offer.key]))
+      );
+    assert.deepEqual(ids(hydrated), ids(result));
+    if (key === "cn")
+      assert.deepEqual(ids(directoryGroups(regionalSeed, key)), ids(result));
     const expected = items.filter(
       (p) => key === "all" || p.offers.some((o) => o.key === key)
     );

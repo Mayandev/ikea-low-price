@@ -1,8 +1,10 @@
+import { thumbnailFor } from "@/thumb";
 import PriceTag from "@/components/PriceTag";
 import Link from "next/link";
 import { event as track, itemEvent } from "@/utils/ga";
 import { useRouter } from "next/router";
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { useCatalog } from "@/components/world/useCatalog";
 import { directoryGroups, DirectoryItem } from "@/directory";
 import MarketPicker from "@/components/world/MarketPicker";
 import { useMarket } from "@/components/world/useMarket";
@@ -31,26 +33,32 @@ export function getStaticPaths() {
 }
 export function getStaticProps({
   params,
+  locale,
 }: {
   params: { department: Department };
+  locale?: string;
 }) {
-  return { props: getDepartment(departments[params.department]) };
+  return { props: getDepartment(departments[params.department], locale) };
 }
 
 function Thumbnail({ item }: { item: DirectoryItem }) {
-  const [failed, setFailed] = useState("");
-  if (failed === item.image) return null;
+  const [failed, setFailed] = useState<string[]>([]);
+  const thumbnail = thumbnailFor(item.image, item.id);
+  const src = [thumbnail, item.image.replace("?f=xs", "?f=xxs")].find(
+    (s) => s && !failed.includes(s)
+  );
+  if (!src) return null;
   // Original thumbnails from the local snapshot or IKEA's small-image CDN.
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       className="directory-thumb"
-      src={item.image.replace("?f=xs", "?f=xxs")}
+      src={src}
       alt=""
       width={64}
       height={64}
       loading="lazy"
-      onError={() => setFailed(item.image)}
+      onError={() => setFailed((previous) => previous.concat(src))}
     />
   );
 }
@@ -134,13 +142,20 @@ export default function Directory({
   meta,
   total,
   groups,
+  market: initialMarket,
 }: ReturnType<typeof getDepartment>) {
   const { t, label: translate, join, url, locale } = useLocale();
   const router = useRouter();
   const market = useMarket();
   const global = router.query.market === "all";
   const scope = global ? "all" : market;
-  const { sections, series, count, other } = directoryGroups(groups, scope);
+  const switching = scope !== initialMarket;
+  const { items, failed, retry } = useCatalog(scope, meta.version, switching);
+  const loading = switching && !items;
+  const { sections, series, count, other } = useMemo(
+    () => directoryGroups(loading ? [] : groups, scope, items),
+    [loading, groups, scope, items]
+  );
   const title = t("directoryTitle", translate(name));
   const path = departmentPath(name);
   const description = t(
@@ -180,9 +195,23 @@ export default function Directory({
               onChange={select}
               all={{ active: global, select: () => select("all") }}
             />
-            <span aria-live="polite">{t("seriesCount", series, count)}</span>
+            <span aria-live="polite">
+              {failed ? (
+                <>
+                  {t("failed")}{" "}
+                  <button type="button" onClick={retry}>
+                    {t("retry")}
+                  </button>
+                </>
+              ) : loading ? (
+                t("loading")
+              ) : (
+                t("seriesCount", series, count)
+              )}
+            </span>
             {!global && (
               <Link
+                prefetch={false}
                 href={{
                   pathname: "/",
                   query: { category: departmentKey(name), market },
@@ -206,7 +235,9 @@ export default function Directory({
             ))}
           </nav>
         )}
-        {!sections.length && <p className="world-empty">{t("noResults")}</p>}
+        {!loading && !sections.length && (
+          <p className="world-empty">{t("noResults")}</p>
+        )}
         {sections.map(({ label, rows, id }) => (
           <section id={id} key={scope + id}>
             <h2>{translate(label)}</h2>

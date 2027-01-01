@@ -1,7 +1,7 @@
 import { preloadMeshes, viewerSource } from "./sceneAssets";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import { arVariant, asset, canPreview, Measured, parseScene } from "@/ar";
 import { useLocale } from "@/i18n";
 import { event as track } from "@/utils/ga";
@@ -71,6 +71,10 @@ function PreviewButton({
   }, [router, saved]);
 
   const primary = asset(options[0]);
+  const poster =
+    !saved &&
+    options[0].render &&
+    "/thumb/pieces/" + options[0].render + ".webp";
   const secondary = saved && options[1] ? asset(options[1]) : undefined;
   useEffect(() => {
     const element = dialog.current;
@@ -148,6 +152,12 @@ function PreviewButton({
       {open && (
         <dialog
           className="ar-dialog"
+          data-poster={!!poster || undefined}
+          style={
+            poster
+              ? ({ "--ar-poster": 'url("' + poster + '")' } as CSSProperties)
+              : undefined
+          }
           aria-label={title}
           ref={dialog}
           onKeyDown={(event) => {

@@ -40,7 +40,7 @@ function tree(source, dest) {
       if (src.startsWith("public/")) {
         assert(
           target === "market-index.json" ||
-            /^browse\/(cn|us|jp|de|gb|au)\.json$/.test(target) ||
+            /^browse\/(?:ar-)?(cn|us|jp|de|gb|au)\.json$/.test(target) ||
             /\.(avif|css|glb|ico|jpe?g|png|svg|ttf|txt|usdz|webmanifest|webp|woff2?|xml)$/i.test(
               target
             ) ||

@@ -54,10 +54,11 @@ export default function ArFinder({
     !!space ||
     market !== summary.market ||
     (!!requestedType && requestedType !== summary.selected);
-  const { items, failed, retry } = useCatalog(
+  const { items, failed, retry, warm } = useCatalog(
     market,
     meta.version,
-    filtering || editing
+    filtering || editing,
+    true
   );
   const initial = useMemo(
     () => cards.map((row) => readCard(row, summary.market)),
@@ -122,10 +123,15 @@ export default function ArFinder({
   };
   function update(changes: Record<string, string | undefined>) {
     const query = localQuery({ ...filters, ...changes });
+    warm();
+    // Keep the hero and filters mounted on the landing page. Filtering a
+    // local list doesn't require a second Next.js route and its page data.
+    const landing = !catalog && selected === "all";
+    const destination = landing ? path : catalogPath(market, selected);
     router.replace(
-      { pathname: catalogPath(market, selected), query },
+      { pathname: destination, query: landing ? { market, ...query } : query },
       undefined,
-      { scroll: !catalog }
+      { shallow: destination === path, scroll: false }
     );
   }
   function closeFit() {
@@ -260,6 +266,7 @@ export default function ArFinder({
                 {t("fitTrigger")}
               </button>
               <select
+                onFocus={warm}
                 aria-label={t("maxPrice")}
                 value={max || ""}
                 onChange={(e) => update({ max: e.target.value || undefined })}
@@ -272,6 +279,7 @@ export default function ArFinder({
                 ))}
               </select>
               <select
+                onFocus={warm}
                 aria-label={t("sort")}
                 value={cheapest ? "low" : "featured"}
                 onChange={(e) =>

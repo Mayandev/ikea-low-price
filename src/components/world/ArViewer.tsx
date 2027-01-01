@@ -325,6 +325,7 @@ function Preview({
       <div
         className="ar-stage"
         data-state={state}
+        data-single={scene.parts.length === 1 || undefined}
         data-plan={plan || state === "error"}
       >
         <div ref={mount} className="ar-canvas" />

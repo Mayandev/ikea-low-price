@@ -1,6 +1,7 @@
 const assert = require("assert").strict;
 const data = require("../data/.feed/display.json");
 const products = require("../public/market-index.json");
+const models = require("../data/ar-models.json");
 const unique = new Map(products.map((p) => [p.id, p]));
 const markets = require("../data/markets.json");
 const meta = require("../data/index-meta.json");
@@ -46,10 +47,14 @@ for (const key of ["cn", ...Object.keys(markets)]) {
     expected,
     key + " public catalog"
   );
+  assert.deepEqual(
+    require("../public/browse/ar-" + key + ".json"),
+    expected.filter((p) => p.size && models[p.id]),
+    key + " AR catalog"
+  );
 }
 const originals = require("../data/cn-originals.json");
 assert.equal(unique.size, products.length);
-const models = require("../data/ar-models.json");
 const palette = require("../data/studio-palette.json");
 for (const p of products) {
   if (p.render) {
