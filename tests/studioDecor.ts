@@ -28,6 +28,13 @@ for (const market of marketKeys) {
   );
   const { items, decor } = studioData(slice, market);
   assert.deepEqual(items, studioData(products, market).items);
+  for (const p of items) {
+    const offer = products
+      .find((item) => item.id === p.id)!
+      .offers.find((o) => o.key === market)!;
+    assert.equal(p.offers[0].lowPrice, offer.lowPrice);
+    assert.equal(p.offers[0].lower, offer.lower);
+  }
   const local = localDecor(decor, market);
   const withoutPhotos = (rows: typeof local) =>
     rows.map(({ image, ...fields }) => fields);
@@ -53,6 +60,8 @@ for (const market of marketKeys) {
     const product = products.find((p) => p.id === row.id)!;
     const offer = product.offers.find((o) => o.key === market)!;
     assert.equal(row.price, offer.price);
+    assert.equal(row.lowPrice, offer.lowPrice);
+    assert.equal(row.lower, offer.lower);
     assert.equal(row.kind, offer.family);
     assert(!offer.member && !offer.expires && !offer.unit);
   }

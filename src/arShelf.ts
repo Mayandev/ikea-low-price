@@ -103,6 +103,7 @@ export function cardRow(p: Measured, market: Market, locale?: string) {
       ...(offer.family === "bed" &&
         offer.description && { description: offer.description }),
       ...(offer.lower && { lower: true }),
+      ...(offer.lowPrice && { lowPrice: true }),
       ...(offer.expires && { expires: offer.expires }),
       ...(offer.member !== undefined && { member: offer.member }),
     },

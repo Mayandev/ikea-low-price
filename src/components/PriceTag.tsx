@@ -1,8 +1,8 @@
 import type { Offer } from "@/world";
 
-// Only an official New Lower Price or a verified campaign can earn a sale
-// ticket. A low-price collection, historic drop or calculated total cannot.
-type PriceTerms = Pick<Offer, "lower" | "expires" | "member">;
+// The local IKEA price marker is independent of sales. Never infer a
+// ticket from a collection, a historic drop, a low amount or a total.
+type PriceTerms = Pick<Offer, "lowPrice" | "lower" | "expires" | "member">;
 export default function PriceTag({
   value,
   offer,
@@ -18,7 +18,11 @@ export default function PriceTag({
     "",
   ];
   return (
-    <strong className="price-tag" data-sale={sale || undefined}>
+    <strong
+      className="price-tag"
+      data-sale={sale || undefined}
+      data-low-price={(!sale && offer?.lowPrice) || undefined}
+    >
       {before && <sup>{before}</sup>}
       {amount}
       {after && <sup>{after}</sup>}

@@ -214,6 +214,7 @@ for (const market of marketKeys) {
       "unit",
       "expires",
       "lower",
+      "lowPrice",
       "member",
       "family",
     ] as const)

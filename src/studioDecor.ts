@@ -18,6 +18,7 @@ export type Accent = {
   image: string;
   price: number;
   lower?: true;
+  lowPrice?: true;
 };
 export type Accents = Partial<Record<DecorKind, Accent>>;
 
@@ -43,6 +44,7 @@ export function decorCatalog(products: Product[]) {
           kind: o.family as DecorKind,
           price: o.price,
           ...(o.lower && { lower: true as const }),
+          ...(o.lowPrice && { lowPrice: true as const }),
         },
       ];
     });

@@ -12,7 +12,7 @@ export type StudioProduct = Pick<
 > & {
   offers: (Pick<
     Product["offers"][number],
-    "key" | "price" | "expires" | "member"
+    "key" | "price" | "expires" | "member" | "lowPrice" | "lower"
   > & { unit?: string })[];
 };
 // The optional early checks can only rule out impossible branches. They

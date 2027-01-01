@@ -73,15 +73,18 @@ function prepare() {
     const primary = international || rows.cn;
     const offers = Object.entries(rows)
       .map(([key, r]) => {
-        const selection = r.family
-          ? {
-              family: r.family,
-              checked: furniture[key].date,
-              ...(r.fresh && { fresh: true }),
-              ...(r.bestseller && { bestseller: true }),
-              ...(r.lower && { lower: true }),
-            }
-          : {};
+        const selection = {
+          ...(r.lowPrice && { lowPrice: true }),
+          ...(r.family
+            ? {
+                family: r.family,
+                checked: furniture[key].date,
+                ...(r.fresh && { fresh: true }),
+                ...(r.bestseller && { bestseller: true }),
+                ...(r.lower && { lower: true }),
+              }
+            : {}),
+        };
         if (key === "cn") {
           return {
             key,
@@ -90,7 +93,8 @@ function prepare() {
             unit: r.unit,
             ...selection,
             ...stats["cn/" + id],
-            ...(r.expires && { expires: r.expires, member: r.member }),
+            ...(r.expires && { expires: r.expires }),
+            ...((r.member || r.expires) && { member: r.member }),
           };
         }
         return {

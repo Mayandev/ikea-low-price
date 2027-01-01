@@ -150,7 +150,7 @@ a.cn-item:hover h3 {
   letter-spacing: -0.03em;
   white-space: nowrap;
 }
-.price-tag[data-sale] {
+.price-tag:is([data-low-price], [data-sale]) {
   padding-inline: 0.34em;
   margin: 0 2px 2px 0;
   color: #101010;
@@ -168,7 +168,7 @@ a.cn-item:hover h3 {
   margin: 4px 4px 4px 0;
   font-size: 32px;
 }
-.cn-details .price-tag[data-sale] {
+.cn-details .price-tag:is([data-low-price], [data-sale]) {
   box-shadow: 3px 3px 0 #e00000;
 }
 .cn-details .price-tag sup {

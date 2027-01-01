@@ -9,6 +9,7 @@ export function studioData(products: Product[], market: Market) {
     ({ model, price, product }) => {
       const { id, name, size, label, type, deType } = product;
       const slots = roomSlots(model, name);
+      const local = product.offers.find((o) => o.key === market);
       if (!size || !Object.keys(slots).length) return [];
       return [
         {
@@ -19,7 +20,14 @@ export function studioData(products: Product[], market: Market) {
           type,
           deType,
           slots,
-          offers: [{ key: market, price }],
+          offers: [
+            {
+              key: market,
+              price,
+              ...(local?.lowPrice && { lowPrice: true }),
+              ...(local?.lower && { lower: true }),
+            },
+          ],
         },
       ];
     }

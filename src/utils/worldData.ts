@@ -301,10 +301,8 @@ function comparisonEntry(
   reference = false
 ): Alternative {
   const { id, name, cnName, category, label, type, deType, image, render } = p;
-  const { key, price, unit, cny, lower, expires, member, checked } = current(
-    p,
-    market
-  );
+  const { key, price, unit, cny, lower, lowPrice, expires, member, checked } =
+    current(p, market);
   return {
     description,
     product: {
@@ -324,6 +322,7 @@ function comparisonEntry(
           unit,
           cny,
           ...(lower && { lower }),
+          ...(lowPrice && { lowPrice }),
           ...(expires && { expires }),
           ...(member && { member }),
           ...(checked && { checked }),

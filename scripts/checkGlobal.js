@@ -92,6 +92,11 @@ for (const [key, rows] of Object.entries({
     }
     count++;
     assert.equal(offer.price, r.price);
+    assert.equal(
+      offer.lowPrice,
+      r.lowPrice,
+      "Price badge differs for " + key + "/" + r.id
+    );
     assert.equal(offer.unit, r.unit);
     if (key !== "cn") assert.equal(offer.description, r.description);
     const currency = key === "cn" ? "CNY" : markets[key].currency;

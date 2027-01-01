@@ -16,6 +16,8 @@ import { event as track, itemEvent } from "@/utils/ga";
 import { languages, locales, pageUrl, useLocale } from "@/i18n";
 import {
   createContext,
+  memo,
+  useMemo,
   useContext,
   useState,
   useEffect,
@@ -60,10 +62,15 @@ export function FavoriteProvider({ children }: { children: ReactNode }) {
       if (e?.key && e.key !== storageKey && e.key !== countsKey) return;
       try {
         const raw = JSON.parse(localStorage.getItem(storageKey) || "[]");
-        if (Array.isArray(raw))
+        if (Array.isArray(raw) && (e || raw.length))
           setIds(Array.from(new Set(raw.filter((v) => typeof v === "string"))));
         const counts = JSON.parse(localStorage.getItem(countsKey) || "{}");
-        if (counts && typeof counts === "object") setQuantities(counts);
+        if (
+          counts &&
+          typeof counts === "object" &&
+          (e || Object.keys(counts).length)
+        )
+          setQuantities(counts);
       } catch {
         /* Storage may be disabled. Keep session favorites available. */
       }
@@ -72,43 +79,44 @@ export function FavoriteProvider({ children }: { children: ReactNode }) {
     window.addEventListener("storage", read);
     return () => window.removeEventListener("storage", read);
   }, []);
-  function store(next: string[], counts: Quantities) {
-    setIds(next);
-    setQuantities(counts);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-      localStorage.setItem(countsKey, JSON.stringify(counts));
-    } catch {}
-  }
-  function add(items: string[]) {
-    const fresh = Array.from(new Set(items)).filter((id) => !ids.includes(id));
-    if (fresh.length) store([...fresh, ...ids], quantities);
-  }
-  function toggle(id: string) {
-    if (!ids.includes(id)) return add([id]);
-    const counts = { ...quantities };
-    delete counts[id];
-    clearWatches(id);
-    track("remove_from_wishlist", { item_id: id, items: [{ item_id: id }] });
-    store(
-      ids.filter((i) => i !== id),
-      counts
-    );
-  }
-  function change(id: string, n: number) {
-    if (ids.includes(id) && n === quantity(n)) {
-      track("change_quantity", {
-        item_id: id,
-        direction: n > quantity(quantities[id]) ? "more" : "less",
-      });
-      store(ids, { ...quantities, [id]: n });
+  const value = useMemo(() => {
+    function store(next: string[], counts: Quantities) {
+      setIds(next);
+      setQuantities(counts);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(next));
+        localStorage.setItem(countsKey, JSON.stringify(counts));
+      } catch {}
     }
-  }
-  return (
-    <Favorites.Provider value={{ ids, quantities, toggle, add, change }}>
-      {children}
-    </Favorites.Provider>
-  );
+    function add(items: string[]) {
+      const fresh = Array.from(new Set(items)).filter(
+        (id) => !ids.includes(id)
+      );
+      if (fresh.length) store([...fresh, ...ids], quantities);
+    }
+    function toggle(id: string) {
+      if (!ids.includes(id)) return add([id]);
+      const counts = { ...quantities };
+      delete counts[id];
+      clearWatches(id);
+      track("remove_from_wishlist", { item_id: id, items: [{ item_id: id }] });
+      store(
+        ids.filter((i) => i !== id),
+        counts
+      );
+    }
+    function change(id: string, n: number) {
+      if (ids.includes(id) && n === quantity(n)) {
+        track("change_quantity", {
+          item_id: id,
+          direction: n > quantity(quantities[id]) ? "more" : "less",
+        });
+        store(ids, { ...quantities, [id]: n });
+      }
+    }
+    return { ids, quantities, toggle, add, change };
+  }, [ids, quantities]);
+  return <Favorites.Provider value={value}>{children}</Favorites.Provider>;
 }
 const flags = { cn: "🇨🇳", jp: "🇯🇵", gb: "🇬🇧", us: "🇺🇸", de: "🇩🇪", au: "🇦🇺" };
 export function Flag({ code }: { code: Market }) {
@@ -514,7 +522,7 @@ export function Seo({
     </Head>
   );
 }
-export function Save({
+function SaveButton({
   product,
   offer,
   meta,
@@ -546,7 +554,7 @@ export function Save({
     </button>
   );
 }
-export function Photo({
+function ProductPhoto({
   product,
   priority = false,
   swatch = false,
@@ -600,7 +608,7 @@ export function Photo({
     />
   );
 }
-export function Tile({
+function ProductTile({
   product: p,
   meta,
   section = "all",
@@ -641,7 +649,7 @@ export function Tile({
     ? (["furnitureHot", "furnitureShortHot"] as const)
     : offer.fresh
     ? (["furnitureFresh", "furnitureShortNew"] as const)
-    : !offer.family
+    : offer.lowPrice
     ? (["furnitureLow", "furnitureShortLow"] as const)
     : undefined;
   return (
@@ -767,3 +775,7 @@ export function Tile({
     </article>
   );
 }
+
+export const Save = memo(SaveButton);
+export const Photo = memo(ProductPhoto);
+export const Tile = memo(ProductTile);

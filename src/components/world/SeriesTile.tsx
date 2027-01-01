@@ -1,6 +1,6 @@
 import { canPreview } from "@/ar";
 import { axes, Space } from "@/fit";
-import { useState } from "react";
+import { memo, useState } from "react";
 import { useLocale } from "@/i18n";
 import { current, formatId, Market, Meta, Product } from "@/world";
 import { event as track } from "@/utils/ga";
@@ -21,7 +21,7 @@ type Props = {
   added?: string;
 };
 
-export default function SeriesTile({
+function SeriesTile({
   products,
   groupKey,
   space,
@@ -124,3 +124,5 @@ export default function SeriesTile({
     </div>
   );
 }
+
+export default memo(SeriesTile);

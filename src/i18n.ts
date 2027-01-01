@@ -9,7 +9,7 @@ import { rankingMessages } from "./rankingMessages";
 import { plannerMessages } from "./plannerMessages";
 import { historyMessages } from "./historyMessages";
 import { watchMessages } from "./watchMessages";
-import { useRouter } from "next/router";
+import { createContext, useContext } from "react";
 import type { Budget } from "@/budget";
 import { markets, Market, departments, Offer, Meta, Product } from "@/world";
 import { labels } from "@/labels";
@@ -577,9 +577,7 @@ function decimal(locale: string, value: number, min = 0, max = 2) {
   }
   return fmt.format(value);
 }
-export function useLocale() {
-  const { locale: current } = useRouter();
-  const locale = (current || "zh-CN") as Language;
+function localeTools(locale: Language) {
   const column = columns[locale];
   const t = (key: keyof typeof messages, ...args: (number | string)[]) =>
     messages[key][column].replace(/\{(\d+)\}/g, (_, i) =>
@@ -666,4 +664,15 @@ export function useLocale() {
     reference,
     url: (path: string) => pageUrl(locale, path),
   };
+}
+
+// A filter or page change also updates Next's router context. Product cards
+// only need to reformat their labels when the language itself changes.
+const ActiveLocale = createContext("zh-CN");
+export const LocaleProvider = ActiveLocale.Provider;
+const formatters = new Map<string, ReturnType<typeof localeTools>>(
+  languages.map((key) => [key, localeTools(key)] as const)
+);
+export function useLocale() {
+  return formatters.get(useContext(ActiveLocale)) || formatters.get("zh-CN")!;
 }

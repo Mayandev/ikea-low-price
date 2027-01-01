@@ -77,13 +77,24 @@ assert.deepEqual(
   expanded.history[jp].map(([d]) => d),
   [day(89), day(88), day(0)]
 );
+const withoutTickets = check((f) => {
+  delete f.china.products[0].lowPrice;
+  delete f.entries.jp[0].lowPrice;
+});
+assert.equal(withoutTickets.entries.jp[0].lowPrice, undefined);
 const withSignals = check((f) => {
+  f.china.products[0].lowPrice = true;
+  f.entries.jp[0].lowPrice = true;
   f.china.products[0].popularity = { category: "餐具热销榜", rank: 1 };
   f.entries.jp[0].popularity = { reviews: 365 };
 });
+assert.equal(withSignals.china.products[0].lowPrice, true);
+assert.equal(withSignals.entries.jp[0].lowPrice, true);
 assert.equal(withSignals.china.products[0].popularity.rank, 1);
 assert.equal(withSignals.entries.jp[0].popularity.reviews, 365);
 for (const [edit, error] of [
+  [(f) => (f.entries.jp[0].lowPrice = "true"), /Invalid low-price marker/],
+  [(f) => (f.china.products[0].lowPrice = {}), /Invalid low-price marker/],
   [(f) => (f.entries.jp[0].popularity = { reviews: -1 }), /review count/],
   [
     (f) => (f.entries.jp[0].popularity = { reviews: 12, raw: 1 }),

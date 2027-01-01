@@ -22,6 +22,7 @@ import "@/styles/discoveryGrid.css";
 import "@/styles/fit.css";
 import "@/styles/ar.css";
 import "@/styles/arMeasure.css";
+import { LocaleProvider } from "@/i18n";
 import { FavoriteProvider } from "@/components/world/Shell";
 
 export default function MyApp({ Component, pageProps }: AppProps) {
@@ -33,9 +34,11 @@ export default function MyApp({ Component, pageProps }: AppProps) {
     return () => router.events.off("routeChangeComplete", ga.pageview);
   }, [router.events]);
   return (
-    <FavoriteProvider>
-      <AnalyticsStatus />
-      <Component {...pageProps} />
-    </FavoriteProvider>
+    <LocaleProvider value={router.locale || "zh-CN"}>
+      <FavoriteProvider>
+        <AnalyticsStatus />
+        <Component {...pageProps} />
+      </FavoriteProvider>
+    </LocaleProvider>
   );
 }

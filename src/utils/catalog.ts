@@ -37,6 +37,7 @@ type ChinaItem = {
   image: string;
   rooms: string[];
   date: string;
+  lowPrice?: boolean;
   member: boolean;
   verified: boolean;
   expires: string;
@@ -57,7 +58,16 @@ function alternative(id: string) {
   const item = link && offers.get(link.id);
   if (!link || !item) return null;
   const { name, description, price, unit, member, expires } = item;
-  return { ...link, name, description, price, unit, member, expires };
+  return {
+    ...link,
+    name,
+    description,
+    price,
+    unit,
+    member,
+    expires,
+    ...(item.lowPrice && { lowPrice: true }),
+  };
 }
 
 function getProducts(room: RoomType) {
@@ -71,6 +81,7 @@ function getProducts(room: RoomType) {
         description: product.description,
         price: product.price,
         unit: product.unit,
+        ...(product.lowPrice && { lowPrice: true }),
         member: product.member,
         expires: product.expires,
         date: product.date,

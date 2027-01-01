@@ -164,7 +164,8 @@ function ProductPage({
         <span>
           {terms(price) && (
             <small>
-              {terms(price)} · {t("until", price.expires!)}
+              {terms(price)}
+              {price.expires && " · " + t("until", price.expires)}
             </small>
           )}
           <PriceTag offer={price} value={money(price)} />

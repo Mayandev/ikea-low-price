@@ -848,7 +848,10 @@ function Workspace({
                             {p.size!.h} cm
                           </small>
                         </span>
-                        <b>{format(price)}</b>
+                        <PriceTag
+                          offer={p.offers.find((o) => o.key === market)}
+                          value={format(price)}
+                        />
                       </a>
                     </Link>
                     <button

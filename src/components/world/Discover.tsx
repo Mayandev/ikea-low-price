@@ -71,6 +71,18 @@ type Filter = {
   limit: number;
   grouped: boolean;
 };
+function sameFilters(a: Filter, b: Filter) {
+  return (
+    a.q === b.q &&
+    a.category === b.category &&
+    a.order === b.order &&
+    a.limit === b.limit &&
+    a.grouped === b.grouped &&
+    a.space?.w === b.space?.w &&
+    a.space?.d === b.space?.d &&
+    a.space?.h === b.space?.h
+  );
+}
 const defaults: Filter = {
   space: undefined,
   q: "",
@@ -217,7 +229,10 @@ export default function Discover({
   const { t, locale, url, amount, budgetName } = useLocale();
   useEffect(() => {
     if (!router.isReady) return;
-    setFilters(readFilters(readLocal(router.query), budget));
+    const restored = readFilters(readLocal(router.query), budget);
+    setFilters((previous) =>
+      sameFilters(previous, restored) ? previous : restored
+    );
   }, [router.isReady, router.query, budget]);
   const { q, category, order, limit } = filters;
   const space = regional ? filters.space : undefined;
@@ -281,6 +296,7 @@ export default function Discover({
     initialMarket === market && matchesInitial(filters, max, budget);
   const {
     items: index,
+    warm,
     failed,
     retry,
   } = useCatalog(
@@ -849,7 +865,10 @@ export default function Discover({
         {rowCount > limit && (
           <button
             className="load-more"
-            onClick={() => update({ limit: limit + perPage })}
+            onClick={() => {
+              warm();
+              update({ limit: limit + perPage });
+            }}
           >
             {t("more")}{" "}
             <span>

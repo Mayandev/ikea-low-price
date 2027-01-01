@@ -130,7 +130,12 @@ export const furnitureMessages = {
     "Neuer niedriger Preis",
   ],
   furnitureReduced: ["近期降价", "Price drops", "値下げ商品", "Preissenkungen"],
-  furnitureLow: ["低价专区", "Low Price", "低価格商品", "Niedrigpreis"],
+  furnitureLow: [
+    "宜家低价",
+    "IKEA Low Price",
+    "イケアの低価格",
+    "IKEA Niedrigpreis",
+  ],
   studioStart: ["用它搭配", "Plan with this", "この商品で配置", "Damit planen"],
   furnitureBrowse: [
     "浏览家具库",

@@ -7,7 +7,14 @@ export type DirectoryProduct = {
   image: string;
   offers: (Pick<
     Offer,
-    "key" | "price" | "cny" | "unit" | "member" | "expires" | "lower"
+    | "key"
+    | "price"
+    | "cny"
+    | "unit"
+    | "member"
+    | "expires"
+    | "lower"
+    | "lowPrice"
   > & { description: string })[];
 };
 
@@ -28,16 +35,29 @@ export function directoryProduct(
   const { id, name, image, cnName } = p;
   const offers = p.offers
     .filter((o) => market === "all" || o.key === market)
-    .map(({ key, price, cny, unit, member, expires, lower, description }) => ({
-      key,
-      price,
-      cny,
-      unit,
-      description: (key === "cn" ? p.cnDescription : description) || "",
-      ...(expires && { expires }),
-      ...(member && { member }),
-      ...(lower && { lower }),
-    }));
+    .map(
+      ({
+        key,
+        price,
+        cny,
+        unit,
+        member,
+        expires,
+        lower,
+        lowPrice,
+        description,
+      }) => ({
+        key,
+        price,
+        cny,
+        unit,
+        description: (key === "cn" ? p.cnDescription : description) || "",
+        ...(expires && { expires }),
+        ...(member && { member }),
+        ...(lower && { lower }),
+        ...(lowPrice && { lowPrice }),
+      })
+    );
   if (!offers.length) return { id, name, image: "", offers };
   return { id, name, image, ...(cnName && { cnName }), offers };
 }

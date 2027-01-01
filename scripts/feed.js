@@ -31,6 +31,13 @@ function fields(obj, names) {
 // Older pinned releases predate the official rankings. Only expose validated
 // local signals, never an arbitrary product payload or unverified fallback.
 function offerFields(p, names, domestic, verified = p.verified) {
+  if (p.lowPrice !== undefined) {
+    assert(
+      p.lowPrice === true && (!domestic || verified),
+      "Invalid low-price marker"
+    );
+    names += " lowPrice";
+  }
   if (p.popularity === undefined) return fields(p, names);
   fields(p, names + " popularity");
   const signal = p.popularity;

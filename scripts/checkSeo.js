@@ -4,6 +4,7 @@ const checkLowPrice = require("./checkLowPrice");
 const { readFileSync, existsSync } = require("fs");
 const { routes } = require("../.next/prerender-manifest.json");
 const { locales, defaultLocale, localPath, origin } = require("./site");
+const checkTicket = require("./checkTicket");
 const products = require("../public/market-index.json");
 const { groupSeries } = require("../.next/planner-tests/src/series");
 const { perPage, formatId } = require("../.next/planner-tests/src/world");
@@ -290,6 +291,13 @@ for (const { locale, path } of pages) {
         offer.key === "cn" ? "CNY" : markets[offer.key].currency
       );
       assert.equal(entry.price, offer.price);
+      const link = html.indexOf('href="' + entry.url + '"');
+      assert(link >= 0, route + " missing offer link");
+      checkTicket(
+        html.slice(link, html.indexOf("</a>", link)),
+        offer,
+        route + " " + offer.key
+      );
       assert(
         (offer.family
           ? entry.url === regularUrls.get(offer.key + "/" + product.id)
@@ -524,16 +532,8 @@ for (const { locale, path } of pages) {
         cards[i].includes('href="' + href + '"'),
         route + " missing " + href
       );
-      const tag = cards[i].match(
-        /<strong class="price-tag"(?: data-sale="true")?>([\s\S]*?)<\/strong>/
-      );
-      assert(tag, route + " missing local price " + p.id);
       const quote = p.offers.find((o) => o.key === market);
-      assert.equal(
-        tag[0].includes('data-sale="true"'),
-        !!(quote.lower || quote.expires || quote.member),
-        route + " misleading price styling " + p.id
-      );
+      const tag = checkTicket(cards[i], quote, route + " " + p.id);
       const symbol = market === "cn" ? "¥" : markets[market].symbol;
       assert(tag[1].includes(symbol), row.url + " wrong currency");
       assert.equal(
@@ -645,6 +645,7 @@ for (const { locale, path } of pages) {
         route + " nonlocal comparison"
       );
       assert.equal(product.offers[0].price, offer(product.id).price);
+      assert.equal(product.offers[0].lowPrice, offer(product.id).lowPrice);
     }
     assert.deepEqual(pageProps.pairs, pairs);
     assert(pairs.length);
@@ -867,6 +868,7 @@ for (const { locale, path } of pages) {
       else {
         assert.equal(p.offers[0].price, selected.price);
         assert.equal(!!p.offers[0].lower, !!selected.lower);
+        assert.equal(!!p.offers[0].lowPrice, !!selected.lowPrice);
       }
     }
     // Every article remains linked once, including the collapsed index.

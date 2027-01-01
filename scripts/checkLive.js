@@ -2,6 +2,7 @@
 // when validating aliases: the path and query must survive the first hop.
 const assert = require("assert").strict;
 const checkLowPrice = require("./checkLowPrice");
+const checkTicket = require("./checkTicket");
 const fetch = require("node-fetch");
 const { origin, locales, localPath } = require("./site");
 const marketKeys = ["cn", ...Object.keys(require("../data/markets.json"))];
@@ -85,6 +86,24 @@ async function check() {
       key + " AR catalog"
     );
     localCatalogs.set(key, slice);
+  }
+  function checkCards(page, html, market, ids) {
+    const quotes = new Map(
+      localCatalogs.get(market).map((p) => [p.id, p.offers[0]])
+    );
+    const cards =
+      html.match(
+        /<article class="(?:product-card|ar-finder-card)">[\s\S]*?<\/article>/g
+      ) || [];
+    assert.equal(cards.length, ids.length, page + " initial cards");
+    for (const [i, id] of ids.entries()) {
+      assert(
+        cards[i].includes("/product/" + id + "?market=" + market),
+        page + " missing article " + id
+      );
+      assert(quotes.has(id), page + " missing quote " + id);
+      checkTicket(cards[i], quotes.get(id), page + " " + id);
+    }
   }
   const { furniturePages } = require("./furnitureCatalog");
   const furniture = furniturePages(products);
@@ -207,6 +226,12 @@ async function check() {
       );
       assert.equal(market, key, page);
       assert.equal(room, section, page);
+      checkCards(
+        page,
+        html,
+        market,
+        initial.map((group) => group[0].id)
+      );
       assert(
         items.length &&
           items.every(
@@ -233,13 +258,19 @@ async function check() {
       }
     }
     if (page.includes("/ikea-ar")) {
-      const { cards, items } = data.props.pageProps;
+      const { cards, items, summary } = data.props.pageProps;
       assert(
         !items && cards.length > 0 && cards.length <= 12,
         page + " unexpected AR bootstrap"
       );
       assert(!html.includes('name="robots" content="noindex'), page);
       assert(html.includes('class="ar-finder-card'), page + " no AR products");
+      checkCards(
+        page,
+        html,
+        summary.market,
+        cards.map((row) => row[0])
+      );
       const schema = JSON.parse(
         html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]
       );

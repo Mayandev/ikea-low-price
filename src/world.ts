@@ -21,6 +21,9 @@ export type Offer = {
   checked?: string;
   fresh?: boolean;
   bestseller?: boolean;
+  // A storefront low-price ticket can accompany a regular price. It does
+  // not imply a temporary discount or a change in the price history.
+  lowPrice?: boolean;
   lower?: boolean;
   key: Market;
   price: number;

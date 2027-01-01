@@ -239,10 +239,35 @@ function Catalog({ market, room, roomLinks, meta, initial, summary }: Props) {
     () => catalog && arrangeCatalog(catalog, market),
     [catalog, market]
   );
+  // Paging only reveals more groups. Reuse the existing filtered groups and
+  // their swatches until the visitor changes a filter or the active market.
   const matches = useMemo(
     () =>
-      items && needsIndex ? browseFurniture(items, market, filters) : undefined,
-    [items, needsIndex, market, filters]
+      items && needsIndex
+        ? browseFurniture(items, market, {
+            room,
+            kind,
+            preview,
+            signal,
+            max,
+            q,
+            sort,
+            space,
+          })
+        : undefined,
+    [
+      items,
+      needsIndex,
+      market,
+      room,
+      kind,
+      preview,
+      signal,
+      max,
+      q,
+      sort,
+      space,
+    ]
   );
   const groups = matches?.groups || initial;
   const count = matches?.count ?? total;
@@ -681,7 +706,10 @@ function Catalog({ market, room, roomLinks, meta, initial, summary }: Props) {
             type="button"
             className="load-more"
             disabled={loading}
-            onClick={() => update({ limit: limit + pageSize })}
+            onClick={() => {
+              warm();
+              update({ limit: limit + pageSize });
+            }}
           >
             {t("more")}{" "}
             <span>
