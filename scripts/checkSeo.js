@@ -1,7 +1,7 @@
 // Run after yarn build. Check what crawlers see before JavaScript executes.
 const assert = require("assert").strict;
 const checkLowPrice = require("./checkLowPrice");
-const { readFileSync } = require("fs");
+const { readFileSync, existsSync } = require("fs");
 const { routes } = require("../.next/prerender-manifest.json");
 const { locales, defaultLocale, localPath, origin } = require("./site");
 const products = require("../public/market-index.json");
@@ -16,6 +16,7 @@ const regularUrls = new Map(
 );
 const {
   arrangeCatalog,
+  pageSize,
   furnitureKind,
   roomStartingPrice,
   roomTypes,
@@ -138,6 +139,42 @@ for (const { locale, path } of pages) {
     );
   }
   assert.equal(one(/<meta property="og:url" content="([^"]+)"/g), canonical);
+  const picture = one(/<meta property="og:image" content="([^"]+)"/g);
+  assert.equal(new URL(picture).protocol, "https:", route);
+  assert.equal(
+    one(/<meta property="og:image:secure_url" content="([^"]+)"/g),
+    picture
+  );
+  assert.equal(one(/<meta name="twitter:image" content="([^"]+)"/g), picture);
+  assert.equal(
+    one(/<meta property="og:image:alt" content="([^"]+)"/g),
+    one(/<meta name="twitter:image:alt" content="([^"]+)"/g)
+  );
+  const card = one(/<meta name="twitter:card" content="([^"]+)"/g);
+  if (picture.startsWith(origin + "/social/")) {
+    assert.equal(card, "summary_large_image");
+    assert.equal(
+      one(/<meta property="og:image:type" content="([^"]+)"/g),
+      "image/jpeg"
+    );
+    assert.equal(
+      one(/<meta property="og:image:width" content="([^"]+)"/g),
+      "1200"
+    );
+    assert.equal(
+      one(/<meta property="og:image:height" content="([^"]+)"/g),
+      "630"
+    );
+    assert(
+      existsSync("public" + new URL(picture).pathname),
+      route + " missing share image " + picture
+    );
+  } else {
+    assert.equal(card, "summary");
+    assert(path.startsWith("/product/"), route + " has no branded card");
+    if (picture.startsWith(origin + "/"))
+      assert(existsSync("public" + new URL(picture).pathname), route);
+  }
   assert(!html.includes('name="robots" content="noindex'), route);
   if (locale === "en" || locale === "de-DE") {
     assert(!/[\u4e00-\u9fff]/.test(one(/<title>([^<]+)<\/title>/g)), route);
@@ -297,20 +334,37 @@ for (const { locale, path } of pages) {
     }
     assert.equal(pageProps.market, market);
     assert(local.length, route + " empty catalog");
+    const groups = groupSeries(local, market);
+    assert.equal(pageProps.summary.count, local.length, route);
+    assert.equal(
+      pageProps.summary.count3D,
+      local.filter((p) => p.size && models[p.id]).length,
+      route
+    );
+    assert.equal(pageProps.summary.series, groups.length, route);
+    // Check all products, including those reachable only after filtering.
+    const slice = require("../public/browse/" + market + ".json");
+    const ordered = arrangeCatalog(slice, market).filter((p) =>
+      types.includes(furnitureKind(p, market))
+    );
     assert.deepEqual(
-      pageProps.items.map((p) => p.id),
+      ordered.map((p) => p.id),
       local.map((p) => p.id),
       route
     );
-    assert(
-      pageProps.items.every(
-        (p) => p.offers.length === 1 && p.offers[0].key === market
-      ),
-      route + " mixed markets"
+    assert.deepEqual(
+      pageProps.initial,
+      groupSeries(ordered, market).slice(0, pageSize),
+      route
     );
-    const covers = groupSeries(local, market)
-      .slice(0, perPage)
-      .map((group) => group[0]);
+    assert(
+      !pageProps.items &&
+        pageProps.initial
+          .flat()
+          .every((p) => p.offers.length === 1 && p.offers[0].key === market),
+      route + " mixed or excessive market data"
+    );
+    const covers = groups.slice(0, pageSize).map((group) => group[0]);
     assert.deepEqual(
       schema.mainEntity.itemListElement.map((i) => i.url),
       covers.map((p) => {
@@ -355,6 +409,22 @@ for (const { locale, path } of pages) {
     );
   }
   if (path === "/room-studio") {
+    const { pageProps } = JSON.parse(
+      read(".next/server/pages" + route + ".json")
+    );
+    assert.equal(pageProps.market, defaultMarkets[locale], route);
+    assert(
+      pageProps.items.every(
+        (p) => p.offers.length === 1 && p.offers[0].key === pageProps.market
+      ),
+      route
+    );
+    assert(
+      pageProps.decor.every(
+        (p) => p.local.length === 1 && p.local[0].market === pageProps.market
+      ),
+      route
+    );
     assert.equal(schema["@type"], "WebApplication");
     assert.equal(schema.url, canonical);
     assert.equal(schema.inLanguage, locale);
@@ -368,6 +438,20 @@ for (const { locale, path } of pages) {
       type: "all",
       page: 1,
     };
+    const { pageProps } = JSON.parse(
+      read(".next/server/pages" + route + ".json")
+    );
+    assert(
+      !pageProps.items && pageProps.cards.length <= batch,
+      route + " embeds off-page items"
+    );
+    assert(
+      Buffer.byteLength(JSON.stringify(pageProps.cards)) <= 10000,
+      route + " AR card data budget"
+    );
+    assert.equal(pageProps.summary.market, market);
+    assert.equal(pageProps.summary.page, page);
+    assert.equal(pageProps.summary.selected, type);
     const key = [locale, market, type].join("/");
     if (!crawled.has(key)) crawled.set(key, new Set());
     const linked = crawled.get(key);
@@ -384,6 +468,8 @@ for (const { locale, path } of pages) {
       ),
       (m) => m[1]
     );
+    assert.equal(pageProps.summary.total, local.length);
+    assert.equal(pageProps.cards.length, cards.length);
     assert(local.length, route + " empty AR market");
     assert.equal(
       cards.length,
@@ -416,6 +502,11 @@ for (const { locale, path } of pages) {
         (item) => origin + localPath(locale, "/product/" + item.id) === row.url
       );
       assert(p, route + " nonlocal or unmeasured product " + row.url);
+      assert.equal(
+        pageProps.cards[i][0],
+        p.id,
+        route + " mismatched initial product"
+      );
       // Every page has the expected length. Reject overlaps so no SKU is skipped.
       if (directory) {
         assert(!linked.has(p.id), route + " repeated AR product " + row.url);

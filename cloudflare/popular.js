@@ -1,3 +1,5 @@
+import { modelResponse } from "./model.js";
+import { productPreview, roomPreview } from "./social.js";
 // One SQLite-backed object per market. Only daily totals cross the storage boundary.
 const DAYS = 30;
 const DAY_MS = 86400000;
@@ -113,29 +115,32 @@ const headers = {
 };
 const empty = (status) => new Response(null, { status, headers });
 
-// A product's pre-rendered HTML already contains Next's full page props.
-// Reuse that copy for client navigation instead of uploading a second
-// static asset for every SKU and language. Only address our own HTML.
-async function productData(assets, method, [, build, locale, id]) {
+// The build verifies that the HTML includes the exact public Next.js props.
+// Resolve a literal locale from the route and never send query data or cookies
+// to the internal asset path. Both HTML and client navigation use this copy.
+async function productPage(assets, request, locale, id, build) {
+  const { method } = request;
   if (method !== "GET" && method !== "HEAD") {
     return new Response(null, {
       status: 405,
       headers: { ...headers, Allow: "GET, HEAD" },
     });
   }
-  const prefix = locale === "zh-CN" ? "" : "/" + locale;
   try {
-    const page = await assets.fetch(
-      "https://furniradar.com" + prefix + "/product/" + id
+    const asset = await assets.fetch(
+      "https://furniradar.com/_i18n/" + id + ".json"
     );
-    if (!page.ok) return empty(page.status === 404 ? 404 : 503);
-    const json = (await page.text()).match(
+    if (asset.status === 404) return build ? empty(404) : assets.fetch(request);
+    if (!asset.ok) return empty(503);
+    const html = (await asset.json())[locale];
+    if (typeof html !== "string") return empty(503);
+    const json = html.match(
       /<script id="__NEXT_DATA__"[^>]*>([^<]+)<\/script>/
     )?.[1];
     if (!json) return empty(503);
     const data = JSON.parse(json);
     if (
-      data.buildId !== build ||
+      (build && data.buildId !== build) ||
       data.locale !== locale ||
       data.page !== "/product/[id]" ||
       data.query?.id !== id ||
@@ -143,6 +148,23 @@ async function productData(assets, method, [, build, locale, id]) {
       data.props.__N_SSG !== true
     )
       return empty(404);
+    if (!build) {
+      const body = productPreview(
+        html,
+        new URL(request.url),
+        locale,
+        data.props.pageProps.product
+      );
+      return new Response(method === "HEAD" ? null : body, {
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "public, max-age=0, must-revalidate",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "strict-origin",
+          "X-Frame-Options": "SAMEORIGIN",
+        },
+      });
+    }
     return new Response(method === "HEAD" ? null : JSON.stringify(data.props), {
       headers: {
         ...headers,
@@ -167,7 +189,59 @@ export default {
     const data = url.pathname.match(
       /^\/_next\/data\/([\w-]{1,80})\/(zh-CN|en|ja|de-DE)\/product\/(s?\d{8})\.json$/
     );
-    if (data) return productData(env.ASSETS, request.method, data);
+    if (data)
+      return productPage(env.ASSETS, request, data[2], data[3], data[1]);
+    // Reserve the bundle prefix even when a URL contains an escaped
+    // underscore or slash. Only the locale-specific page is public.
+    try {
+      if (/^\/+_i18n(?:\/|$)/i.test(decodeURIComponent(url.pathname)))
+        return empty(404);
+    } catch {
+      return empty(400);
+    }
+    const mesh = url.pathname.match(/^\/ar\/models\/(s?\d{8})\.(glb|usdz)$/);
+    if (mesh) return modelResponse(request, env.ASSETS, mesh[1], mesh[2]);
+    const page = url.pathname.match(
+      /^\/(?:(en|ja|de-DE)\/)?product\/(s?\d{8})(\/|\.html)?$/
+    );
+    if (page) {
+      if (page[3]) {
+        url.pathname = url.pathname.slice(0, -page[3].length);
+        return Response.redirect(url.href, 308);
+      }
+      return productPage(env.ASSETS, request, page[1] || "zh-CN", page[2]);
+    }
+    if (
+      url.searchParams.has("set") &&
+      ["GET", "HEAD"].includes(request.method)
+    ) {
+      const studio = url.pathname.match(/^\/(?:(en|ja|de-DE)\/)?room-studio$/);
+      if (studio) {
+        const asset = await env.ASSETS.fetch(
+          "https://furniradar.com" + url.pathname
+        );
+        if (!asset.ok) return asset;
+        const html = await asset.text();
+        const response = new Headers(asset.headers);
+        for (const key of [
+          "content-encoding",
+          "content-length",
+          "etag",
+          "last-modified",
+        ])
+          response.delete(key);
+        response.set("Cache-Control", "no-store");
+        let body = html;
+        try {
+          body = await roomPreview(html, url, studio[1] || "zh-CN", env.ASSETS);
+        } catch {
+          // Incompatible older releases can still serve the original page.
+        }
+        return new Response(request.method === "HEAD" ? null : body, {
+          headers: response,
+        });
+      }
+    }
     const market = url.pathname.match(
       /^\/api\/popular\/(cn|us|gb|de|jp|au)$/
     )?.[1];

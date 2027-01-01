@@ -13,9 +13,15 @@ export function getStaticPaths() {
   return { paths, fallback: false };
 }
 
-export function getStaticProps({ params }: { params: { catalog: string[] } }) {
+export function getStaticProps({
+  params,
+  locale,
+}: {
+  params: { catalog: string[] };
+  locale?: string;
+}) {
   const path = "/ikea-ar/" + params.catalog.join("/");
   const catalog = arRoutes.find((route) => route.path === path);
   if (!catalog) return { notFound: true };
-  return { props: { ...getArCatalog(catalog.market), catalog } };
+  return { props: { ...getArCatalog(locale, catalog), catalog } };
 }

@@ -3,6 +3,7 @@ import "./furniture";
 import "./ar";
 import "./measure";
 import "./studioPlans";
+import "./studioDecor";
 import "./studioRoom";
 import "./studioVision";
 import "./scanRoom";

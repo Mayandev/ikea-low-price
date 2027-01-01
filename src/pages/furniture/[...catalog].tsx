@@ -1,7 +1,8 @@
+import ShareButton from "@/components/world/ShareButton";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { canPreview } from "@/ar";
+import { useCatalog } from "@/components/world/useCatalog";
 import { Footer, Header, Seo } from "@/components/world/Shell";
 import { Icon } from "@/components/world/Icon";
 import MarketPicker from "@/components/world/MarketPicker";
@@ -13,15 +14,14 @@ import {
   browseFurniture,
   catalogQuery,
   CatalogState,
-  furnitureKind,
-  hasSignal,
+  arrangeCatalog,
+  FurnitureFilter,
   initialFilters,
   kindLabel,
   orders,
   pageSize,
   readCatalog,
   roomFor,
-  roomStartingPrice,
   roomTypes,
   signals,
 } from "@/furniture";
@@ -138,7 +138,26 @@ export default function FurniturePage(props: Props) {
   return <Catalog key={furniturePath(props.market, props.room)} {...props} />;
 }
 
-function Catalog({ market, room, roomLinks, meta, items }: Props) {
+function isFiltered({
+  q,
+  kind,
+  max,
+  space,
+  preview,
+  signal,
+  sort,
+}: FurnitureFilter) {
+  return !!(
+    q ||
+    kind ||
+    max ||
+    space ||
+    preview ||
+    signal ||
+    sort !== "featured"
+  );
+}
+function Catalog({ market, room, roomLinks, meta, initial, summary }: Props) {
   const router = useRouter();
   const { t, locale, url, label, amount } = useLocale();
   useMarket(market);
@@ -156,16 +175,9 @@ function Catalog({ market, room, roomLinks, meta, items }: Props) {
   const fitButton = useRef<HTMLButtonElement>(null);
   const { space, kind, preview, signal, max, q, sort, limit } = filters;
   const paused = !meta.furniture?.[market];
-  const offeredTypes = useMemo(
-    () => new Set(items.map((item) => furnitureKind(item, market))),
-    [items, market]
-  );
+  const { available, starting, count3D, count: total } = summary;
   const types = roomTypes(room).filter(
-    (type) => type === kind || offeredTypes.has(type)
-  );
-  const available = useMemo(
-    () => signals.filter((s) => items.some((p) => hasSignal(p, market, s))),
-    [items, market]
+    (type) => type === kind || summary.types.includes(type)
   );
   const heading =
     room === "all"
@@ -184,10 +196,6 @@ function Catalog({ market, room, roomLinks, meta, items }: Props) {
     room === "all"
       ? t(paused ? "furnitureLowTitle" : "furnitureTitle", place)
       : t("roomCollectionTitle", place, heading);
-  const starting = useMemo(
-    () => roomStartingPrice(items, market, room),
-    [items, market, room]
-  );
   const from = starting
     ? t(
         "roomFrom",
@@ -199,48 +207,52 @@ function Catalog({ market, room, roomLinks, meta, items }: Props) {
         amount(market, starting.offer.price)
       )
     : "";
-  const count3D = useMemo(() => items.filter(canPreview).length, [items]);
   const description = paused
     ? t("furnitureNoData") +
       " " +
       t(market) +
       " · " +
-      t("furnitureSummary", items.length, count3D)
+      t("furnitureSummary", total, count3D)
     : room === "all"
-    ? t("furnitureIntro", place, items.length, count3D)
+    ? t("furnitureIntro", place, total, count3D)
     : t(
         "roomCollectionIntro",
         place,
         heading,
-        items.length,
+        total,
         from ? from + t("roomPeriod") : "",
         count3D,
         hint
       );
-  const initial = useMemo(
-    () => browseFurniture(items, market, initialFilters),
-    [market, items]
+  // The initial groups include every swatch and are already in the HTML.
+  // Fetch the market slice only for interactions that require more articles.
+  const filtered = isFiltered(filters);
+  const hasFilters = filtered || room !== "all";
+  const needsIndex = filtered || limit > pageSize;
+  const {
+    items: catalog,
+    failed,
+    retry,
+  } = useCatalog(market, meta.version, needsIndex || fitOpen);
+  const items = useMemo(
+    () => catalog && arrangeCatalog(catalog, market),
+    [catalog, market]
   );
-  const { groups, count } = useMemo(
-    () => browseFurniture(items, market, filters),
-    [market, items, filters]
+  const matches = useMemo(
+    () =>
+      items && needsIndex ? browseFurniture(items, market, filters) : undefined,
+    [items, needsIndex, market, filters]
   );
-  const hasFilters = !!(
-    q ||
-    kind ||
-    max ||
-    space ||
-    preview ||
-    signal ||
-    room !== "all" ||
-    sort !== "featured"
-  );
+  const groups = matches?.groups || initial;
+  const count = matches?.count ?? total;
+  const series = matches?.groups.length ?? summary.series;
+  const loading = needsIndex && !matches;
   const planningRoom = room !== "all" ? room : kind ? roomFor(kind) : "living";
   const intent =
     planningRoom === "living" || planningRoom === "decor"
       ? "lounge"
       : planningRoom;
-  useSearchAnalytics(q || "", count, "furniture", market);
+  useSearchAnalytics(q || "", loading ? undefined : count, "furniture", market);
   const { isReady, events } = router;
   useEffect(() => {
     if (!isReady) return;
@@ -319,7 +331,7 @@ function Catalog({ market, room, roomLinks, meta, items }: Props) {
     }),
     mainEntity: {
       "@type": "ItemList",
-      itemListElement: initial.groups.slice(0, pageSize).map(([p], i) => ({
+      itemListElement: initial.map(([p], i) => ({
         "@type": "ListItem",
         position: i + 1,
         name: p.name,
@@ -367,7 +379,7 @@ function Catalog({ market, room, roomLinks, meta, items }: Props) {
             <p>
               <span className={css.summary}>
                 <strong>{t(market)}</strong> ·{" "}
-                {t("furnitureSummary", items.length, count3D)}
+                {t("furnitureSummary", total, count3D)}
               </span>
               {starting &&
                 !q &&
@@ -397,6 +409,14 @@ function Catalog({ market, room, roomLinks, meta, items }: Props) {
                     </a>
                   </Link>
                 )}
+              <span className={css.share}>
+                <ShareButton
+                  compact
+                  kind="collection"
+                  path={path}
+                  title={title}
+                />
+              </span>
             </p>
           </div>
           <Link
@@ -441,6 +461,15 @@ function Catalog({ market, room, roomLinks, meta, items }: Props) {
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={"/furniture/" + key + ".webp"}
+                        srcSet={
+                          "/thumb/rooms/" +
+                          key +
+                          ".webp 320w, /furniture/" +
+                          key +
+                          ".webp 540w"
+                        }
+                        sizes="(max-width: 760px) 124px, 170px"
+                        decoding="async"
                         alt=""
                         width="540"
                         height="336"
@@ -561,10 +590,13 @@ function Catalog({ market, room, roomLinks, meta, items }: Props) {
             key={JSON.stringify(space)}
             initial={space}
             market={market}
-            candidates={browseFurniture(items, market, {
-              ...filters,
-              space: undefined,
-            }).groups.flat()}
+            candidates={
+              items &&
+              browseFurniture(items, market, {
+                ...filters,
+                space: undefined,
+              }).groups.flat()
+            }
             onClose={closeFit}
             onApply={(space) => {
               closeFit();
@@ -574,7 +606,18 @@ function Catalog({ market, room, roomLinks, meta, items }: Props) {
         )}
         <div className={css.status}>
           <span aria-live="polite">
-            {t("groupCount", groups.length, count)}
+            {failed ? (
+              <>
+                {t("failed")}{" "}
+                <button type="button" onClick={retry}>
+                  {t("retry")}
+                </button>
+              </>
+            ) : loading ? (
+              t("loading")
+            ) : (
+              t("groupCount", series, count)
+            )}
           </span>
           {space && (
             <SpaceLimits
@@ -592,8 +635,16 @@ function Catalog({ market, room, roomLinks, meta, items }: Props) {
           )}
         </div>
         {groups.length ? (
-          <div className="product-grid">
+          <div className="product-grid" aria-busy={loading && !failed}>
             {groups.slice(0, limit).map((products, i) => {
+              if (loading && filtered)
+                return failed ? null : (
+                  <div
+                    key={products[0].id}
+                    className={css.pending}
+                    aria-hidden="true"
+                  />
+                );
               const groupKey = ["furniture", market, sort, products[0].id].join(
                 "/"
               );
@@ -604,7 +655,7 @@ function Catalog({ market, room, roomLinks, meta, items }: Props) {
                   market={market}
                   meta={meta}
                   products={products}
-                  priority={i < 5}
+                  priority={i < 2}
                   space={space}
                   furniture
                 />
@@ -621,15 +672,16 @@ function Catalog({ market, room, roomLinks, meta, items }: Props) {
             </button>
           </div>
         )}
-        {limit < groups.length && (
+        {limit < series && (
           <button
             type="button"
             className="load-more"
+            disabled={loading}
             onClick={() => update({ limit: limit + pageSize })}
           >
             {t("more")}{" "}
             <span>
-              {limit} / {groups.length}
+              {limit} / {series}
             </span>
             <Icon name="down" size={16} />
           </button>

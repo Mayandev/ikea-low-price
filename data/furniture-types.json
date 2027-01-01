@@ -18,6 +18,8 @@
   "cabinet": ["收纳", "储物柜", "storage"],
   "shelf": ["收纳", "置物架", "storage"],
   "floorlight": ["灯具", "落地灯", "decor"],
+  "tablelight": ["灯具", "台灯", "decor"],
+  "plant": ["装饰", "花卉绿植", "decor"],
   "rug": ["纺织", "地毯与地垫", "decor"],
   "curtain": ["纺织", "窗帘", "decor"],
   "art": ["装饰", "相框与装饰", "decor"]

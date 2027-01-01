@@ -1,3 +1,4 @@
+import { viewerSource } from "./sceneAssets";
 import type { layout } from "@/ar";
 import lightModels from "../../../data/ar-light-models.json";
 
@@ -21,10 +22,7 @@ async function loadViewer() {
       reject(Error("Viewer unavailable"));
     }
     el.type = "module";
-    el.src =
-      "/ar/viewer/model-viewer-" +
-      process.env.NEXT_PUBLIC_VIEWER_VERSION +
-      ".min.js";
+    el.src = viewerSource;
     el.onerror = fail;
     el.onload = () => {
       window.clearTimeout(timeout);
@@ -70,6 +68,7 @@ export function glbSource(path: string) {
 
 export async function createModel({ parts }: Scene, alt: string) {
   await loadViewer();
+
   const model = document.createElement("model-viewer") as Model;
   const single = parts.length === 1;
   const attributes = {

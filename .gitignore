@@ -47,6 +47,7 @@ yarn-error.log*
 
 # Generated only at build time
 /public/market-index.json
+/public/browse/
 /data/index-meta.json
 /data/.feed/
 /public/sitemap.xml

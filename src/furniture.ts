@@ -63,10 +63,10 @@ export const rooms = [
 export type Room = typeof rooms[number];
 const alsoIn: Partial<Record<Room, FurnitureKind[]>> = {
   storage: ["bookcase", "dresser", "wardrobe", "tv"],
-  living: ["floorlight", "bookcase", "rug"],
-  bedroom: ["rug", "curtain"],
-  work: ["shelf"],
-  dining: ["cabinet"],
+  living: ["floorlight", "bookcase", "rug", "plant", "art", "curtain"],
+  bedroom: ["rug", "curtain", "tablelight", "art"],
+  work: ["shelf", "plant", "tablelight"],
+  dining: ["cabinet", "art", "plant"],
 };
 export const roomTypes = (room: Room | "all") =>
   furnitureKinds.filter(
@@ -162,11 +162,13 @@ export function arrangeCatalog(items: Product[], market: Market) {
     "chair",
     "shelf",
     "floorlight",
+    "plant",
     "rug",
     "dresser",
     "side",
     "cabinet",
     "tv",
+    "tablelight",
     "desklight",
     "mattress",
     "curtain",

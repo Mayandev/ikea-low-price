@@ -1,5 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useState, useEffect, useRef, PointerEvent as Touch } from "react";
+import { preloadMeshes } from "./sceneAssets";
+import { useRouter } from "next/router";
 import { Size } from "@/fit";
 import { useLocale } from "@/i18n";
 import { Placement, fitsAt, sampleRoom } from "@/studioRoom";
@@ -57,11 +59,32 @@ export function Model({
 }: { fail: () => void; active: boolean } & SceneProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [scene, setScene] = useState<Camera>();
+  const [started, start] = useState(false);
+  const { isReady } = useRouter();
+  useEffect(() => {
+    // Allow the selected country and any shared arrangement to settle. A
+    // visitor opening a link should not fetch models from two markets.
+    if (!active || !isReady || started) return;
+    if (!window.WebGL2RenderingContext) {
+      fail();
+      return;
+    }
+    const frame = requestAnimationFrame(() => start(true));
+    return () => cancelAnimationFrame(frame);
+  }, [active, isReady, started, fail]);
+  useEffect(() => {
+    if (started && active && !scene)
+      return preloadMeshes(
+        layout.map((p) => "/ar/models/" + p.piece.model + ".glb")
+      );
+  }, [started, scene, active, layout]);
   const [ready, setReady] = useState(false);
+  const [firstFrame, showStage] = useState(false);
   const rendered = useRef<Placement[]>();
   const { locale, t } = useLocale();
   const text = studioText(locale);
   useEffect(() => {
+    if (!started) return;
     let disposed = false;
     let view: Camera | undefined;
     import("@/studioRenderer")
@@ -78,7 +101,7 @@ export function Model({
       disposed = true;
       view?.dispose();
     };
-  }, [room, fail]);
+  }, [started, room, fail]);
   useEffect(() => {
     // Keep the current lens and scene when exploring the plan. Only redraw
     // edited placements when the canvas is visible again.
@@ -87,13 +110,31 @@ export function Model({
     const timer = window.setTimeout(() => setReady(false), 180);
     scene.update(layout, () => {
       window.clearTimeout(timer);
+      showStage(true);
       setReady(true);
     });
     return () => window.clearTimeout(timer);
   }, [scene, layout, active]);
   return (
     <>
-      <canvas ref={canvas} className={css.model} aria-label={t("roomStudio")} />
+      {!firstFrame && active && layout.length > 0 && (
+        <div className={css.initialPieces} aria-hidden="true">
+          {layout.map(({ piece }) => (
+            <img
+              key={piece.product.id}
+              src={"/thumb/pieces/" + piece.model + ".webp"}
+              alt=""
+              decoding="async"
+            />
+          ))}
+        </div>
+      )}
+      <canvas
+        ref={canvas}
+        data-started={firstFrame}
+        className={css.model}
+        aria-label={t("roomStudio")}
+      />
       <div className={css.guide} data-busy={!ready} role="status">
         <Icon name="orbit" size={17} />
         {ready ? text("orbit") : t("loading")}

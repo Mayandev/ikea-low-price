@@ -17,3 +17,18 @@
   Content-Type: model/vnd.usdz+zip
 /ar/*.glb
   Content-Type: model/gltf-binary
+/_i18n/*
+  X-Robots-Tag: noindex
+/social/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=3600
+/browse/*
+  X-Robots-Tag: noindex
+  Cache-Control: public, max-age=300, must-revalidate
+/thumb/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+/studio/pieces/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+/ar/models/*
+  Accept-Ranges: bytes
+  Cache-Control: public, max-age=86400, stale-while-revalidate=3600
+  Vary: Accept-Encoding

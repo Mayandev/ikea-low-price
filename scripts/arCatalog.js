@@ -2,7 +2,7 @@
 const batch = 12;
 
 function classify({ label, name = "" }) {
-  if (label === "落地灯") return "lighting";
+  if (["落地灯", "工作灯", "台灯"].includes(label)) return "lighting";
   if (label === "收纳脚凳") return "seating";
   if (label === "衣架" || label === "镜子" || label === "时钟")
     return "organizers";

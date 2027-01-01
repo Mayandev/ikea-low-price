@@ -115,7 +115,7 @@ export default function SeriesTile({
                   track("select_variant", { market, item_id: p.id });
                 }}
               >
-                <Photo product={p} />
+                <Photo product={p} swatch />
               </button>
             );
           })}

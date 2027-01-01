@@ -41,7 +41,10 @@ export default function ArViewer({ options, market, saved }: Props) {
     if (!shared || !shared.ids.length) return;
     const controller = new AbortController();
     setError(false);
-    fetch("/market-index.json", { signal: controller.signal })
+    fetch("/browse/" + market + ".json", {
+      signal: controller.signal,
+      referrerPolicy: "no-referrer",
+    })
       .then((response) => {
         if (!response.ok) throw Error();
         return response.json();

@@ -20,7 +20,11 @@ const aliases: Record<string, string> = {
   床与床架: "床架 bed frame",
   电视柜: "电视机柜 tv stand tv unit",
   工作灯: "台灯 书桌灯 desk lamp",
-  台灯: "desk lamp",
+  台灯: "桌灯 床头灯 bedside lamp table lamp",
+  花卉绿植: "绿植 盆栽 植物 plant potted plant 観葉植物 Grünpflanzen",
+  相框与装饰: "挂画 装饰画 海报 poster wall art ポスター Wandbild",
+  地毯与地垫: "地毯 地垫 carpet area rug ラグ Teppich",
+  窗帘: "纱帘 遮光帘 curtains drapes カーテン Vorhänge",
   垃圾桶: "垃圾筒 trash can rubbish bin",
   餐盘: "盘子 碟子",
 };

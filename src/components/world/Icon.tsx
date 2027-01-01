@@ -1,4 +1,6 @@
 const paths = {
+  share: "M12 16V3M7 8l5-5 5 5M5 12H3v8a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-8h-2",
+  download: "M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5",
   pin: "M16 3l5 5-5 1-3 5v4l-7-7h4l5-3zM10 14l-7 7",
   camera: "M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
   upload: "M12 16V3M7 8l5-5 5 5M4 14v6h16v-6",
@@ -24,6 +26,7 @@ const paths = {
     "M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0ZM2 12h20M12 2c6 5 6 15 0 20-6-5-6-15 0-20Z",
   adjust:
     "M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+  plus: "M5 12h14M12 5v14",
   check: "M4 12l5 5L20 6",
   trend: "M3 4v16h18M6 14l5-6 4 4 6-8",
   compare: "M3 7h17l-4-4m5 14H4l4 4",

@@ -24,6 +24,29 @@ assert.deepEqual(
     .map((route) => route.path),
   ["/furniture/cn/work"]
 );
+// A local search is the same ordered catalogue with only that market's
+// public offer. Never copy private feed fields or another market's price.
+for (const key of ["cn", ...Object.keys(markets)]) {
+  const photos = new Map(
+    (data.furniture[key]?.items || []).map((p) => [p.id, p.image])
+  );
+  const expected = products
+    .filter((p) => p.offers.some((o) => o.key === key))
+    .map(({ offers, cnName, cnDescription, ...p }) => ({
+      ...p,
+      ...(!p.image.startsWith("/") &&
+        photos.has(p.id) && {
+          image: photos.get(p.id).replace("?f=xxs", "?f=xs"),
+        }),
+      ...(key === "cn" && cnName && { cnName, cnDescription }),
+      offers: offers.filter((o) => o.key === key),
+    }));
+  assert.deepEqual(
+    require("../public/browse/" + key + ".json"),
+    expected,
+    key + " public catalog"
+  );
+}
 const originals = require("../data/cn-originals.json");
 assert.equal(unique.size, products.length);
 const models = require("../data/ar-models.json");

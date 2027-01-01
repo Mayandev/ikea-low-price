@@ -1258,3 +1258,63 @@
   overflow: hidden;
   white-space: nowrap;
 }
+
+.extras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 14px;
+  margin: 0 0 16px;
+  color: var(--sub);
+  font-size: 12px;
+}
+.extras .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+}
+.planActions {
+  display: flex;
+  align-items: stretch;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.planActions .save,
+.planActions button {
+  flex: 1 1 auto;
+  width: auto;
+  min-height: 45px;
+}
+.planActions > .save {
+  padding-inline: 12px;
+}
+
+/* Reuse the list thumbnails until the first real 3D frame is available. */
+.initialPieces {
+  position: absolute;
+  inset: 22% 8% 23%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-evenly;
+  gap: 3%;
+  pointer-events: none;
+}
+.initialPieces img {
+  object-fit: contain;
+  object-position: center bottom;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  max-width: 214px;
+  max-height: 186px;
+  filter: drop-shadow(0 8px 7px #47301a1f);
+}
+.model[data-started="false"] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .model[data-started="true"] {
+    transition: opacity 0.16s ease-out;
+  }
+}

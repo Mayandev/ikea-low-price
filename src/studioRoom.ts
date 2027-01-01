@@ -123,6 +123,44 @@ export function fitsAt(room: Size, p: Placement, others: Placement[]) {
   );
 }
 
+const sideGap = 12;
+const coffeeGap = 25;
+const needsSeat = (a: StudioPiece) => a.role === "desk" || a.role === "table";
+
+// Necessary bounds only. A third piece may change the main item's offset,
+// so a failed two-piece arrangement alone cannot rule out a triple.
+export function roomConstraints(room: Size) {
+  const valid = validRoom(room);
+  const canUse = ({ product: { size } }: StudioPiece) =>
+    valid &&
+    !!size &&
+    size.h <= room.h &&
+    ((size.w <= room.w && size.d <= room.d) ||
+      (size.d <= room.w && size.w <= room.d));
+
+  function along(a: StudioPiece, b: StudioPiece, w: number, d: number) {
+    const A = a.product.size!,
+      B = b.product.size!;
+    if (A.w > w || A.d > d) return false;
+    // Tiny slack keeps a fractional-centimetre edge for the exact check.
+    if (needsSeat(a) || b.role === "coffee") {
+      const offset = needsSeat(a) ? 0 : coffeeGap;
+      return B.w <= w && A.d + B.d + offset <= d + 1e-7;
+    }
+    if (a.role === "bed") return B.d <= d && A.w + B.w + sideGap <= w + 1e-7;
+    // Two non-overlapping rectangles must be separated on at least one
+    // axis. The secondary object may be turned against an adjacent wall.
+    const separate = (x: number, z: number) =>
+      x <= w && z <= d && (A.w + x <= w + 1e-7 || A.d + z <= d + 1e-7);
+    return separate(B.w, B.d) || separate(B.d, B.w);
+  }
+  return Object.assign((plan: StudioPlan) => !!arrange(room, plan), {
+    canUse,
+    canPair: (a: StudioPiece, b: StudioPiece) =>
+      along(a, b, room.w, room.d) || along(a, b, room.d, room.w),
+  });
+}
+
 // Try a styled composition first. In small spaces, place auxiliary pieces
 // alongside or across from the main piece, then try the adjacent wall.
 export function arrange(room: Size, plan: StudioPlan): Placement[] | undefined {
@@ -134,7 +172,7 @@ export function arrange(room: Size, plan: StudioPlan): Placement[] | undefined {
   )
     return;
   const [a, b, c] = plan.items;
-  const seat = a.role === "desk" || a.role === "table";
+  const seat = needsSeat(a);
   const front = seat || b.role === "coffee";
   const bedside = a.role === "bed";
   const A = a.product.size!,
@@ -161,7 +199,7 @@ export function arrange(room: Size, plan: StudioPlan): Placement[] | undefined {
         turn,
       };
     };
-    const gap = 12;
+    const gap = sideGap;
     const row =
       A.w + (front ? 0 : B.w + gap) + (C && c.role !== "tv" ? C.w + gap : 0);
     const start = (W - row) / 2;
@@ -195,7 +233,7 @@ export function arrange(room: Size, plan: StudioPlan): Placement[] | undefined {
       // The bedside table must stay at the head of the bed. A coffee table
       // belongs in front of the seat with space to reach it from the sofa.
       const seconds = front
-        ? (seat ? [16, 0] : [38, 25]).map((offset) =>
+        ? (seat ? [16, 0] : [38, coffeeGap]).map((offset) =>
             pos(b, left + A.w / 2, inset + A.d + B.d / 2 + offset, seat ? 2 : 0)
           )
         : bedside

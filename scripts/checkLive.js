@@ -63,6 +63,23 @@ async function check() {
   assert(product, "Missing English product page");
   const path = new URL(product).pathname;
   const products = JSON.parse(await get("/market-index.json"));
+  const localCatalogs = new Map();
+  for (const key of marketKeys) {
+    const slice = JSON.parse(await get("/browse/" + key + ".json"));
+    const expected = products
+      .filter((p) => p.offers.some((o) => o.key === key))
+      .map((p) => [p.id, p.offers.find((o) => o.key === key)]);
+    assert(
+      slice.every((p) => p.offers.length === 1 && p.offers[0].key === key),
+      key
+    );
+    assert.deepEqual(
+      slice.map((p) => [p.id, p.offers[0]]),
+      expected,
+      key + " regional quotes"
+    );
+    localCatalogs.set(key, slice);
+  }
   const { furniturePages } = require("./furnitureCatalog");
   const furniture = furniturePages(products);
   for (const { path } of furniture)
@@ -173,7 +190,12 @@ async function check() {
       );
     }
     if (page.includes("/furniture/")) {
-      const { items, market, room } = data.props.pageProps;
+      const { initial, summary, market, room } = data.props.pageProps;
+      const items = initial.flat();
+      assert(
+        summary.count >= items.length && summary.series >= initial.length,
+        page
+      );
       const [, key, section = "all"] = page.match(
         /\/furniture\/([a-z]+)(?:\/([a-z]+))?$/
       );
@@ -191,7 +213,7 @@ async function check() {
       );
       if (room === "all") {
         assert.equal(
-          items.filter((p) => p.offers[0].family).length,
+          localCatalogs.get(market).filter((p) => p.offers[0].family).length,
           local.length,
           page
         );
@@ -205,6 +227,11 @@ async function check() {
       }
     }
     if (page.includes("/ikea-ar")) {
+      const { cards, items } = data.props.pageProps;
+      assert(
+        !items && cards.length > 0 && cards.length <= 12,
+        page + " unexpected AR bootstrap"
+      );
       assert(!html.includes('name="robots" content="noindex'), page);
       assert(html.includes('class="ar-finder-card'), page + " no AR products");
       const schema = JSON.parse(

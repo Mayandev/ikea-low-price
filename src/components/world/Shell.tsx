@@ -1,3 +1,5 @@
+import useNearPhoto from "./useNearPhoto";
+import { socialCard, socialPhoto } from "@/social";
 import { localQuery } from "@/localFilters";
 import { catalogPath } from "../../../scripts/arCatalog";
 import { productHref, Space } from "@/fit";
@@ -233,7 +235,7 @@ export function Header({
   return (
     <header className="world-header">
       <div className="world-wrap top-line">
-        <Link href="/">
+        <Link href="/" prefetch={false}>
           <a className="wordmark">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={brandIcon} alt="" width="34" height="34" />
@@ -242,11 +244,7 @@ export function Header({
         </Link>
         <nav aria-label={t("nav")}>
           {nav.map(([path, name]) => (
-            <Link
-              href={path}
-              key={path}
-              prefetch={path === "/" ? undefined : false}
-            >
+            <Link href={path} key={path} prefetch={false}>
               <a
                 aria-label={name}
                 aria-current={active === path ? "page" : undefined}
@@ -320,7 +318,7 @@ export function Header({
             ))}
           </select>
         </label>
-        <Link href="/saved">
+        <Link href="/saved" prefetch={false}>
           <a
             className="saved-link"
             aria-label={t("saved") + " " + ids.length}
@@ -445,18 +443,26 @@ export function Seo({
   title,
   description,
   path,
-  image = "/social-preview.png",
+  image,
+  imageAlt = title,
+  preview,
   schema,
 }: {
   title: string;
   description: string;
   path: string;
   image?: string;
+  imageAlt?: string;
+  preview?: { path: string; lead: string; image?: string };
   schema: object;
 }) {
   const { locale } = useLocale();
   const url = pageUrl(locale, path);
-  const picture = image.startsWith("/") ? siteUrl + image : image;
+  const previewUrl = preview ? pageUrl(locale, preview.path) : url;
+  const caption = preview ? preview.lead + " · " + description : description;
+  const picture =
+    preview?.image || (image ? socialPhoto(image) : socialCard(path, locale));
+  const branded = picture.startsWith(siteUrl + "/social/");
   return (
     <Head>
       <title>{title}</title>
@@ -473,13 +479,27 @@ export function Seo({
         ))}
       <meta property="og:locale" content={locales[locale].og} />
       {path === "/saved" && <meta name="robots" content="noindex,follow" />}
-      <meta property="og:url" content={url} />
+      <meta property="og:url" content={previewUrl} />
       <meta property="og:site_name" content="FurniRadar" />
       <meta property="og:title" content={title} />
-      <meta property="og:description" content={description} />
+      <meta property="og:description" content={caption} />
       <meta property="og:image" content={picture} />
-      <meta property="og:type" content="website" />
-      <meta name="twitter:card" content="summary_large_image" />
+      <meta property="og:image:secure_url" content={picture} />
+      {branded && <meta property="og:image:type" content="image/jpeg" />}
+      {branded && <meta property="og:image:width" content="1200" />}
+      {branded && <meta property="og:image:height" content="630" />}
+      <meta property="og:image:alt" content={imageAlt} />
+      <meta
+        property="og:type"
+        content={path.startsWith("/product/") ? "product" : "website"}
+      />
+      <meta
+        name="twitter:card"
+        content={branded ? "summary_large_image" : "summary"}
+      />
+      <meta name="twitter:title" content={title} />
+      <meta name="twitter:description" content={caption} />
+      <meta name="twitter:image:alt" content={imageAlt} />
       <meta name="twitter:image" content={picture} />
       <script
         type="application/ld+json"
@@ -528,26 +548,37 @@ export function Save({
 export function Photo({
   product,
   priority = false,
+  swatch = false,
+  detail = false,
 }: {
   product: Product;
   priority?: boolean;
+  swatch?: boolean;
+  detail?: boolean;
 }) {
   const { productLabel, t } = useLocale();
   const image = useRef<HTMLImageElement>(null);
+  const near = useNearPhoto(image, swatch);
   const [errors, setErrors] = useState<string[]>([]);
   const preview =
     product.render && "/studio/pieces/" + product.render + ".webp";
-  const src = [product.image, preview].find(
+  const variant =
+    !detail && product.image.startsWith("/featured/")
+      ? "/thumb/featured/" + product.id + ".webp"
+      : undefined;
+  const tiny =
+    !detail && product.render && "/thumb/pieces/" + product.render + ".webp";
+  const src = [variant, product.image, tiny, preview].find(
     (url) => url && !errors.includes(url)
   );
   // The native error event can fire before hydration on a slow connection.
   useEffect(() => {
     const current = image.current;
-    if (src && current?.complete && current.naturalWidth === 0)
+    if (near && src && current?.complete && current.naturalWidth === 0)
       setErrors((previous) => previous.concat(src));
-  }, [src]);
+  }, [src, near]);
   if (!src) return <span className="no-image">{product.name}</span>;
-  const illustration = src === preview;
+  const illustration = src === preview || src === tiny;
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
@@ -563,7 +594,10 @@ export function Photo({
       }
       title={illustration ? t("furnitureRender") : undefined}
       loading={priority ? "eager" : "lazy"}
-      src={src}
+      {...(detail ? { fetchpriority: "high" } : {})}
+      decoding="async"
+      src={near ? src : undefined}
+      style={near ? undefined : { visibility: "hidden" }}
       onError={() => setErrors((previous) => previous.concat(src))}
     />
   );

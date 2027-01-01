@@ -1,3 +1,5 @@
+import { cardRow, readCard, arShelf } from "../src/arShelf";
+import { marketKeys, Product } from "../src/world";
 import { strict as assert } from "assert";
 import { existsSync, readFileSync, readdirSync } from "fs";
 import dimensions from "../data/dimensions.json";
@@ -43,7 +45,8 @@ assert.equal(
   placementNote({ ...item("00361493"), name: "HAMMARN" }),
   "arHammarn"
 );
-assert.equal(furnitureType({ label: "落地灯" }), "lighting");
+for (const label of ["落地灯", "工作灯", "台灯"])
+  assert.equal(furnitureType({ label }), "lighting");
 assert.equal(furnitureType({ label: "沙发床" }), "sofas");
 assert.equal(furnitureType({ label: "床头柜" }), "storage");
 assert.equal(furnitureType({ label: "茶几" }), "tables");
@@ -180,3 +183,40 @@ assert.equal(glbSource(path), path + ".glb");
 invalidateScene(layout([table, table], 5));
 assert.equal(glbSource(path), path + ".glb?retry=1");
 assert.equal(glbSource(asset(shelf)), asset(shelf) + ".glb");
+
+// A compact page must still launch the correct model, offer and installation
+// notice. Checking all markets guards against mixed-market article numbers.
+for (const market of marketKeys) {
+  const local: Product[] = JSON.parse(
+    readFileSync("public/browse/" + market + ".json", "utf8")
+  );
+  const measured = local.filter(canPreview);
+  const { summary, visible } = arShelf(local, market);
+  assert.equal(summary.total, measured.length);
+  assert.equal(visible.length, Math.min(12, measured.length));
+  for (const p of measured) {
+    const card = readCard(
+      JSON.parse(JSON.stringify(cardRow(p, market, "zh-CN"))),
+      market
+    );
+    assert.equal(asset(card), asset(p));
+    assert.equal(card.image, p.image);
+    assert.deepEqual(card.size, p.size);
+    assert.equal(placementNote(card), placementNote(p), p.id);
+    assert.equal(
+      arVariant(card, market, "zh-CN"),
+      arVariant(p, market, "zh-CN")
+    );
+    assert.equal(card.offers.length, 1);
+    for (const key of [
+      "price",
+      "key",
+      "unit",
+      "expires",
+      "lower",
+      "member",
+      "family",
+    ] as const)
+      assert.equal(card.offers[0][key], p.offers[0][key], p.id + " " + key);
+  }
+}

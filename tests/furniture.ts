@@ -89,6 +89,10 @@ assert.deepEqual(
   }),
   { kind: "table" }
 );
+for (const kind of ["tablelight", "plant", "rug", "curtain", "art"] as const) {
+  assert(roomTypes("decor").includes(kind));
+  assert.equal(readCatalog({ kind }, "jp", "decor").kind, kind);
+}
 for (const market of marketKeys) {
   const local = arrangeCatalog(products, market);
   const regular = products.filter((p) =>

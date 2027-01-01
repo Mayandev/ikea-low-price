@@ -1,21 +1,16 @@
+import { arShelf, readCard } from "@/arShelf";
+import { useCatalog } from "@/components/world/useCatalog";
 import { localQuery, readLocal } from "@/localFilters";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useRef, useState } from "react";
-import {
-  arPath,
-  arVariant,
-  defaultGap,
-  furnitureType,
-  layout,
-  Measured,
-} from "@/ar";
-import { batch, catalogPath } from "../../scripts/arCatalog";
+import { useMemo, useRef, useState } from "react";
+import { arPath, arVariant, defaultGap, layout, Measured } from "@/ar";
+import { catalogPath } from "../../scripts/arCatalog";
 import { directoryCopy, arGuide } from "@/arGuide";
 import { levels, readMax } from "@/budget";
-import { axes, fits, productHref, readSpace, spaceQuery, Space } from "@/fit";
+import { axes, productHref, readSpace, spaceQuery, Space } from "@/fit";
 import { useLocale } from "@/i18n";
-import { current, inSection, marketKeys } from "@/world";
+import { current, marketKeys } from "@/world";
 import { CatalogRoute, getArCatalog } from "@/utils/worldData";
 import { event as track, itemEvent } from "@/utils/ga";
 import PriceTag from "@/components/PriceTag";
@@ -27,41 +22,13 @@ import { FitForm, SpaceLimits } from "@/components/world/SpaceFit";
 import { useMarket } from "@/components/world/useMarket";
 import css from "@/styles/arFinder.module.css";
 
-export function getStaticProps() {
-  return { props: getArCatalog() };
-}
-
-const types = [
-  "all",
-  "sofas",
-  "tables",
-  "storage",
-  "beds",
-  "seating",
-  "lighting",
-  "organizers",
-] as const;
-
-// Show one of each series first, with the two examples followed by other models.
-function featured(items: Measured[]) {
-  const seen = new Set<string>();
-  const score = (p: Measured) => {
-    if (p.name === "KNARREVIK") return 0;
-    if (p.name === "BAGGEBO" && p.label === "书柜") return 1;
-    if (p.name === "GLOSTAD" && p.label === "沙发") return 2;
-    return 3;
-  };
-  const first: Measured[] = [];
-  const variants: Measured[] = [];
-  for (const p of items.slice().sort((a, b) => score(a) - score(b))) {
-    (seen.has(p.name) ? variants : first).push(p);
-    seen.add(p.name);
-  }
-  return first.concat(variants);
+export function getStaticProps({ locale }: { locale?: string }) {
+  return { props: getArCatalog(locale) };
 }
 
 export default function ArFinder({
-  items,
+  cards,
+  summary,
   meta,
   catalog,
 }: ReturnType<typeof getArCatalog> & { catalog?: CatalogRoute }) {
@@ -75,44 +42,76 @@ export default function ArFinder({
   const cm = (n: number) => n.toLocaleString(locale) + " cm";
   const [editing, setEditing] = useState(false);
   const fitButton = useRef<HTMLButtonElement>(null);
-  const localFilters = readLocal(router.query);
-  const space = readSpace(localFilters);
+  const localFilters = useMemo(() => readLocal(router.query), [router.query]);
+  const space = useMemo(() => readSpace(localFilters), [localFilters]);
   const requested = readMax(localFilters.max, market);
   const max = levels[market].includes(requested) ? requested : 0;
   const cheapest = router.query.sort === "low";
-  const local = featured(items.filter((p) => inSection(p, market)));
-  const categories = types.filter(
-    (type) => type === "all" || local.some((p) => furnitureType(p) === type)
+  const requestedType = catalog?.type ?? router.query.type;
+  const filtering =
+    !!max ||
+    cheapest ||
+    !!space ||
+    market !== summary.market ||
+    (!!requestedType && requestedType !== summary.selected);
+  const { items, failed, retry } = useCatalog(
+    market,
+    meta.version,
+    filtering || editing
   );
-  const selected =
-    categories.find((type) => (catalog?.type ?? router.query.type) === type) ||
-    "all";
-  const example = local.find((p) => p.name === "KNARREVIK");
-  const second = local.find((p) => p.name === "BAGGEBO");
+  const initial = useMemo(
+    () => cards.map((row) => readCard(row, summary.market)),
+    [cards, summary.market]
+  );
+  const filtered = useMemo(
+    () =>
+      items && (filtering || editing)
+        ? arShelf(
+            items,
+            market,
+            requestedType,
+            catalog?.page,
+            max,
+            cheapest,
+            space
+          )
+        : undefined,
+    [
+      items,
+      filtering,
+      editing,
+      market,
+      requestedType,
+      catalog?.page,
+      max,
+      cheapest,
+      space,
+    ]
+  );
+  const loading = filtering && !filtered;
+  const { categories, selected, page, pages, total, count, widths, minimum } =
+    filtered?.summary || summary;
+  const visible = filtered?.visible || (loading ? [] : initial);
+  const example =
+    filtered?.example ||
+    (market === summary.market
+      ? initial.find((p) => p.name === "KNARREVIK")
+      : undefined);
+  const second =
+    filtered?.second ||
+    (market === summary.market
+      ? initial.find((p) => p.name === "BAGGEBO")
+      : undefined);
   const pair = example && second && [example, second];
-  const price = (p: Measured) => current(p, market).price;
-  const collection = local.filter(
-    (p) => selected === "all" || furnitureType(p) === selected
-  );
-  const candidates = collection.filter((p) => !max || price(p) <= max);
-  const matches = candidates.filter((p) => fits(p.size, space));
-  if (cheapest) matches.sort((a, b) => price(a) - price(b));
-  const pages = Math.ceil(matches.length / batch);
-  const page = Math.min(catalog?.page || 1, Math.max(1, pages));
-  const visible = matches.slice((page - 1) * batch, page * batch);
-  const widths = collection.map((p) => p.size.w);
-  const width =
-    Array.from(new Set([Math.min(...widths), Math.max(...widths)]))
-      .map((w) => w.toLocaleString(locale))
-      .join("–") + " cm";
+  const width = widths.map((w) => w.toLocaleString(locale)).join("–") + " cm";
   const directory = directoryCopy(
     locale,
     t(market),
     selected,
     page,
-    collection.length,
+    count,
     width,
-    amount(market, Math.min(...collection.map(price)))
+    amount(market, minimum)
   );
   const { title, description } = catalog ? directory : copy;
   // Only carry user filters across pages. Market, type and page are in the path.
@@ -143,7 +142,6 @@ export default function ArFinder({
         title={title}
         description={description}
         path={path}
-        image="/ar-room.webp"
         schema={{
           "@context": "https://schema.org",
           "@type": "CollectionPage",
@@ -182,7 +180,7 @@ export default function ArFinder({
       <main className={"world-wrap " + css.page}>
         {catalog ? (
           <section className={css.intro}>
-            <Link href="/ikea-ar">
+            <Link href="/ikea-ar" prefetch={false}>
               <a>← {copy.heading}</a>
             </Link>
             <h1>{directory.heading}</h1>
@@ -215,6 +213,9 @@ export default function ArFinder({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/ar-room.webp"
+                  srcSet="/thumb/ar-room.webp 600w, /ar-room.webp 1000w"
+                  sizes="(max-width: 720px) 78vw, 480px"
+                  {...{ fetchpriority: "high" }}
                   width={1000}
                   height={760}
                   alt={example.name + " " + productLabel(example)}
@@ -303,14 +304,23 @@ export default function ArFinder({
             <FitForm
               market={market}
               initial={space}
-              candidates={candidates}
+              candidates={filtered?.candidates}
               onClose={closeFit}
               onApply={apply}
             />
           )}
           <div className={css.summary}>
             <span role="status">
-              {t("results", matches.length)} · {copy.dimensions}
+              {failed ? (
+                <button type="button" onClick={retry}>
+                  {t("retry")}
+                </button>
+              ) : loading ? (
+                t("loading")
+              ) : (
+                t("results", total)
+              )}{" "}
+              · {copy.dimensions}
             </span>
             {space && <SpaceLimits space={space} clear={() => apply()} />}
           </div>
@@ -331,7 +341,7 @@ export default function ArFinder({
                       }
                     >
                       <div className="photo">
-                        <Photo product={p} priority={i < 4} />
+                        <Photo product={p} priority={i < 2} />
                         <span className={css.badge}>{t("arModel")}</span>
                       </div>
                       <h3>
@@ -355,7 +365,7 @@ export default function ArFinder({
               );
             })}
           </div>
-          {!matches.length && (
+          {!loading && !total && (
             <p className={css.empty}>
               {t("noResults")}{" "}
               <button
@@ -372,7 +382,7 @@ export default function ArFinder({
               </button>
             </p>
           )}
-          {pages > 1 && (
+          {!loading && pages > 1 && (
             <nav className={css.pagination} aria-label={copy.items}>
               {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
                 <Link

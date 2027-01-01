@@ -51,13 +51,47 @@ const wallUnits = new Set([
 export function placementNote(p: Product) {
   const model = models[p.id];
   if (!model) return;
-  if (p.offers?.some((o) => o.family === "bed")) return "arBedFrame";
+  const series = p.name?.split(" ")[0];
+  if (model === "00603114") return "arWallUnit";
+  if (
+    p.offers?.some((o) => o.family === "coffee" || o.family === "side") &&
+    ["VITTERYD", "ÖSTAVALL", "BOLLSIDAN"].includes(series)
+  )
+    return "arLiftTable";
+  if (p.offers?.some((o) => o.family === "bed")) {
+    if (
+      p.offers.some((o) =>
+        /day[- ]?bed|tagesbett|坐卧两用床/i.test(o.description || "")
+      )
+    )
+      return "arDayBed";
+    return "arBedFrame";
+  }
+  if (["RULLERUM", "LJUNGBYHED", "SAXVALLEN", "ESKILSTUNA"].includes(series))
+    return "arRecliner";
+  if (p.offers?.some((o) => o.family === "wardrobe")) {
+    if (["AURDAL", "ELVARLI", "JONAXEL"].includes(series))
+      return "arOpenWardrobe";
+    if (series === "BOAXEL") return "arWallUnit";
+    return "arAnchor";
+  }
+  if (
+    p.offers?.some((o) => o.family === "desklight" || o.family === "tablelight")
+  )
+    return "arTableLight";
   if (p.offers?.some((o) => o.family === "floorlight")) return "arFloorLamp";
   if (p.label === "沙发床" && p.offers?.some((o) => o.family === "sofa"))
     return "arFoldedSofa";
   if (
     p.offers?.some((o) => o.family === "desk") &&
-    ["MITTZON", "UTESPELARE", "TROTTEN"].some((n) => p.name?.startsWith(n)) &&
+    [
+      "MITTZON",
+      "UTESPELARE",
+      "TROTTEN",
+      "BOLLSIDAN",
+      "IDÅSEN",
+      "TRAVSPORT",
+    ].some((n) => p.name?.startsWith(n)) &&
     (p.size?.h || 0) > 75
   )
     return "arAdjustableDesk";

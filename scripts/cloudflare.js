@@ -1,6 +1,7 @@
 // Next's i18n router is not supported by next export. Package the pre-rendered
 // HTML and locale-specific data files only. No Node server or API routes.
 const fs = require("fs");
+const { gzipSync, gunzipSync } = require("zlib");
 const path = require("path");
 const assert = require("assert").strict;
 const { locales, defaultLocale, localPath, origin } = require("./site");
@@ -11,12 +12,15 @@ const pages = ".next/server/pages";
 assert(/^[\w-]+$/.test(build));
 assert.equal(origin, "https://furniradar.com");
 const destinations = new Set();
-function copy(source, dest) {
+function destination(dest) {
   const target = path.join(output, dest);
   assert(target.startsWith(output + "/") && !destinations.has(target), dest);
   destinations.add(target);
   fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.copyFileSync(source, target);
+  return target;
+}
+function copy(source, dest) {
+  fs.copyFileSync(source, destination(dest));
 }
 function tree(source, dest) {
   for (const file of fs.readdirSync(source, { withFileTypes: true })) {
@@ -36,6 +40,7 @@ function tree(source, dest) {
       if (src.startsWith("public/")) {
         assert(
           target === "market-index.json" ||
+            /^browse\/(cn|us|jp|de|gb|au)\.json$/.test(target) ||
             /\.(avif|css|glb|ico|jpe?g|png|svg|ttf|txt|usdz|webmanifest|webp|woff2?|xml)$/i.test(
               target
             ) ||
@@ -55,6 +60,10 @@ assert(
 tree("public", "");
 tree(".next/static", "_next/static");
 copy("cloudflare/_headers", "_headers");
+// Group already-public HTML by article. Asset count now grows by one file
+// per product, independent of the number of languages. Keep file paths only
+// during validation so the build does not retain the entire site in memory.
+const productPages = new Map();
 let total = 0;
 for (const [route, entry] of Object.entries(routes)) {
   if (notFoundRoutes.includes(route)) continue;
@@ -84,7 +93,6 @@ for (const [route, entry] of Object.entries(routes)) {
   assert(html.includes('rel="canonical" href="' + origin + url + '"'), url);
   assert(html.includes("gtag/js?id=G-608XD1X6ET"), "Missing production GA4 ID");
   assert(!html.includes("/_next/image?"), "Use unoptimized images for " + url);
-  copy(file + ".html", url === "/" ? "index.html" : url.slice(1) + ".html");
   // Next 12's client constructs /_next/data/{build}/{locale}[/...].json,
   // including the default locale (unlike the public HTML URLs).
   if (rest[0] === "product") {
@@ -100,11 +108,67 @@ for (const [route, entry] of Object.entries(routes)) {
     assert.equal(embedded.props.pageProps.product.id, rest[1]);
     assert.equal(embedded.props.__N_SSG, true);
     assert.deepEqual(embedded.props, JSON.parse(json), route);
+    const id = rest[1];
+    assert(/^s?\d{8}$/.test(id) && rest.length === 2);
+    if (!productPages.has(id)) productPages.set(id, new Map());
+    productPages.get(id).set(locale, file + ".html");
   } else {
+    copy(file + ".html", url === "/" ? "index.html" : url.slice(1) + ".html");
     copy(file + ".json", "_next/data/" + build + route + ".json");
   }
   total++;
 }
+for (const [id, files] of productPages) {
+  assert.equal(files.size, locales.length, "Missing product translation " + id);
+  const pages = Object.fromEntries(
+    locales.map((locale) => [
+      locale,
+      fs.readFileSync(files.get(locale), "utf8"),
+    ])
+  );
+  const pack = JSON.stringify(pages);
+  assert(Buffer.byteLength(pack) < 2000000, "Oversized product " + id);
+  fs.writeFileSync(destination("_i18n/" + id + ".json"), pack);
+}
+// Cross-market room links may point to a language whose default currency
+// is different. Keep a compact lookup for Worker previews only.
+const { studioData } = require("../.next/planner-tests/src/studioData");
+const { marketKeys } = require("../.next/planner-tests/src/world");
+for (const key of marketKeys) {
+  const { market, items, decor } = studioData(
+    require("../public/browse/" + key + ".json"),
+    key
+  );
+  const lookup = {
+    market,
+    items: items.map(({ id, name, slots, offers }) => ({
+      id,
+      name,
+      slots,
+      offers,
+    })),
+    decor: decor.map(({ id, local }) => ({ id, local })),
+  };
+  fs.writeFileSync(
+    destination("_i18n/studio-" + key + ".json"),
+    JSON.stringify(lookup)
+  );
+}
+// Workers Assets does not compress model/gltf-binary. Keep the unmodified
+// original for native viewers and range requests. Only package known GLBs.
+let rawSize = 0,
+  packedSize = 0;
+for (const id of new Set(Object.values(require("../data/ar-models.json")))) {
+  assert(/^s?\d{8}$/.test(id));
+  const model = fs.readFileSync("public/ar/models/" + id + ".glb");
+  assert.equal(model.toString("ascii", 0, 4), "glTF");
+  const compressed = gzipSync(model, { level: 6 });
+  assert(gunzipSync(compressed).equals(model));
+  fs.writeFileSync(destination("_i18n/mesh-" + id + ".bin"), compressed);
+  rawSize += model.length;
+  packedSize += compressed.length;
+}
+console.log("Lossless GLB transfer", rawSize, "to", packedSize, "bytes");
 copy(pages + "/" + defaultLocale + "/404.html", "404.html");
 assert(
   destinations.size <= 20000,

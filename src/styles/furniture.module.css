@@ -332,6 +332,12 @@
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
+.pending {
+  aspect-ratio: 1;
+  margin-bottom: 8rem;
+  background: #f4f6f8;
+  border-radius: 12px;
+}
 .catalog :global(.product-grid) :global(.series-options) {
   flex-wrap: nowrap;
   overflow-x: auto;
@@ -633,4 +639,15 @@
   .status :global(.fit-limits) {
     order: 1;
   }
+}
+
+.share {
+  display: inline-block;
+  margin-inline-start: 10px;
+  vertical-align: middle;
+}
+.share button {
+  border: 0;
+  color: var(--sub);
+  margin-block: -6px;
 }

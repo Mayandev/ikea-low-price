@@ -1,3 +1,5 @@
+import { useCatalog } from "./useCatalog";
+import ShareButton from "./ShareButton";
 import { localQuery, readLocal } from "@/localFilters";
 import { Budget, collection, levels, readMax } from "@/budget";
 import { fits, readSpace, Space, spaceQuery } from "@/fit";
@@ -14,6 +16,7 @@ import { useRouter } from "next/router";
 import Link from "next/link";
 import {
   current,
+  defaultMarket,
   departmentKey,
   departments,
   inSection,
@@ -154,22 +157,47 @@ function ComparisonRows({
     </div>
   );
 }
-let cached: { version: string; items: Product[] } | undefined;
+// The first page is already grouped and priced by getListing at build time.
+function matchesInitial(filters: Filter, max: number, budget?: Budget) {
+  const regular =
+    budget && budget.department !== "all"
+      ? departments[budget.department]
+      : defaults.category;
+  return (
+    !filters.space &&
+    !filters.q &&
+    filters.order === defaults.order &&
+    filters.grouped &&
+    filters.category === regular &&
+    filters.limit === perPage &&
+    max === (budget?.max || 0)
+  );
+}
+
+function needsFurniture({ q, space, order, category }: Filter, max: number) {
+  return !!(
+    q.trim() ||
+    max ||
+    space ||
+    category !== defaults.category ||
+    order === "recent" ||
+    order === "drops" ||
+    order === "tracked"
+  );
+}
+
 export default function Discover({
   section,
   initial,
   variants,
+  seriesCount,
+  hasHistory: initialHasHistory,
   total,
   meta,
   budget,
 }: Listing) {
   const router = useRouter();
   const { ids } = useContext(Favorites);
-  const [index, setIndex] = useState<Product[] | undefined>(() =>
-    cached?.version === meta.version ? cached.items : undefined
-  );
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   const [fitOpen, setFitOpen] = useState(false);
   const fitButton = useRef<HTMLButtonElement>(null);
   const controlsStart = useRef<HTMLDivElement>(null);
@@ -187,53 +215,10 @@ export default function Discover({
   const base = section === "all" || section === "cn" ? "/" : "/" + section;
   const path = budget?.path || base;
   const { t, locale, url, amount, budgetName } = useLocale();
-  const country = t(market);
-  const hero = isMarket(section) ? t("marketHero", country) : t("hero");
-  const highlight = isMarket(section)
-    ? t("marketHighlight", country)
-    : t("highlight");
-  const title = budget
-    ? budgetName(budget)
-    : compare
-    ? t("compare")
-    : saved
-    ? t("saved")
-    : hero + highlight;
-  const description = budget
-    ? t("budgetDescription", title, country, total)
-    : compare
-    ? t("compareDescription", total)
-    : saved
-    ? t("savedDescription")
-    : isMarket(section)
-    ? t("marketDescription", country, total)
-    : t("homeDescription");
   useEffect(() => {
     if (!router.isReady) return;
     setFilters(readFilters(readLocal(router.query), budget));
   }, [router.isReady, router.query, budget]);
-  useEffect(() => {
-    if (cached?.version === meta.version) {
-      setIndex(cached.items);
-      return;
-    }
-    const controller = new AbortController();
-    setFailed(false);
-    fetch("/market-index.json?v=" + meta.version, { signal: controller.signal })
-      .then((r) => {
-        if (!r.ok) throw Error();
-        return r.json();
-      })
-      .then((items) => {
-        if (!Array.isArray(items) || !items.length) throw Error();
-        cached = { items, version: meta.version };
-        setIndex(items);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
-      });
-    return () => controller.abort();
-  }, [attempt, meta.version]);
   const { q, category, order, limit } = filters;
   const space = regional ? filters.space : undefined;
   function closeFit() {
@@ -290,24 +275,43 @@ export default function Discover({
   }
   // The unfiltered regional landing is the original Low Price collection.
   // Search, room dimensions, budgets and category browsing span both lists.
-  const fullCatalog =
-    !regional ||
-    !!(
-      q.trim() ||
-      max ||
-      space ||
-      category !== "全部" ||
-      recent ||
-      drops ||
-      order === "tracked"
-    );
+  const fullCatalog = !regional || needsFurniture(filters, max);
+  const initialMarket = section === "all" ? defaultMarket(locale) : section;
+  const matchesSeed =
+    initialMarket === market && matchesInitial(filters, max, budget);
+  const {
+    items: index,
+    failed,
+    retry,
+  } = useCatalog(
+    regional ? market : "all",
+    meta.version,
+    !matchesSeed || fitOpen
+  );
+  const showingSeed = matchesSeed && !index;
   const catalogue = useMemo(() => {
-    const products = index || (variants ? initial.concat(variants) : initial);
+    const products =
+      index ||
+      (regional && initialMarket !== market
+        ? []
+        : variants
+        ? initial.concat(variants)
+        : initial);
     return products.filter(
       (p) =>
         inSection(p, scope, ids) && (fullCatalog || !current(p, scope).family)
     );
-  }, [index, initial, variants, ids, scope, fullCatalog]);
+  }, [
+    index,
+    initial,
+    variants,
+    ids,
+    scope,
+    fullCatalog,
+    regional,
+    initialMarket,
+    market,
+  ]);
   // Preserve all non-price filters when looking for the nearest higher price.
   const candidates = useMemo(() => {
     const matches = productMatcher(q, compare ? undefined : market);
@@ -365,16 +369,24 @@ export default function Discover({
     () => (grouped ? groupSeries(results, market) : undefined),
     [grouped, results, market]
   );
-  const rowCount = groups ? groups.length : results.length;
   useSearchAnalytics(
     q,
     index ? results.length : undefined,
     scope,
     compare ? "all" : market
   );
+  const rowCount =
+    showingSeed && seriesCount !== undefined
+      ? seriesCount
+      : groups
+      ? groups.length
+      : results.length;
   const shown = results.slice(0, limit);
   const hasHistory =
-    regional && catalogue.some((p) => current(p, scope).history);
+    regional &&
+    (showingSeed
+      ? initialHasHistory
+      : catalogue.some((p) => current(p, scope).history));
   const noLocal =
     saved && index && !catalogue.some((p) => inSection(p, market));
   const emptyRanking =
@@ -400,6 +412,27 @@ export default function Discover({
     ...(category !== "全部" && { category: departmentKey(category) }),
     ...(order !== orders[0] && order !== "tracked" && { order }),
   };
+  const country = t(market);
+  const hero = isMarket(section) ? t("marketHero", country) : t("hero");
+  const highlight = isMarket(section)
+    ? t("marketHighlight", country)
+    : t("highlight");
+  const title = budget
+    ? budgetName(budget)
+    : compare
+    ? t("compare")
+    : saved
+    ? t("saved")
+    : hero + highlight;
+  const description = budget
+    ? t("budgetDescription", title, country, total)
+    : compare
+    ? t("compareDescription", total)
+    : saved
+    ? t("savedDescription")
+    : isMarket(section)
+    ? t("marketDescription", country, total)
+    : t("homeDescription");
   const pageTitle = budget
     ? t("budgetTitle", title, country)
     : section === "all"
@@ -654,7 +687,9 @@ export default function Discover({
                 <span className="mobile-order">{t(order)} · </span>
               )}
               {max > 0 && t("within", amount(market, max)) + " · "}
-              {!index
+              {showingSeed && seriesCount !== undefined
+                ? t("groupCount", seriesCount, total)
+                : !index
                 ? t("loading")
                 : groups
                 ? t("groupCount", groups.length, results.length)
@@ -670,10 +705,7 @@ export default function Discover({
         )}
         {failed && (
           <div className="results-line">
-            {t("failed")}{" "}
-            <button onClick={() => setAttempt((a) => a + 1)}>
-              {t("retry")}
-            </button>
+            {t("failed")} <button onClick={retry}>{t("retry")}</button>
           </div>
         )}
         {shown.length > 0 ? (
@@ -719,7 +751,7 @@ export default function Discover({
           )
         ) : (
           <div className="world-empty">
-            {index ? (
+            {index || showingSeed ? (
               <>
                 {emptyRanking ? (
                   <>
@@ -827,6 +859,11 @@ export default function Discover({
           </button>
         )}
       </main>
+      {regional && (
+        <div className="world-wrap share-catalog">
+          <ShareButton kind="collection" path={path} title={pageTitle} />
+        </div>
+      )}
       <Footer meta={meta} market={compare ? undefined : market} />
     </div>
   );

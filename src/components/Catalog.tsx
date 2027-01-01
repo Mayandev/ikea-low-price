@@ -1,3 +1,4 @@
+import { socialCard } from "@/social";
 import { readLocal } from "@/localFilters";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
@@ -28,7 +29,7 @@ export default function Catalog({
     ? "宜家中国低价好物与人民币价格 | IKEA Low Price China"
     : `宜家${heading}｜IKEA 中国大陆选购指南`;
   const canonical = siteUrl + roomPath(room);
-  const image = siteUrl + "/social-preview.png";
+  const image = socialCard(roomPath(room), "zh-CN");
   const schema = home
     ? {
         "@context": "https://schema.org",
@@ -58,7 +59,7 @@ export default function Catalog({
         <meta name="description" content={description} />
         <link rel="canonical" href={canonical} />
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="宜家低价好物" />
+        <meta property="og:site_name" content="FurniRadar" />
         <meta property="og:locale" content="zh_CN" />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
@@ -66,7 +67,12 @@ export default function Catalog({
         <meta property="og:image" content={image} />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:image" content={image} />
-        <meta name="twitter:site" content="@phillzou" />
+        <meta property="og:image:secure_url" content={image} />
+        <meta property="og:image:type" content="image/jpeg" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={title} />
+        <meta name="twitter:image:alt" content={title} />
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={description} />
         <script

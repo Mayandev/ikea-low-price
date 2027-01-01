@@ -100,6 +100,8 @@ export type Listing = {
   meta: Meta;
   initial: Product[];
   variants?: Product[];
+  seriesCount?: number;
+  hasHistory?: boolean;
   total: number;
 };
 export type Alternative = {
@@ -107,6 +109,7 @@ export type Alternative = {
   description: string;
 };
 export type Detail = {
+  socialImage?: string;
   product: Product;
   meta: Meta;
   related: Product[];

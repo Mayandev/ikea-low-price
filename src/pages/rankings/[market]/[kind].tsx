@@ -56,7 +56,7 @@ function useActivity(market: Market, version: string, enabled: boolean) {
       const data = await read("/api/popular/" + market);
       if (!Array.isArray(data.items) || data.days !== 30) throw new Error();
       if (!data.items.length) return [];
-      const products = await read("/market-index.json?v=" + version);
+      const products = await read("/browse/" + market + ".json?v=" + version);
       return activePicks(products, market, data.items).map((entry) => ({
         entry,
         activity: entry.activity,

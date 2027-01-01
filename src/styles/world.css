@@ -326,7 +326,12 @@
   font-weight: 700;
 }
 .detail-layout .sku {
-  margin-bottom: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
 }
 .offer-list {
   margin: 12px auto;

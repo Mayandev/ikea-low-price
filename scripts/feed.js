@@ -287,7 +287,7 @@ function decodeFeed(bytes, manifest) {
         time(domestic ? china.date : date) <= day + 7 * dayMs,
       "Invalid furniture date"
     );
-    assert(Array.isArray(shelf.items) && shelf.items.length <= 400);
+    assert(Array.isArray(shelf.items) && shelf.items.length <= 600);
     const root = domestic
       ? "https://www.ikea.cn/cn/zh/"
       : "https://www.ikea.com/" + markets[key].path + "/";

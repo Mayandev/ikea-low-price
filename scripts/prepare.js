@@ -129,7 +129,7 @@ function prepare() {
       const sleeper =
         family === "sofa" &&
         Object.values(rows).some((row) =>
-          /sofa[- ]?bed|sleeper|schlafsofa|沙发床/i.test(
+          /sofa[- ]?bed|sleeper|schlafsofa|bettsofa|沙发床/i.test(
             row.description.split(/[,，]/)[0]
           )
         );
@@ -242,6 +242,31 @@ function prepare() {
     write(folder + name + "-LICENSE.txt", fs.readFileSync(license, "utf8"));
   }
   write("public/market-index.json", list);
+  // Use only the fields already displayed in the first-party catalog.
+  // Keep the regional IKEA image used by the furniture pages.
+  fs.mkdirSync(path.join(root, "public/browse"), { recursive: true });
+  for (const key of ["cn", ...Object.keys(markets)]) {
+    const local = products.flatMap(
+      ({ offers, cnName, cnDescription, ...product }) => {
+        const offer = offers.find((o) => o.key === key);
+        const photo =
+          offer?.family &&
+          !product.image.startsWith("/") &&
+          groups.get(product.id)[key].image;
+        return offer
+          ? [
+              {
+                ...product,
+                ...(photo && { image: photo.replace("?f=xxs", "?f=xs") }),
+                ...(key === "cn" && cnName && { cnName, cnDescription }),
+                offers: [offer],
+              },
+            ]
+          : [];
+      }
+    );
+    write("public/browse/" + key + ".json", JSON.stringify(local));
+  }
   write(
     "data/index-meta.json",
     JSON.stringify({

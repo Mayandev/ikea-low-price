@@ -444,3 +444,9 @@
     display: none;
   }
 }
+
+@media (max-width: 760px) {
+  .discovery-room {
+    background-image: url("/thumb/discover-room.webp");
+  }
+}

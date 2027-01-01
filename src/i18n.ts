@@ -29,6 +29,36 @@ export function pageUrl(locale: Language, path: string) {
 
 // Columns: Simplified Chinese, English, Japanese, German.
 const messages = {
+  share: ["分享", "Share", "共有", "Teilen"],
+  shareSet: ["分享搭配", "Share set", "コーデを共有", "Set teilen"],
+  shareHint: [
+    "扫一扫，用手机打开",
+    "Scan to open on your phone",
+    "スマホで読み取って開く",
+    "Zum Öffnen auf dem Handy scannen",
+  ],
+  sharePrivacy: [
+    "只分享商品、地区和房间类型。照片、尺寸和预算留在本机。",
+    "Only the items, market and room type are shared. Photos, room size and budget stay on this device.",
+    "共有するのは商品、地域、部屋の種類だけです。写真・部屋の寸法・予算は端末に残ります。",
+    "Nur Artikel, Land und Raumtyp werden geteilt. Foto, Raummaße und Budget bleiben auf diesem Gerät.",
+  ],
+  shareLink: ["分享链接", "Share link", "共有リンク", "Link zum Teilen"],
+  shareCopy: ["复制链接", "Copy link", "リンクをコピー", "Link kopieren"],
+  shareManual: [
+    "请选择并复制上方链接。",
+    "Select and copy the link above.",
+    "上のリンクを選択してコピーしてください。",
+    "Markiere und kopiere den Link oben.",
+  ],
+  saveCard: ["保存搭配图", "Save image", "画像を保存", "Bild speichern"],
+  sendCard: ["发送给朋友", "Send to a friend", "友達に送る", "Weiterleiten"],
+  shareCurrent: [
+    "扫码查看清单和最新价格",
+    "Scan for the list and current prices",
+    "最新価格とリストはこちら",
+    "Liste und aktuelle Preise abrufen",
+  ],
   ...arMessages,
   ...furnitureMessages,
   ...productArMessages,
@@ -532,6 +562,21 @@ const messages = {
   single: ["件", "piece", "点", "Stück"],
   bundle: ["包", "pack", "パック", "Packung"],
 };
+// A list may render hundreds of prices and swatch labels on each filter
+// change. Reuse one formatter per locale and precision, never per item.
+const formats = new Map<string, Intl.NumberFormat>();
+function decimal(locale: string, value: number, min = 0, max = 2) {
+  const key = locale + ":" + min + ":" + max;
+  let fmt = formats.get(key);
+  if (!fmt) {
+    fmt = new Intl.NumberFormat(locale, {
+      minimumFractionDigits: min,
+      maximumFractionDigits: max,
+    });
+    formats.set(key, fmt);
+  }
+  return fmt.format(value);
+}
 export function useLocale() {
   const { locale: current } = useRouter();
   const locale = (current || "zh-CN") as Language;
@@ -561,17 +606,18 @@ export function useLocale() {
   const join = (items: string[]) =>
     items.join(column === 0 || column === 2 ? "、" : ", ");
   const format = (price: number, symbol: string, currency: string) => {
-    const n = price.toLocaleString(locale === "de-DE" ? "de-DE" : "en-US", {
-      minimumFractionDigits: currency === "JPY" || currency === "CNY" ? 0 : 2,
-      maximumFractionDigits: currency === "JPY" ? 0 : 2,
-    });
+    const n = decimal(
+      locale === "de-DE" ? "de-DE" : "en-US",
+      price,
+      currency === "JPY" || currency === "CNY" ? 0 : 2,
+      currency === "JPY" ? 0 : 2
+    );
     return locale === "de-DE" ? n + " " + symbol : symbol + n;
   };
   const money = (o: Pick<Offer, "key" | "price">) =>
     format(o.price, markets[o.key].symbol, markets[o.key].currency);
   function amount(key: Market, value: number, compact = false) {
-    const currency = markets[key].currency;
-    const n = value.toLocaleString(locale, { maximumFractionDigits: 2 });
+    const n = decimal(locale, value);
     if (locale === "zh-CN" && key === "cn" && !compact) return n + " 元";
     if (locale === "ja" && key === "jp") return n + "円";
     const symbol =

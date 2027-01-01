@@ -1,4 +1,16 @@
 /* eslint-disable @next/next/no-img-element */
+import { roomLead, roomImage } from "../../cloudflare/previewFields";
+import ShareButton from "@/components/world/ShareButton";
+import DecorShelf, { DecorState } from "@/components/world/DecorShelf";
+import {
+  Accent,
+  additions,
+  roomTotal,
+  localDecor,
+  readSharedRoom,
+  sharePath,
+} from "@/studioDecor";
+import { cents } from "@/planning";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import {
@@ -10,6 +22,8 @@ import {
   useContext,
   CSSProperties,
 } from "react";
+import { useCatalog } from "@/components/world/useCatalog";
+import { studioData } from "@/studioData";
 import { getStudioCatalog } from "@/utils/worldData";
 import { useMarket } from "@/components/world/useMarket";
 import MarketPicker from "@/components/world/MarketPicker";
@@ -36,7 +50,7 @@ import {
   StudioProduct,
   Intent,
 } from "@/studioPlans";
-import { Placement, arrange, sampleRoom } from "@/studioRoom";
+import { Placement, arrange, roomConstraints, sampleRoom } from "@/studioRoom";
 import { studioText } from "@/studioText";
 import { useLocale } from "@/i18n";
 import { Market, markets, furniturePath } from "@/world";
@@ -44,8 +58,8 @@ import { productHref, Size } from "@/fit";
 import { budgetValue } from "@/planning";
 import css from "@/styles/studio.module.css";
 
-export function getStaticProps() {
-  return { props: getStudioCatalog() };
+export function getStaticProps({ locale }: { locale?: string }) {
+  return { props: getStudioCatalog(locale) };
 }
 const path = "/room-studio";
 const defaults = { cn: 1000, us: 300, gb: 250, jp: 35000, au: 400, de: 250 };
@@ -69,12 +83,28 @@ function seeded(seed: number) {
 }
 
 export default function Studio({
-  items,
+  items: initialItems,
+  decor: initialDecor,
+  market: initialMarket,
   meta,
   roomLinks,
 }: ReturnType<typeof getStudioCatalog>) {
   const router = useRouter();
   const market = useMarket();
+  const switching = market !== initialMarket;
+  const {
+    items: products,
+    failed,
+    retry,
+  } = useCatalog(market, meta.version, switching);
+  const waiting = switching && !products;
+  const { items, decor } = useMemo(
+    () =>
+      switching
+        ? studioData(products || [], market)
+        : { items: initialItems, decor: initialDecor },
+    [switching, products, market, initialItems, initialDecor]
+  );
   const available = useMemo(
     () => availableIntents(items, market),
     [items, market]
@@ -84,6 +114,27 @@ export default function Studio({
     requested && available.includes(requested)
       ? requested
       : available[0] || "lounge";
+  const local = useMemo(() => localDecor(decor, market), [decor, market]);
+  const raw = router.query.set;
+  const shared = useMemo(() => {
+    if (
+      !raw ||
+      requested !== purpose ||
+      router.query.market !== market ||
+      router.query.item
+    )
+      return;
+    return readSharedRoom(items, local, market, purpose, raw);
+  }, [
+    raw,
+    requested,
+    purpose,
+    router.query.market,
+    router.query.item,
+    market,
+    items,
+    local,
+  ]);
   const item = router.query.item;
   const starter = useMemo(() => {
     if (typeof item !== "string" || !/^s?\d{8}$/.test(item)) return;
@@ -91,7 +142,7 @@ export default function Studio({
       items,
       market,
       item,
-      (plan) => !!arrange(sampleRoom, plan)
+      roomConstraints(sampleRoom)
     );
     return result?.intent === purpose ? result : undefined;
   }, [items, market, purpose, item]);
@@ -99,7 +150,8 @@ export default function Studio({
   const text = studioText(locale);
   const [photo, setPhoto] = useState<Photo>();
   const [message, status] = useState<"loading" | "error">();
-  const [room, setRoom] = useState(sampleRoom);
+  const [ownRoom, setRoom] = useState<Size>();
+  const room = ownRoom || shared?.room || sampleRoom;
   const [scanned, setScanned] = useState(false);
   const [dialog, open] = useState<RoomInput>();
   const closeDialog = useCallback(() => open(undefined), []);
@@ -135,7 +187,20 @@ export default function Studio({
         title={text("title")}
         description={text("description")}
         path={path}
-        image="/ar-room.webp"
+        preview={
+          shared
+            ? {
+                path: sharePath(market, purpose, shared.plan, shared.extras),
+                lead: roomLead(
+                  locale,
+                  market,
+                  shared.total,
+                  shared.plan.items.map((row) => row.product.name)
+                ),
+                image: roomImage(locale, purpose),
+              }
+            : undefined
+        }
         schema={{
           "@context": "https://schema.org",
           "@type": "WebApplication",
@@ -199,50 +264,72 @@ export default function Studio({
           </div>
         </section>
         {message === "error" && <p role="status">{text(message)}</p>}
-        {router.isReady && item && !starter && (
-          <p role="status" className={css.frameNote}>
-            {text("missingStart")}
-          </p>
+        {waiting ? (
+          <div role="status" className={css.frameNote}>
+            {failed ? (
+              <button type="button" className={css.link} onClick={retry}>
+                {t("retry")}
+              </button>
+            ) : (
+              t("loading")
+            )}
+          </div>
+        ) : (
+          <>
+            {router.isReady && item && !starter && (
+              <p role="status" className={css.frameNote}>
+                {text("missingStart")}
+              </p>
+            )}
+            {router.isReady && !item && requested && requested !== purpose && (
+              <p role="status" className={css.frameNote}>
+                {text("missingRoom").replace("{0}", text(requested))}
+              </p>
+            )}
+            {router.isReady && raw && !shared && (
+              <p role="status" className={css.frameNote}>
+                {text("missingShare")}
+              </p>
+            )}
+            <Workspace
+              key={market}
+              shared={shared}
+              local={local}
+              sample={!ownRoom}
+              available={available}
+              starter={starter}
+              releaseStarter={() => {
+                if (starter)
+                  router.replace(
+                    { pathname: path, query: { market, intent: purpose } },
+                    undefined,
+                    { shallow: true, scroll: false }
+                  );
+              }}
+              intent={purpose}
+              setIntent={(intent) =>
+                router.replace(
+                  { pathname: path, query: { market, intent } },
+                  undefined,
+                  { shallow: true, scroll: false }
+                )
+              }
+              market={market}
+              products={items}
+              catalog={furniturePath(
+                market,
+                roomLinks[market].find(
+                  (key) => key === (purpose === "lounge" ? "living" : purpose)
+                )
+              )}
+              room={room}
+              scanned={scanned}
+              photo={photo}
+              edit={() => open({ size: room })}
+              remove={() => choose()}
+            />
+          </>
         )}
-        {router.isReady && !item && requested && requested !== purpose && (
-          <p role="status" className={css.frameNote}>
-            {text("missingRoom").replace("{0}", text(requested))}
-          </p>
-        )}
-        <Workspace
-          key={market}
-          available={available}
-          starter={starter}
-          releaseStarter={() => {
-            if (starter)
-              router.replace(
-                { pathname: path, query: { market, intent: purpose } },
-                undefined,
-                { shallow: true, scroll: false }
-              );
-          }}
-          intent={purpose}
-          setIntent={(intent) =>
-            router.replace(
-              { pathname: path, query: { market, intent } },
-              undefined,
-              { shallow: true, scroll: false }
-            )
-          }
-          market={market}
-          products={items}
-          catalog={furniturePath(
-            market,
-            roomLinks[market].find(
-              (key) => key === (purpose === "lounge" ? "living" : purpose)
-            )
-          )}
-          room={room}
-          scanned={scanned}
-          photo={photo}
-          edit={() => open({ size: room })}
-          remove={() => choose()}
-        />
         <div className={css.notes}>
           <p>{text("privacy")}</p>
           <p>{text("notice")}</p>
@@ -264,10 +351,17 @@ export default function Studio({
   );
 }
 
-type Adjustment = { layout?: Placement[]; photo?: PhotoEdits };
+type Adjustment = {
+  layout?: Placement[];
+  photo?: PhotoEdits;
+  decor?: DecorState;
+};
 type Adjustments = Record<string, Adjustment>;
 type View = "3d" | "floor" | "photoTab";
 function Workspace({
+  local,
+  shared,
+  sample,
   available,
   starter,
   releaseStarter,
@@ -282,6 +376,9 @@ function Workspace({
   edit,
   remove,
 }: {
+  sample: boolean;
+  local: Accent[];
+  shared: ReturnType<typeof readSharedRoom>;
   available: Intent[];
   market: Market;
   starter: ReturnType<typeof studioStarter>;
@@ -330,7 +427,7 @@ function Workspace({
       locked: batch.locked,
       palette: photo?.palette,
       brightness: photo?.brightness,
-      accept: (p: StudioPlan) => !!arrange(room, p),
+      accept: roomConstraints(room),
     }),
     [market, intent, budget, batch.locked, photo, room]
   );
@@ -349,10 +446,13 @@ function Workspace({
     return rest;
   }, [options, batch, products]);
   const plan = plans[Math.min(index, plans.length - 1)];
-  const min =
-    !plan && budget
-      ? studioMinimum(products, market, intent, options)
-      : undefined;
+  const min = useMemo(
+    () =>
+      !plan && budget
+        ? studioMinimum(products, market, intent, options)
+        : undefined,
+    [plan, budget, products, market, intent, options]
+  );
   const layout = useMemo(
     () => (plan ? arrange(room, plan) || [] : []),
     [room, plan]
@@ -360,6 +460,15 @@ function Workspace({
   // A, B and C are independent workspaces. Keep only this batch and
   // one undo step in memory, including photo positions and scale.
   const edits = plan && custom[plan.key];
+  const extras = edits?.decor?.items || {};
+  const extraItems = additions(extras);
+  const total = plan ? roomTotal(plan, extras) : 0;
+  const selectedIds = plan
+    ? [
+        ...plan.items.map((i) => i.product.id),
+        ...extraItems.map((row) => row.id),
+      ]
+    : [];
   function adjust(next: Adjustment) {
     if (!plan) return;
     place((prev) => ({
@@ -395,12 +504,22 @@ function Workspace({
     startBatch();
   }, [anchorId, example]);
   useEffect(() => {
+    if (!shared) return;
+    budgetInput(String(Math.max(defaults[market], shared.total)));
+    setCustomBudget(false);
+    setBatch({ ...clear, kept: { plan: shared.plan, index: 0 } });
+    remember(undefined);
+    select(0);
+    exhausted(false);
+    place({ [shared.plan.key]: { decor: { items: shared.extras } } });
+  }, [shared, market]);
+  useEffect(() => {
     reset((n) => n + 1);
     view(photo ? "photoTab" : failed ? "floor" : "3d");
   }, [photo, failed]);
   useEffect(() => {
-    if (room !== sampleRoom) view(failed ? "floor" : "3d");
-  }, [room, failed]);
+    if (!sample) view(failed ? "floor" : "3d");
+  }, [room, failed, sample]);
   function setBudget(next: string) {
     setCustomBudget(true);
     remember(undefined);
@@ -448,7 +567,7 @@ function Workspace({
     exhausted(false);
     remember(undefined);
   }
-  const saved = plan && plan.items.every((p) => ids.includes(p.product.id));
+  const saved = plan && selectedIds.every((id) => ids.includes(id));
   const modes: View[] = photo ? ["photoTab", "3d", "floor"] : ["3d", "floor"];
   const current =
     mode === "photoTab" && !photo ? (failed ? "floor" : "3d") : mode;
@@ -481,9 +600,7 @@ function Workspace({
             </div>
             <button className={css.sizing} onClick={edit} title={text("room")}>
               <Icon name="ruler" size={16} />
-              <span>
-                {text(room === sampleRoom ? "demo" : scanned ? "scan" : "room")}
-              </span>
+              <span>{text(sample ? "demo" : scanned ? "scan" : "room")}</span>
               {room.w} × {room.d} × {room.h} cm <Icon name="edit" size={14} />
             </button>
           </div>
@@ -491,13 +608,7 @@ function Workspace({
             <div className={css.scene} aria-hidden={current !== "3d"}>
               <Model
                 key={
-                  room.w +
-                  "-" +
-                  room.d +
-                  "-" +
-                  room.h +
-                  "-" +
-                  String(room === sampleRoom)
+                  room.w + "-" + room.d + "-" + room.h + "-" + String(sample)
                 }
                 room={room}
                 layout={edits?.layout || layout}
@@ -574,13 +685,21 @@ function Workspace({
             >
               <span className={css.mini}>
                 {option.items.map((p) => (
-                  <img key={p.model} src={pieceImage(p.model)} alt="" />
+                  <img
+                    key={p.model}
+                    src={pieceImage(p.model)}
+                    srcSet={"/thumb/pieces/" + p.model + ".webp 1x"}
+                    decoding="async"
+                    alt=""
+                  />
                 ))}
               </span>
               <span>
                 {text("option")}
                 {String.fromCharCode(65 + i)}
-                <strong>{format(option.total)}</strong>
+                <strong>
+                  {format(roomTotal(option, custom[option.key]?.decor?.items))}
+                </strong>
               </span>
               <i className={css.chosen}>
                 <Icon name="check" size={12} />
@@ -590,6 +709,14 @@ function Workspace({
         </div>
       </div>
       <section className={css.panel}>
+        {shared &&
+          !customBudget &&
+          batch.kept?.plan === shared.plan &&
+          plan === shared.plan && (
+            <p role="status" className={css.frameNote}>
+              {text("shared")}
+            </p>
+          )}
         <div className={css.purpose}>
           <h2>{text("purpose")}</h2>
           <Link href={catalog} prefetch={false}>
@@ -687,21 +814,18 @@ function Workspace({
               <h2>
                 {text("list")} · {String.fromCharCode(65 + plans.indexOf(plan))}
               </h2>
-              <PriceTag key={plan.total} value={format(plan.total)} />
+              <PriceTag key={total} value={format(total)} />
             </div>
             <div className={css.meter} aria-hidden="true">
-              <div
-                style={{ transform: "scaleX(" + plan.total / budget + ")" }}
-              />
+              <div style={{ transform: "scaleX(" + total / budget + ")" }} />
             </div>
             <small aria-live="polite" aria-atomic="true">
               <span className="sr-only">
                 {text("option")}
                 {String.fromCharCode(65 + plans.indexOf(plan))} ·{" "}
-                {format(plan.total)} ·{" "}
+                {format(total)} ·{" "}
               </span>
-              {text("left")}{" "}
-              {format(Math.round((budget - plan.total) * 100) / 100)}
+              {text("left")} {format((cents(budget) - cents(total)) / 100)}
             </small>
             <ul>
               {plan.items.map(({ product: p, price, model }) => {
@@ -711,7 +835,12 @@ function Workspace({
                   <li key={p.id}>
                     <Link href={productHref(p.id, market)} prefetch={false}>
                       <a target="_blank" rel="noopener noreferrer">
-                        <img src={pieceImage(model)} alt="" />
+                        <img
+                          src={pieceImage(model)}
+                          srcSet={"/thumb/pieces/" + model + ".webp 1x"}
+                          decoding="async"
+                          alt=""
+                        />
                         <span>
                           <strong>{p.name}</strong>
                           <small>
@@ -734,6 +863,18 @@ function Workspace({
                 );
               })}
             </ul>
+            {local.length > 0 && (
+              <div className={css.extras}>
+                <a className={css.link} href="#room-decor">
+                  <Icon name="plus" size={15} />
+                  {text("decorJump")}
+                  {extraItems.length > 0 && " · " + extraItems.length}
+                </a>
+                {extraItems.length > 0 && (
+                  <span>{extraItems.map((item) => item.name).join(" · ")}</span>
+                )}
+              </div>
+            )}
             {intent === "bedroom" && (
               <p className={css.frameNote}>{text("frameNotice")}</p>
             )}
@@ -748,26 +889,55 @@ function Workspace({
                 {text("kept")} {batch.locked.length} · {text("unlock")}
               </button>
             )}
-            {saved ? (
-              <Link href={"/saved?market=" + market}>
-                <a className={css.save} data-saved="true">
-                  <Icon name="check" size={17} />
-                  {text("saved")}
-                  <Icon name="right" size={16} />
-                </a>
-              </Link>
-            ) : (
-              <button
-                className={css.save}
-                onClick={() => add(plan.items.map((p) => p.product.id))}
-              >
-                <Icon name="heart" size={18} />
-                {text("save")}
-              </button>
-            )}
+            <div className={css.planActions}>
+              {saved ? (
+                <Link href={"/saved?market=" + market}>
+                  <a className={css.save} data-saved="true">
+                    <Icon name="check" size={17} />
+                    {text("saved")}
+                    <Icon name="right" size={16} />
+                  </a>
+                </Link>
+              ) : (
+                <button className={css.save} onClick={() => add(selectedIds)}>
+                  <Icon name="heart" size={18} />
+                  {text("save")}
+                </button>
+              )}
+              <ShareButton
+                kind="room"
+                title={[text(intent), t(market), format(total)].join(" · ")}
+                path={sharePath(market, intent, plan, extras)}
+                items={{
+                  total: format(total),
+                  rows: [
+                    ...plan.items.map((i) => ({
+                      name: i.product.name,
+                      price: format(i.price),
+                      render: pieceImage(i.model),
+                    })),
+                    ...extraItems.map((row) => ({
+                      name: row.name,
+                      price: format(row.price),
+                    })),
+                  ],
+                }}
+              />
+            </div>
           </>
         )}
       </section>
+      {plan && local.length > 0 && (
+        <DecorShelf
+          key={plan.key}
+          market={market}
+          choices={local}
+          plan={plan}
+          budget={budget}
+          selection={edits?.decor}
+          change={(decor) => adjust({ decor })}
+        />
+      )}
     </div>
   );
 }

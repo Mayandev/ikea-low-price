@@ -1,8 +1,14 @@
 import { strict as assert } from "assert";
 import dimensions from "../data/dimensions.json";
-import { StudioPlan, studioPieces } from "../src/studioPlans";
+import {
+  StudioPlan,
+  studioPieces,
+  studioPlans,
+  studioMinimum,
+} from "../src/studioPlans";
 import {
   arrange,
+  roomConstraints,
   fitsAt,
   readRoom,
   sampleRoom,
@@ -145,3 +151,44 @@ assert.equal(rotated[0].w, 67);
 assert.equal(rotated[0].d, 110);
 for (const p of rotated) assert.ok(fitsAt(narrow, p, rotated));
 assert.equal(arrange({ ...narrow, w: 106 }, dining), undefined);
+
+// Branch pruning cannot reject a valid orientation, change a tie-break,
+// discard a lock, or turn a tight-budget pair into a more expensive set.
+const sideways = roomConstraints(narrow);
+assert(sideways.canPair(dining.items[0], dining.items[1]));
+assert(
+  !roomConstraints({ ...narrow, w: 106 }).canPair(
+    dining.items[0],
+    dining.items[1]
+  )
+);
+const fixtures = plan("00488821", "10489009", "80576319", "10483880").items.map(
+  (p) => p.product
+);
+for (const room of [
+  sampleRoom,
+  { w: 135, d: 225, h: 159 },
+  { w: 100, d: 115, h: 215 },
+  { w: 120, d: 184, h: 250 },
+]) {
+  for (const locked of [[], ["00488821"], ["10483880"]]) {
+    const solve = (prune: boolean) => {
+      let seed = 21;
+      const options = {
+        market: "cn" as const,
+        intent: "lounge" as const,
+        budget: 3,
+        random: () => (seed = (seed * 16807) % 2147483647) / 2147483647,
+        locked,
+        accept: prune
+          ? roomConstraints(room)
+          : (p: StudioPlan) => !!arrange(room, p),
+      };
+      return [
+        studioPlans(fixtures, options),
+        studioMinimum(fixtures, "cn", "lounge", options),
+      ];
+    };
+    assert.deepEqual(solve(true), solve(false));
+  }
+}

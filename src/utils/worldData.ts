@@ -1,14 +1,19 @@
+import { arShelf, cardRow } from "../arShelf";
+import { studioData } from "../studioData";
 // Server only. Ship a small initial list in the HTML and fetch the searchable index separately.
 import { catalogPages } from "../../scripts/arCatalog";
-import palette from "../../data/studio-palette.json";
 import models from "../../data/ar-models.json";
 import { summarizeHistory } from "../history";
 import { canPreview } from "../ar";
 import { studioStarter } from "../studioPlans";
-import { arrange, sampleRoom } from "../studioRoom";
+import { roomConstraints, sampleRoom } from "../studioRoom";
 import { furniturePages } from "../../scripts/furnitureCatalog";
 import {
   furnitureKind,
+  roomStartingPrice,
+  signals,
+  hasSignal,
+  pageSize,
   arrangeCatalog,
   Room,
   rooms,
@@ -45,6 +50,15 @@ function read(file: string) {
 }
 const products: Product[] = read("public/market-index.json");
 const meta: Meta = read("data/index-meta.json");
+const slices = new Map<Market, Product[]>();
+function localProducts(market: Market) {
+  let local = slices.get(market);
+  if (!local) {
+    local = read("public/browse/" + market + ".json") as Product[];
+    slices.set(market, local);
+  }
+  return local;
+}
 const byId = new Map(products.map((p) => [p.id, p]));
 export const productIds = Array.from(byId.keys());
 
@@ -56,50 +70,20 @@ export type CatalogRoute = {
 };
 export const arRoutes: CatalogRoute[] = catalogPages(products, models);
 
-// Include the modeled subset only. Region switching and fit checks work
-// without another index request or the full offer histories.
-export function getArCatalog(market?: Market) {
+// Filters fetch one local public slice on demand. All 12 cards, the
+// directory heading, totals and crawlable pagination are static HTML.
+export function getArCatalog(locale?: string, catalog?: CatalogRoute) {
+  const market = catalog?.market || defaultMarket(locale);
+  const { summary, visible } = arShelf(
+    localProducts(market),
+    market,
+    catalog?.type,
+    catalog?.page
+  );
   return {
     meta,
-    items: products
-      .filter(canPreview)
-      .filter((p) => !market || inSection(p, market))
-      .map((p) => ({
-        id: p.id,
-        name: p.name,
-        label: p.label,
-        category: p.category,
-        size: p.size,
-        type: p.type,
-        deType: p.deType,
-        image: p.image,
-        ...(p.cnName && { cnName: p.cnName }),
-        ...(p.cnDescription && { cnDescription: p.cnDescription }),
-        offers: p.offers
-          .filter((o) => !market || o.key === market)
-          .map(
-            ({
-              key,
-              unit,
-              price,
-              cny,
-              member,
-              expires,
-              family,
-              checked,
-              lower,
-            }) => ({
-              key,
-              unit,
-              price,
-              cny,
-              ...(family && { family, checked }),
-              ...(lower && { lower }),
-              ...(member && { member }),
-              ...(expires && { expires }),
-            })
-          ),
-      })),
+    summary,
+    cards: visible.map((p) => cardRow(p, market, locale)),
   };
 }
 
@@ -117,29 +101,9 @@ const roomLinks = Object.fromEntries(
   ])
 ) as Record<Market, Room[]>;
 
-export function getStudioCatalog() {
-  // The planner uses its own local renders. Keep images, histories, and
-  // off-market descriptions out of the planner's initial JSON.
-  const names: Record<string, string> = models;
-  return {
-    meta,
-    roomLinks,
-    items: products
-      .filter(canPreview)
-      .filter((p) => Object.prototype.hasOwnProperty.call(palette, names[p.id]))
-      .map(({ id, name, size, label, type, deType, offers }) => ({
-        id,
-        name,
-        size,
-        label,
-        type,
-        deType,
-        offers: offers
-          .filter((o) => !o.member && !o.expires)
-          .map(({ key, price }) => ({ key, price })),
-      }))
-      .filter((p) => p.offers.length),
-  };
+export function getStudioCatalog(locale?: string) {
+  const market = defaultMarket(locale);
+  return { meta, roomLinks, ...studioData(localProducts(market), market) };
 }
 
 export function getListing(
@@ -159,15 +123,21 @@ export function getListing(
   );
   // Render exactly the same covers and swatches before the index arrives.
   // Initial covers are also the visible entries in the budget ItemList.
-  const groups = isMarket(region)
-    ? groupSeries(list, region).slice(0, perPage)
-    : undefined;
+  const groups = isMarket(region) ? groupSeries(list, region) : undefined;
   return {
     section,
     meta,
     ...(budget && { budget }),
-    initial: groups ? groups.map(([cover]) => cover) : list.slice(0, perPage),
-    ...(groups && { variants: groups.flatMap((group) => group.slice(1)) }),
+    initial: groups
+      ? groups.slice(0, perPage).map(([cover]) => cover)
+      : list.slice(0, perPage),
+    ...(groups && {
+      seriesCount: groups.length,
+      hasHistory: list.some((p) => current(p, region).history),
+    }),
+    ...(groups && {
+      variants: groups.slice(0, perPage).flatMap((group) => group.slice(1)),
+    }),
     total: list.length,
   };
 }
@@ -226,7 +196,7 @@ function studioLink(product: Product, market: Market) {
       products,
       market,
       product.id,
-      (plan) => !!arrange(sampleRoom, plan)
+      roomConstraints(sampleRoom)
     );
     studioLinks.set(
       key,
@@ -274,7 +244,18 @@ export function getDetail(id: string): Detail {
       })
     )
   );
-  return { product, meta, related, sources };
+  const model = (models as Record<string, string>)[id];
+  const card = "/social/models/" + model + ".jpg";
+  return {
+    product,
+    meta,
+    related,
+    sources,
+    ...(model &&
+      fs.existsSync(path.join(process.cwd(), "public", card)) && {
+        socialImage: card,
+      }),
+  };
 }
 
 export function getDepartment(name: string) {
@@ -391,34 +372,34 @@ export function getRankings(market: Market, kind: List) {
   } as const;
 }
 
-// The furniture page is self-contained. No raw price observations, foreign
-// quotations or secondary offers are needed for local filtering.
+// Calculate the complete local totals and filters at build time. Only the
+// current page and its variants need to be hydrated before any interaction.
 export function getFurniture(market: Market, room: Room | "all") {
+  const local = localProducts(market);
   const types = roomTypes(room);
-  const items: Product[] = [];
-  for (const p of products) {
-    const offer = p.offers.find((o) => o.key === market);
+  const items = arrangeCatalog(local, market).filter((p) => {
     const kind = furnitureKind(p, market);
-    if (!offer || !kind || !types.includes(kind)) continue;
-    const { alternatives, ...local } = offer;
-    const { cnName, cnDescription, ...base } = p;
-    const localImage = sourcesById.get(market + "/" + p.id)?.image;
-    items.push({
-      ...base,
-      ...(offer.family &&
-        localImage &&
-        !base.image.startsWith("/") && {
-          image: localImage.replace("?f=xxs", "?f=xs"),
-        }),
-      offers: [local],
-      ...(market === "cn" && cnName && { cnName, cnDescription }),
-    });
-  }
+    return kind && types.includes(kind);
+  });
+  const groups = groupSeries(items, market);
+  const starting = roomStartingPrice(items, market, room);
   return {
     market,
     room,
     meta,
     roomLinks,
-    items: arrangeCatalog(items, market),
+    initial: groups.slice(0, pageSize),
+    summary: {
+      count: items.length,
+      count3D: items.filter(canPreview).length,
+      series: groups.length,
+      types: types.filter((kind) =>
+        items.some((p) => furnitureKind(p, market) === kind)
+      ),
+      available: signals.filter((s) =>
+        items.some((p) => hasSignal(p, market, s))
+      ),
+      ...(starting && { starting }),
+    },
   };
 }

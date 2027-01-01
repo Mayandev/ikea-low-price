@@ -1,3 +1,5 @@
+import { productLead } from "../../../cloudflare/previewFields";
+import ShareButton from "./ShareButton";
 import { readLocal } from "@/localFilters";
 import ArButton from "./ArButton";
 import { canPreview, placementNote } from "@/ar";
@@ -36,7 +38,13 @@ function centimeters(value: number) {
 export default function Details(props: Detail) {
   return <ProductPage key={props.product.id} {...props} />;
 }
-function ProductPage({ product: p, meta, sources, related }: Detail) {
+function ProductPage({
+  product: p,
+  meta,
+  sources,
+  related,
+  socialImage,
+}: Detail) {
   const market = useMarket();
   const router = useRouter();
   const selected = Math.max(
@@ -190,14 +198,25 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
           sku
         )}
         path={path}
-        image={p.image}
+        preview={
+          router.query.market === active.key
+            ? {
+                path: path + "?market=" + active.key,
+                lead: productLead(locale, active.key, offer),
+              }
+            : undefined
+        }
+        image={socialImage || p.image}
+        imageAlt={label + " · " + sku}
         description={description}
         schema={schema}
       />
       <Header market={active.key} />
       <main className="world-wrap">
         <nav className="crumbs">
-          <Link href="/">{t("discover")}</Link>
+          <Link href="/" prefetch={false}>
+            {t("discover")}
+          </Link>
           <Icon name="right" size={14} />
           {offer.family ? (
             <Link
@@ -207,7 +226,7 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
               {t("furnitureNav") + " · " + productLabel(p)}
             </Link>
           ) : (
-            <Link href={departmentPath(p.category)}>
+            <Link href={departmentPath(p.category)} prefetch={false}>
               {translate(p.category)}
             </Link>
           )}
@@ -217,7 +236,7 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
         <div className="detail-layout">
           <div className="detail-art" data-preview={preview}>
             <div className="photo">
-              <Photo product={p} priority />
+              <Photo product={p} priority detail />
             </div>
             <Save product={p} offer={offer} meta={meta} />
             {preview && (
@@ -244,9 +263,26 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
           </div>
           <section>
             <h1>{label}</h1>
-            <p className="sku">
-              {t("item")} {sku}
-            </p>
+            <div className="sku">
+              <span>
+                {t("item")} {sku}
+              </span>
+              <ShareButton
+                kind="product"
+                path={path + "?market=" + active.key}
+                title={[
+                  label,
+                  t(active.key),
+                  money(offer),
+                  offer.unit && unit(offer.unit),
+                  terms(offer),
+                  offer.expires,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                image={socialImage || p.image}
+              />
+            </div>
             <div className="offer-heading">
               <h2>{t("price")}</h2>
               {sources.length > 1 && (

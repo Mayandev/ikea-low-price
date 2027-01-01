@@ -10,10 +10,17 @@ export type StudioProduct = Pick<
   Product,
   "id" | "name" | "size" | "label" | "type" | "deType"
 > & {
-  offers: Pick<
+  offers: (Pick<
     Product["offers"][number],
     "key" | "price" | "expires" | "member"
-  >[];
+  > & { unit?: string })[];
+};
+// The optional early checks can only rule out impossible branches. They
+// never replace the final layout test for an accepted plan.
+type PlanTest = {
+  (plan: StudioPlan): boolean;
+  canUse?: (piece: StudioPiece) => boolean;
+  canPair?: (main: StudioPiece, second: StudioPiece) => boolean;
 };
 export type StudioOptions = {
   market: Market;
@@ -23,7 +30,7 @@ export type StudioOptions = {
   brightness?: number;
   locked?: string[]; // Article IDs
   exclude?: string[]; // Plan keys
-  accept?: (plan: StudioPlan) => boolean;
+  accept?: PlanTest;
   random?: () => number;
 };
 export type StudioPiece = {
@@ -126,7 +133,7 @@ export function studioPieces(
     const local = product.offers.find((offer) => offer.key === market);
     // Use everyday prices only, as in valueRank. Never substitute a converted
     // value, temporary promotion, or loyalty price for a public local offer.
-    if (!local || local.member || local.expires) continue;
+    if (!local || local.member || local.expires || local.unit) continue;
     const amount = cents(local.price);
     if (
       !Number.isSafeInteger(amount) ||
@@ -194,6 +201,19 @@ function roomMatch({ palette = [], brightness = 0.5 }: StudioOptions) {
   };
 }
 
+// The Worker can check shared article order using the exact same slot
+// rules, without bundling our catalog or planner into the Worker.
+export function roomSlots(model: string, name: string) {
+  const group = groupByModel.get(model);
+  if (!group || name === "FEJAN" || name === "TÄRNÖ") return {};
+  return Object.fromEntries(
+    Object.entries(slots).flatMap(([intent, parts]) => {
+      const index = parts.findIndex((part) => !!part[group]);
+      return index < 0 ? [] : [[intent, index] as const];
+    })
+  );
+}
+
 function choices(products: StudioProduct[], market: Market, intent: Intent) {
   const pieces = studioPieces(products, market).filter(
     ({ product }) => product.name !== "FEJAN" && product.name !== "TÄRNÖ"
@@ -203,51 +223,95 @@ function choices(products: StudioProduct[], market: Market, intent: Intent) {
   );
 }
 
-// Generate both pairs and extended sets for the minimum and the picker.
-// A pinned item may itself occupy the optional third slot.
-function* combinations(
-  [first, second, extra]: StudioPiece[][],
+// With dozens of choices per slot, materializing every triple can freeze a
+// phone. Visit the most promising branches first and discard one as soon as
+// its cheapest completion is too expensive or its top score cannot win.
+function bestPlan(
+  parts: StudioPiece[][],
   locked: string[],
-  cap = Infinity
-): Generator<StudioPlan> {
-  // A pin applies to exactly one slot. Prune the entire branch before
-  // building thousands of combinations with an incompatible main item.
-  const pinned = new Set(locked);
-  for (const slot of [first, second, extra]) {
-    const selected = slot.filter((item) => pinned.has(item.product.id));
-    if (selected.length > 1) return;
-    if (selected.length) {
-      if (slot === first) first = selected;
-      else if (slot === second) second = selected;
-      else extra = selected;
-      pinned.delete(selected[0].product.id);
-    }
-  }
-  if (pinned.size) return;
-  const additions =
-    extra.length === 1 && locked.includes(extra[0].product.id)
-      ? extra
-      : [undefined, ...extra];
-  for (const a of first) {
-    for (const b of second) {
-      if (a.product.name === b.product.name) continue;
-      const pair = cents(a.price) + cents(b.price);
-      if (pair > cap) continue;
-      for (const c of additions) {
-        if (
-          c &&
-          (c.product.name === a.product.name ||
-            c.product.name === b.product.name)
-        )
+  score: (piece: StudioPiece, slot: number) => number,
+  cap: number,
+  seen: Set<string>,
+  accept?: StudioOptions["accept"]
+) {
+  const pins = new Set(locked);
+  const slots = parts.map((parts, index) => {
+    const pinned = parts.filter((p) => pins.has(p.product.id));
+    if (pinned.length > 1) return [];
+    if (pinned.length) pins.delete(pinned[0].product.id);
+    const available = pinned.length ? pinned : parts;
+    // Apply this after generating the batch's random scores. Removing a piece
+    // at this point must not change the seed sequence or unlock a pinned item.
+    const feasible = accept?.canUse
+      ? available.filter(accept.canUse)
+      : available;
+    const list: { piece?: StudioPiece; score: number; cost: number }[] =
+      feasible.map((piece) => ({
+        piece,
+        score: score(piece, index),
+        cost: cents(piece.price),
+      }));
+    if (index === 2 && !pinned.length) list.push({ score: 0, cost: 0 });
+    return list.sort((a, b) => b.score - a.score);
+  });
+  if (pins.size || slots.some((slot) => !slot.length)) return;
+  const cheapest = slots.map((slot) =>
+    Math.min(...slot.map((entry) => entry.cost))
+  );
+  const required = [cheapest[1] + cheapest[2], cheapest[2], 0];
+  const maximum = [slots[1][0].score + slots[2][0].score, slots[2][0].score, 0];
+  let best: StudioPlan | undefined;
+  let high = -Infinity;
+  const items: StudioPiece[] = [];
+  function visit(index: number, rank: number, amount: number) {
+    for (const entry of slots[index]) {
+      const value = rank + entry.score;
+      if (value + maximum[index] <= high) break;
+      const cost = amount + entry.cost;
+      if (cost + required[index] > cap) continue;
+      const { piece } = entry;
+      if (piece) {
+        if (index === 1 && accept?.canPair && !accept.canPair(items[0], piece))
           continue;
-        const amount = pair + (c ? cents(c.price) : 0);
-        if (amount > cap) continue;
-        const items = c ? [a, b, c] : [a, b];
-        const ids = items.map((item) => item.product.id);
-        yield { key: ids.sort().join("+"), items, total: amount / 100 };
+        if (items.some((item) => item.product.name === piece.product.name))
+          continue;
+        items.push(piece);
       }
+      if (index === 2) {
+        const key = items
+          .map((item) => item.product.id)
+          .sort()
+          .join("+");
+        if (!seen.has(key)) {
+          const plan = { key, items: items.slice(), total: cost / 100 };
+          if (!accept || accept(plan)) {
+            high = value;
+            best = plan;
+          }
+        }
+      } else visit(index + 1, value, cost);
+      if (piece) items.pop();
     }
   }
+  visit(0, 0, 0);
+  return best;
+}
+const affordability = (piece: StudioPiece) => -cents(piece.price);
+
+// Rebuild only an exact, currently available combination of public article
+// numbers. Prices, sizes and model paths always come from the local catalog.
+export function restorePlan(
+  products: StudioProduct[],
+  market: Market,
+  intent: Intent,
+  ids: string[]
+) {
+  if (ids.length < 2 || ids.length > 3 || new Set(ids).size !== ids.length)
+    return;
+  const parts = choices(products, market, intent).map((slot, index) =>
+    slot.filter((item) => item.product.id === ids[index])
+  );
+  return bestPlan(parts, ids, affordability, Infinity, new Set());
 }
 
 export function studioMinimum(
@@ -256,14 +320,14 @@ export function studioMinimum(
   intent: Intent,
   { locked = [], accept }: Pick<StudioOptions, "locked" | "accept"> = {}
 ): number | undefined {
-  const [first, second, extra] = choices(products, market, intent);
-  // Without pins or room restrictions a third piece can only raise the cost.
-  const parts = [first, second, locked.length || accept ? extra : []];
-  let minimum = Infinity;
-  for (const plan of combinations(parts, locked)) {
-    if (plan.total < minimum && (!accept || accept(plan))) minimum = plan.total;
-  }
-  return Number.isFinite(minimum) ? minimum : undefined;
+  return bestPlan(
+    choices(products, market, intent),
+    locked,
+    affordability,
+    Infinity,
+    new Set(),
+    accept
+  )?.total;
 }
 
 // A local selection may expire independently of the low-price collection.
@@ -298,14 +362,14 @@ export function studioStarter(
   for (const { intent } of allowed) {
     // Start at the smallest example budget that fits two sets of three
     // layouts. A visitor's explicit budget is always respected thereafter.
-    const sorted = Array.from(
-      combinations(choices(products, market, intent), [id])
-    ).sort((a, b) => a.total - b.total);
+    const parts = choices(products, market, intent);
     const prices: number[] = [];
-    for (const plan of sorted) {
-      if (!accept(plan)) continue;
-      prices.push(plan.total);
-      if (prices.length === 6) break;
+    const seen = new Set<string>();
+    while (prices.length < 6) {
+      const next = bestPlan(parts, [id], affordability, Infinity, seen, accept);
+      if (!next) break;
+      prices.push(next.total);
+      seen.add(next.key);
     }
     if (prices.length)
       return {
@@ -334,47 +398,33 @@ export function studioPlans(
     return [];
   const parts = choices(products, market, intent);
   const match = roomMatch(options);
-  const matches = new Map(parts.flat().map((piece) => [piece, match(piece)]));
-  // With a photo, let the finish decide between close colour variants.
-  // Shuffling still excludes all previously shown sets.
+  // Keep one random draw per piece for the entire batch. A photo makes
+  // matching its palette more important than the random variation.
   const jitter = options.palette?.length ? 0.04 : 0.65;
+  const scores = new Map(
+    parts.flat().map((p) => [p, { match: match(p), noise: random() * jitter }])
+  );
   const seen = new Set(exclude);
-  const candidates: { plan: StudioPlan; score: number }[] = [];
-
-  for (const plan of combinations(parts, locked, cap)) {
-    if (seen.has(plan.key)) continue;
-    seen.add(plan.key);
-    const score = plan.items.reduce((sum, item, i) => {
-      const weight = slots[intent][i][groupByModel.get(item.model)!]!;
-      return sum + weight + matches.get(item)! * (i === 0 ? 1.5 : 0.75);
-    }, 0);
-    candidates.push({ plan, score: score + random() * jitter });
-  }
-
-  // Diversify the next choice after each pick. Keep the option to reuse a
-  // family when a small market offers only one table or the user locked it.
   const plans: StudioPlan[] = [];
-  while (plans.length < 3 && candidates.length) {
-    // Check physical layout lazily, usually just once per recommendation.
-    candidates.sort((a, b) => b.score - a.score);
-    const index = candidates.findIndex(
-      ({ plan }) => !options.accept || options.accept(plan)
-    );
-    if (index < 0) break;
-    const best = candidates[index];
-    candidates.splice(0, index + 1);
-    plans.push(best.plan);
-    for (const candidate of candidates) {
-      for (const item of candidate.plan.items) {
-        if (locked.includes(item.product.id)) continue;
-        if (best.plan.items.some((p) => p.product.id === item.product.id))
-          candidate.score -= 1.9;
-        else if (
-          best.plan.items.some((p) => p.product.name === item.product.name)
-        )
-          candidate.score -= 1.1;
+  const score = (item: StudioPiece, index: number) => {
+    const base = slots[intent][index][groupByModel.get(item.model)!]!;
+    const { match, noise } = scores.get(item)!;
+    let rank = base + match * (index === 0 ? 1.5 : 0.75) + noise;
+    if (!locked.includes(item.product.id)) {
+      for (const plan of plans) {
+        if (plan.items.some((p) => p.product.id === item.product.id))
+          rank -= 1.9;
+        else if (plan.items.some((p) => p.product.name === item.product.name))
+          rank -= 1.1;
       }
     }
+    return rank;
+  };
+  while (plans.length < 3) {
+    const next = bestPlan(parts, locked, score, cap, seen, options.accept);
+    if (!next) break;
+    seen.add(next.key);
+    plans.push(next);
   }
   return plans;
 }

@@ -1,5 +1,42 @@
 import type { locales } from "./i18n";
 const copy = {
+  decorTitle: [
+    "再配几件软装",
+    "Finishing touches",
+    "小物をプラス",
+    "Passende Wohnaccessoires",
+  ],
+  decorHelp: [
+    "按剩余预算选购，可单独更换。软装计入清单，暂不参与 3D 试摆。",
+    "Pick extras within your remaining budget. They appear in your list, outside the 3D view.",
+    "残りの予算で小物を追加。リストには入りますが、3Dには表示されません。",
+    "Ergänze dein Set im restlichen Budget. Accessoires erscheinen in der Liste, außerhalb der 3D-Ansicht.",
+  ],
+  decorJump: ["选软装", "Add decor", "小物を選ぶ", "Deko wählen"],
+  decorTotal: ["合计", "Total", "合計", "Summe"],
+  decorSwap: ["换一件", "Try another", "入れ替える", "Austauschen"],
+  decorAdd: ["加入搭配", "Add to set", "追加", "Hinzufügen"],
+  decorOver: ["超出预算", "Over budget", "予算オーバー", "Über Budget"],
+  decorLimit: [
+    "换掉一件商品或提高预算，可选更多软装。",
+    "Swap an item or raise the budget to see more options.",
+    "商品を入れ替えるか、予算を増やすと選択肢が広がります。",
+    "Tausche einen Artikel aus oder erhöhe das Budget für mehr Auswahl.",
+  ],
+  decorRemove: ["移除", "Remove", "外す", "Entfernen"],
+  shared: [
+    "已还原分享的商品，按当地现价计算。房间为示例。",
+    "Shared items at current local prices, shown in a sample room.",
+    "共有された商品を現地の最新価格で表示しています。部屋はサンプルです。",
+    "Geteilte Artikel zu aktuellen Preisen vor Ort. Der Raum ist ein Beispiel.",
+  ],
+  missingShare: [
+    "部分商品已不可用，无法还原原搭配。下方是当前可选方案。",
+    "This set is no longer available. The options below are new suggestions.",
+    "共有セットの一部が利用できません。現在選べる別のプランを表示します。",
+    "Das geteilte Set ist nicht mehr verfügbar. Unten findest du neue Vorschläge.",
+  ],
+
   title: [
     "宜家 3D 房间搭配工具｜按照片、房间尺寸和预算选家具",
     "3D IKEA Room Planner with Photos and a Budget",
