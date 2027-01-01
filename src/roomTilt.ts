@@ -1,5 +1,17 @@
 export type Attitude = { beta: number; gamma: number; angle: number };
 
+// Some browsers expose requestPermission even when readings are available.
+// "auto" listens passively. Only an explicit tap may request permission.
+export function initialRoomTilt(
+  reducedMotion: boolean,
+  canListen: boolean,
+  preference: string | null
+) {
+  if (reducedMotion) return "static";
+  if (!canListen) return "pointer";
+  return preference === "off" ? "off" : "auto";
+}
+
 // Ignore small hand tremors. Saturate after about 16° of travel.
 function offset(delta: number) {
   if (Math.abs(delta) <= 0.75) return 0;

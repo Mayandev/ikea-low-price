@@ -1,11 +1,26 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useLocale } from "@/i18n";
-import { Attitude, roomTilt } from "@/roomTilt";
+import { Attitude, initialRoomTilt, roomTilt } from "@/roomTilt";
 import type { Market } from "@/world";
 import { Icon } from "./Icon";
 
-type Tilt = "static" | "pointer" | "off" | "asking" | "on" | "failed";
+type Tilt =
+  | ReturnType<typeof initialRoomTilt>
+  | "asking"
+  | "starting"
+  | "on"
+  | "failed";
+const tiltKey = "furniradar.roomTilt";
+
+function rememberTilt(value: "on" | "off") {
+  try {
+    localStorage.setItem(tiltKey, value);
+  } catch {
+    // The current page can still switch modes when storage is disabled.
+  }
+}
+
 type OrientationAPI = typeof DeviceOrientationEvent & {
   requestPermission?: () => Promise<PermissionState>;
 };
@@ -14,19 +29,24 @@ export default function RoomLink({ market }: { market: Market }) {
   const { t } = useLocale();
   const art = useRef<HTMLPictureElement>(null);
   const [tilt, setTilt] = useState<Tilt>("static");
-  const enabled = tilt === "on";
+  // Keep the same listener and calibration when the first reading arrives.
+  const listening = tilt === "auto" || tilt === "starting" || tilt === "on";
   const stationary = tilt === "static";
 
   async function toggle() {
-    if (enabled) return setTilt("off");
+    if (tilt === "on") {
+      rememberTilt("off");
+      return setTilt("off");
+    }
     setTilt("asking");
     try {
       // Safari needs this call directly in the tap handler.
       const api = window.DeviceOrientationEvent as OrientationAPI;
       const allowed =
         !api.requestPermission || (await api.requestPermission()) === "granted";
+      if (allowed) rememberTilt("on");
       setTilt((state) =>
-        state === "asking" ? (allowed ? "on" : "failed") : state
+        state === "asking" ? (allowed ? "starting" : "failed") : state
       );
     } catch {
       setTilt((state) => (state === "asking" ? "failed" : state));
@@ -36,15 +56,15 @@ export default function RoomLink({ market }: { market: Market }) {
   useEffect(() => {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     function update() {
-      if (reduced.matches) return setTilt("static");
-      setTilt(
-        window.isSecureContext &&
-          (navigator.maxTouchPoints > 0 ||
-            matchMedia("(pointer: coarse)").matches) &&
-          typeof window.DeviceOrientationEvent !== "undefined"
-          ? "off"
-          : "pointer"
-      );
+      const touch =
+        navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches;
+      const canListen =
+        window.isSecureContext && touch && !!window.DeviceOrientationEvent;
+      let preference = null;
+      try {
+        if (canListen) preference = localStorage.getItem(tiltKey);
+      } catch {}
+      setTilt(initialRoomTilt(reduced.matches, canListen, preference));
     }
     update();
     if (!reduced.addEventListener) {
@@ -65,7 +85,9 @@ export default function RoomLink({ market }: { market: Market }) {
     if (stationary) return;
     const picture = art.current!;
     const banner = picture.closest("section")!;
-    let frame = 0;
+    let frame: number | undefined;
+    let targetX = 0;
+    let targetY = 0;
     let origin: Attitude | undefined;
     let calibratingUntil = 0;
     let timeout: number;
@@ -73,20 +95,26 @@ export default function RoomLink({ market }: { market: Market }) {
 
     // Coalesce high-frequency input without re-rendering the product list.
     function move(x: number, y: number) {
-      cancelAnimationFrame(frame);
+      if (targetX === x && targetY === y) return;
+      targetX = x;
+      targetY = y;
+      if (frame !== undefined) return;
       frame = requestAnimationFrame(() => {
-        picture.style.setProperty("--room-x", x.toFixed(2));
-        picture.style.setProperty("--room-y", y.toFixed(2));
+        frame = undefined;
+        picture.style.setProperty("--room-x", targetX.toFixed(2));
+        picture.style.setProperty("--room-y", targetY.toFixed(2));
       });
     }
     function reset() {
-      cancelAnimationFrame(frame);
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = undefined;
+      targetX = targetY = 0;
       origin = undefined;
       picture.style.removeProperty("--room-x");
       picture.style.removeProperty("--room-y");
     }
     function point(event: PointerEvent) {
-      if (event.pointerType !== "mouse") return;
+      if (event.pointerType !== "mouse" || origin) return;
       const rect = banner.getBoundingClientRect();
       const axis = (n: number) => Math.max(-1, Math.min(1, n * 2 - 1));
       move(
@@ -108,6 +136,9 @@ export default function RoomLink({ market }: { market: Market }) {
         if (performance.now() < calibratingUntil) return;
         window.clearTimeout(timeout);
         origin = current;
+        setTilt((state) =>
+          state === "auto" || state === "starting" ? "on" : state
+        );
         return;
       }
       const [x, y] = roomTilt(origin, current);
@@ -117,13 +148,16 @@ export default function RoomLink({ market }: { market: Market }) {
       window.removeEventListener("deviceorientation", orient);
       window.clearTimeout(timeout);
       reset();
-      if (enabled && visible && !document.hidden) {
+      if (listening && visible && !document.hidden) {
         window.addEventListener("deviceorientation", orient);
-        timeout = window.setTimeout(() => setTilt("failed"), 3000);
+        // Missing sensors and expired grants should be silent on page load.
+        timeout = window.setTimeout(() => {
+          setTilt((state) => (state === "starting" ? "failed" : "off"));
+        }, 3000);
       }
     }
     let observer: IntersectionObserver | undefined;
-    if (enabled && "IntersectionObserver" in window) {
+    if (listening && "IntersectionObserver" in window) {
       observer = new IntersectionObserver(([entry]) => {
         if (visible === entry.isIntersecting) return;
         visible = entry.isIntersecting;
@@ -131,26 +165,27 @@ export default function RoomLink({ market }: { market: Market }) {
       });
       observer.observe(banner);
     }
-    if (!enabled) {
-      banner.addEventListener("pointermove", point);
-      banner.addEventListener("pointerleave", reset);
-      banner.addEventListener("pointercancel", reset);
+    function leave(event: PointerEvent) {
+      if (event.pointerType === "mouse" && !origin) reset();
     }
+    banner.addEventListener("pointermove", point);
+    banner.addEventListener("pointerleave", leave);
+    banner.addEventListener("pointercancel", leave);
     listen();
     document.addEventListener("visibilitychange", listen);
     window.addEventListener("blur", reset);
     return () => {
       observer?.disconnect();
       banner.removeEventListener("pointermove", point);
-      banner.removeEventListener("pointerleave", reset);
-      banner.removeEventListener("pointercancel", reset);
+      banner.removeEventListener("pointerleave", leave);
+      banner.removeEventListener("pointercancel", leave);
       document.removeEventListener("visibilitychange", listen);
       window.removeEventListener("blur", reset);
       window.removeEventListener("deviceorientation", orient);
       window.clearTimeout(timeout);
       reset();
     };
-  }, [enabled, stationary]);
+  }, [listening, stationary]);
 
   return (
     <div className="discovery-studio">
@@ -179,8 +214,8 @@ export default function RoomLink({ market }: { market: Market }) {
           type="button"
           className="discovery-tilt"
           onClick={toggle}
-          disabled={tilt === "asking"}
-          aria-pressed={enabled}
+          disabled={tilt === "asking" || tilt === "starting"}
+          aria-pressed={tilt === "on"}
           aria-label={t("roomTilt")}
           title={t("roomTilt")}
         >

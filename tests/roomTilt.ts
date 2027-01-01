@@ -1,5 +1,14 @@
 import { strict as assert } from "assert";
-import { roomTilt } from "../src/roomTilt";
+import { initialRoomTilt, roomTilt } from "../src/roomTilt";
+
+for (const preference of [null, "on", "off"]) {
+  assert.equal(initialRoomTilt(true, true, preference), "static");
+  assert.equal(initialRoomTilt(false, false, preference), "pointer");
+  assert.equal(
+    initialRoomTilt(false, true, preference),
+    preference === "off" ? "off" : "auto"
+  );
+}
 
 const neutral = { beta: 46, gamma: -3, angle: 0 };
 function pose(beta: number, gamma: number, angle = 0) {
