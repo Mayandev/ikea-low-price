@@ -34,6 +34,7 @@ import { productMatcher } from "@/catalogSearch";
 import { groupSeries } from "@/series";
 import SeriesTile from "./SeriesTile";
 import NearBudget from "./NearBudget";
+import HistorySearchLink from "./HistorySearchLink";
 import { useLocale } from "@/i18n";
 import {
   Favorites,
@@ -827,15 +828,7 @@ export default function Discover({
                     onRaise={(amount) => update({}, amount)}
                   />
                 )}
-                {regional &&
-                  !space &&
-                  market === "cn" &&
-                  q &&
-                  locale === "zh-CN" && (
-                    <Link href={{ pathname: "/cn", query: localQuery({ q }) }}>
-                      在中国指南中查旧货号 →
-                    </Link>
-                  )}
+                <HistorySearchLink section={scope} query={q} catalog={index} />
                 {max > 0 && (
                   <button onClick={() => update({}, 0)}>
                     {t("clearBudget")}

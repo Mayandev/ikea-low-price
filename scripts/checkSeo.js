@@ -199,8 +199,9 @@ for (const { locale, path } of pages) {
   }
   const product = byPath.get(path);
   const arLink = 'href="' + localPath(locale, "/ikea-ar") + '"';
+  const header = one(/<header class="world-header">([\s\S]+?)<\/header>/g);
+  assert(!header.includes('href="/cn"'), route + " guide in global navigation");
   if (product) {
-    const header = one(/<header class="world-header">([\s\S]+?)<\/header>/g);
     assert(header.includes(arLink), route + " missing AR navigation");
     assert.equal(schema["@type"], "Product");
     assert.match(schema.sku, /^\d{8}$/, route);
@@ -739,7 +740,6 @@ for (const { locale, path } of pages) {
     const { pageProps } = JSON.parse(
       read(".next/server/pages" + route + ".json")
     );
-    const header = one(/<header class="world-header">([\s\S]+?)<\/header>/g);
     assert(header.includes(arLink), route + " missing AR navigation");
     assert(!header.includes('href="' + localPath(locale, "/compare") + '"'));
     assert(
@@ -904,7 +904,6 @@ for (const { locale, path } of pages) {
     : [
         "/",
         "/compare",
-        ...(locale === defaultLocale ? ["/cn"] : []),
         ...(path === "/compare"
           ? []
           : Object.keys(markets).map((m) => "/" + m)),

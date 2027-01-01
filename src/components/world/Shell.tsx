@@ -216,7 +216,6 @@ export function Header({
     [ideasPath, t("ideas")],
     [recentPath, t("recent")],
     [dropPath, t("drops")],
-    ...(locale === "zh-CN" ? [["/cn", "中国指南"]] : []),
   ];
   const active = router.pathname.startsWith("/furniture/")
     ? furniture
@@ -238,8 +237,6 @@ export function Header({
     ? recentPath
     : market && !router.pathname.startsWith("/product/")
     ? "/"
-    : guide
-    ? "/cn"
     : router.pathname;
   return (
     <header className="world-header">

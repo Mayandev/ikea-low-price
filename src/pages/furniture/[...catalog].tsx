@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useCatalog } from "@/components/world/useCatalog";
+import HistorySearchLink from "@/components/world/HistorySearchLink";
 import { Footer, Header, Seo } from "@/components/world/Shell";
 import { Icon } from "@/components/world/Icon";
 import MarketPicker from "@/components/world/MarketPicker";
@@ -696,6 +697,7 @@ function Catalog({ market, room, roomLinks, meta, initial, summary }: Props) {
             <Icon name="search" size={32} />
             <h2>{t("furnitureNoMatch")}</h2>
             <p>{t("furnitureTip")}</p>
+            <HistorySearchLink section={market} query={q} catalog={catalog} />
             <button type="button" onClick={clear}>
               {t("clear")}
             </button>

@@ -286,11 +286,13 @@
   gap: 8px 20px;
   margin-top: 12px;
 }
-.notes a {
+.notes a,
+.empty a {
   color: var(--blue);
   font-weight: 600;
 }
-.notes a:hover {
+.notes a:hover,
+.empty a:hover {
   text-decoration: underline;
 }
 .catalog :global(.furniture-badges) {
