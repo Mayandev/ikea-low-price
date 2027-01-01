@@ -6,6 +6,11 @@ const unique = new Map(products.map((p) => [p.id, p]));
 const markets = require("../data/markets.json");
 const meta = require("../data/index-meta.json");
 const china = data.china;
+const classifyChina = require("./chinaCategories");
+assert.deepEqual(classifyChina("储物篮，白色"), {
+  category: "收纳",
+  label: "收纳篮",
+});
 const { outerSize, furniturePages } = require("./furnitureCatalog");
 const imperial = { outer: [119.9, 59.7, 75.1] },
   metric = { outer: [120, 60, 75] };
