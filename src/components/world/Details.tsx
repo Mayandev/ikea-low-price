@@ -294,33 +294,39 @@ function ProductPage({
             <div className="offer-heading">
               <h2>{t("price")}</h2>
               {sources.length > 1 && (
-                <select
-                  aria-label={t("historyMarket")}
-                  value={active.key}
-                  onChange={(e) => {
-                    const key = e.target.value;
-                    if (!isMarket(key)) return;
-                    track("select_price_market", {
-                      market: key,
-                      item_id: p.id,
-                    });
-                    router.replace(
-                      productHref(
-                        p.id,
-                        key,
-                        readSpace(readLocal(router.query))
-                      ),
-                      undefined,
-                      { shallow: true, scroll: false }
-                    );
-                  }}
-                >
-                  {sources.map(({ key }) => (
-                    <option key={key} value={key}>
-                      {t(key)} · {markets[key].currency}
-                    </option>
-                  ))}
-                </select>
+                <label className="offer-market">
+                  <span aria-hidden="true">
+                    {t(active.key)} · {markets[active.key].currency}
+                  </span>
+                  <Icon name="down" size={16} />
+                  <select
+                    aria-label={t("historyMarket")}
+                    value={active.key}
+                    onChange={(e) => {
+                      const key = e.target.value;
+                      if (!isMarket(key)) return;
+                      track("select_price_market", {
+                        market: key,
+                        item_id: p.id,
+                      });
+                      router.replace(
+                        productHref(
+                          p.id,
+                          key,
+                          readSpace(readLocal(router.query))
+                        ),
+                        undefined,
+                        { shallow: true, scroll: false }
+                      );
+                    }}
+                  >
+                    {sources.map(({ key }) => (
+                      <option key={key} value={key}>
+                        {t(key)} · {markets[key].currency}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               )}
             </div>
             {active.key !== market && (
