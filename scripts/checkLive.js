@@ -213,6 +213,18 @@ async function check() {
         expectedBuild,
         page + " still serves " + data.buildId
       );
+      if (data.page === "/" || page.includes("/furniture/")) {
+        const head = html
+          .split("</head>")[0]
+          .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/g, "");
+        assert(head.includes('<style id="critical-css">'), page);
+        const links = head.match(/<link rel="stylesheet"[^>]*>/g) || [];
+        assert.equal(links.length, 1, page + " unexpected stylesheet count");
+        assert(
+          links[0].includes('media="print"') && links[0].includes("onload="),
+          page + " missing deferred stylesheet"
+        );
+      }
     }
     if (page.includes("/furniture/")) {
       const { initial, summary, market, room } = data.props.pageProps;

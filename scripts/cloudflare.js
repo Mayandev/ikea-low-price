@@ -5,6 +5,7 @@ const { gzipSync, gunzipSync } = require("zlib");
 const path = require("path");
 const assert = require("assert").strict;
 const { locales, defaultLocale, localPath, origin } = require("./site");
+const { createFirstPaint } = require("./firstPaint");
 const { routes, notFoundRoutes } = require("../.next/prerender-manifest.json");
 const build = fs.readFileSync(".next/BUILD_ID", "utf8").trim();
 const output = "cloudflare/dist";
@@ -64,6 +65,11 @@ copy("cloudflare/_headers", "_headers");
 // per product, independent of the number of languages. Keep file paths only
 // during validation so the build does not retain the entire site in memory.
 const productPages = new Map();
+const firstPaint = createFirstPaint((href) =>
+  fs.readFileSync(path.join(output, href), "utf8")
+);
+const { marketKeys } = require("../.next/planner-tests/src/world");
+const landingPages = new Set(["", ...marketKeys, "ikea-ar"]);
 let total = 0;
 for (const [route, entry] of Object.entries(routes)) {
   if (notFoundRoutes.includes(route)) continue;
@@ -113,7 +119,14 @@ for (const [route, entry] of Object.entries(routes)) {
     if (!productPages.has(id)) productPages.set(id, new Map());
     productPages.get(id).set(locale, file + ".html");
   } else {
-    copy(file + ".html", url === "/" ? "index.html" : url.slice(1) + ".html");
+    const dest = url === "/" ? "index.html" : url.slice(1) + ".html";
+    if (
+      landingPages.has(rest.join("/")) ||
+      rest[0] === "furniture" ||
+      rest[0] === "category"
+    )
+      fs.writeFileSync(destination(dest), firstPaint(html));
+    else copy(file + ".html", dest);
     copy(file + ".json", "_next/data/" + build + route + ".json");
   }
   total++;
@@ -133,7 +146,6 @@ for (const [id, files] of productPages) {
 // Cross-market room links may point to a language whose default currency
 // is different. Keep a compact lookup for Worker previews only.
 const { studioData } = require("../.next/planner-tests/src/studioData");
-const { marketKeys } = require("../.next/planner-tests/src/world");
 for (const key of marketKeys) {
   const { market, items, decor } = studioData(
     require("../public/browse/" + key + ".json"),

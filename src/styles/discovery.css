@@ -13,12 +13,21 @@
 }
 .discovery-room {
   position: absolute;
-  z-index: -1;
-  width: 49%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: 8px;
+  padding-block: 10px 14px;
+  width: 48%;
   height: 100%;
-  right: 2%;
+  right: 2.5%;
   top: 0;
-  background: url("/discover-room.webp") no-repeat center / contain;
+}
+.discovery-room::before {
+  content: "";
+  width: 100%;
+  background: url("/discover-room.webp") no-repeat center bottom / contain;
+  filter: drop-shadow(0 6px 4px rgb(0 28 86 / 22%));
 }
 .discovery-heading strong {
   display: flex;
@@ -240,8 +249,16 @@
   .discovery-room {
     position: static;
     width: 100%;
-    height: clamp(105px, 15vw, 140px);
-    background-position: right center;
+    height: clamp(122px, 16.5vw, 156px);
+    padding: 0;
+    gap: 6px;
+  }
+  .discovery-room span {
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+  .discovery-room span svg:first-child {
+    display: none;
   }
   .discovery-heading h1 {
     font-size: clamp(32px, 4.7vw, 42px);
@@ -296,8 +313,7 @@
     font-size: clamp(19px, 5.5vw, 29px);
   }
   .discovery-room {
-    width: 107%;
-    height: clamp(57px, 18vw, 105px);
+    height: clamp(85px, 18vw + 30px, 127px);
   }
   .discovery-banner .budget-picker {
     margin-top: 13px;
@@ -382,19 +398,22 @@
   }
 }
 .discovery-room span {
-  position: absolute;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  bottom: 14px;
-  right: 8px;
-  padding: 8px 13px;
+  line-height: 1.4;
+  white-space: nowrap;
   border-radius: 999px;
   background: white;
   color: #104ba0;
   box-shadow: 0 2px 9px #07387d2b;
-  font-size: 13px;
   font-weight: 700;
+}
+@media (min-width: 961px) {
+  .discovery-room span {
+    padding: 8px 13px;
+    font-size: 13px;
+  }
 }
 .discovery-room:focus-visible {
   outline: none;
@@ -414,6 +433,14 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .discovery-room::before {
+    animation: room-float 5s ease-in-out infinite;
+  }
+  @keyframes room-float {
+    50% {
+      transform: translateY(-5px);
+    }
+  }
   .discovery-room span {
     transition: background-color 160ms ease-out, color 160ms ease-out,
       transform 160ms ease-out;
@@ -434,23 +461,8 @@
     transform: translateX(3px);
   }
 }
-@media (max-width: 960px) {
-  .discovery-room {
-    position: relative;
-  }
-  .discovery-room span {
-    bottom: -4px;
-    right: 0;
-    padding: 5px 9px;
-    font-size: 11px;
-  }
-  .discovery-room span svg:first-child {
-    display: none;
-  }
-}
-
 @media (max-width: 760px) {
-  .discovery-room {
+  .discovery-room::before {
     background-image: url("/thumb/discover-room.webp");
   }
 }
