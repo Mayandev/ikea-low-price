@@ -165,6 +165,10 @@
   color: #084fb6;
   border-color: #d5e5ff;
 }
+.sort {
+  /* WebKit includes the transparent native select's text in page overflow. */
+  overflow: clip;
+}
 .sort select {
   position: absolute;
   inset: 0;

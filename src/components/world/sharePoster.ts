@@ -62,12 +62,22 @@ export async function sharePoster(
     ctx.drawImage(p, 50 + i * slot + (slot - w) / 2, 513 - h, w, h);
     ctx.restore();
   }
-  rows.forEach(({ name, price }, i) => {
+  rows.forEach(({ name, price, ticket }, i) => {
     const y = 645 + i * 77;
     text(String(i + 1).padStart(2, "0"), 60, y, 28, 700, "#69798e", 52);
     text(name, 138, y, 36, 800, "#101e33", 571);
     ctx.textAlign = "right";
-    text(price, 1020, y, 36, 800, "#101e33", 290);
+    if (ticket) {
+      ctx.font = "900 36px Figtree, system-ui, sans-serif";
+      const width = Math.ceil(Math.min(260, ctx.measureText(price).width)) + 24;
+      ctx.fillStyle = "#e00000";
+      ctx.fillRect(1024 - width, y - 32, width, 49);
+      ctx.fillStyle = "#ffda00";
+      ctx.fillRect(1020 - width, y - 36, width, 49);
+      text(price, 1008, y, 36, 900, "#101010", 260);
+    } else {
+      text(price, 1020, y, 36, 800, "#101e33", 290);
+    }
     ctx.textAlign = "left";
     ctx.fillStyle = "#e0e9f2";
     ctx.fillRect(60, y + 26, 960, 2);

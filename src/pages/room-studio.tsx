@@ -29,7 +29,7 @@ import { useMarket } from "@/components/world/useMarket";
 import MarketPicker from "@/components/world/MarketPicker";
 import { Header, Footer, Seo, Favorites } from "@/components/world/Shell";
 import { Icon } from "@/components/world/Icon";
-import PriceTag from "@/components/PriceTag";
+import PriceTag, { priceTicket } from "@/components/PriceTag";
 import RoomScan from "@/components/world/RoomScan";
 import RoomSize, { RoomInput } from "@/components/world/RoomSize";
 import {
@@ -917,11 +917,15 @@ function Workspace({
                     ...plan.items.map((i) => ({
                       name: i.product.name,
                       price: format(i.price),
+                      ticket: !!priceTicket(
+                        i.product.offers.find((o) => o.key === market)
+                      ),
                       render: pieceImage(i.model),
                     })),
                     ...extraItems.map((row) => ({
                       name: row.name,
                       price: format(row.price),
+                      ticket: !!priceTicket(row),
                     })),
                   ],
                 }}

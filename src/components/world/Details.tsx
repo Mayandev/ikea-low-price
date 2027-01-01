@@ -5,7 +5,7 @@ import ArButton from "./ArButton";
 import { canPreview, placementNote } from "@/ar";
 import { axes, productHref, readSpace } from "@/fit";
 import { ProductFit } from "./SpaceFit";
-import PriceTag from "@/components/PriceTag";
+import PriceTag, { priceTicket } from "@/components/PriceTag";
 import { event as track, itemEvent, pageview } from "@/utils/ga";
 import { useLocale } from "@/i18n";
 import Link from "next/link";
@@ -17,6 +17,7 @@ import {
   isMarket,
   inSection,
   Detail,
+  Offer,
   offerDate,
   markets,
   articleNumber,
@@ -130,9 +131,15 @@ function ProductPage({
       seller: { "@type": "Organization", name: "IKEA " + t(s.key) },
     })),
   };
+  function quoteLabel(price: Offer) {
+    const ticket = priceTicket(price);
+    if (ticket === "sale") return terms(price) || t("furnitureLower");
+    return ticket === "low" ? t("furnitureLow") : "";
+  }
   function offerRow(i: number) {
     const source = sources[i];
     const price = p.offers[i];
+    const label = quoteLabel(price);
     const primary = selected === i;
     return (
       <a
@@ -162,9 +169,9 @@ function ProductPage({
           <small>{t("checked", offerDate(price, meta))}</small>
         </span>
         <span>
-          {terms(price) && (
+          {label && (
             <small>
-              {terms(price)}
+              {label}
               {price.expires && " · " + t("until", price.expires)}
             </small>
           )}
@@ -276,7 +283,7 @@ function ProductPage({
                   t(active.key),
                   money(offer),
                   offer.unit && unit(offer.unit),
-                  terms(offer),
+                  quoteLabel(offer),
                   offer.expires,
                 ]
                   .filter(Boolean)

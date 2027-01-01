@@ -8,7 +8,7 @@ import css from "@/styles/share.module.css";
 import { qr } from "./qr";
 
 export type ShareItems = {
-  rows: { name: string; price: string; render?: string }[];
+  rows: { name: string; price: string; render?: string; ticket: boolean }[];
   total: string;
 };
 export default function ShareDialog({
