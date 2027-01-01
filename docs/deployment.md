@@ -4,7 +4,7 @@
 
 ## GitHub 自动发布
 
-在已有 Worker `furniradar` 的 Settings → Builds 中连接 GitHub 仓库 `Mayandev/ikea-low-price`。只授权这个仓库，使用 Cloudflare 托管的构建令牌，关闭非生产分支构建。不要把令牌写入仓库。
+在已有 Worker `furniradar` 的 Settings → Builds 中连接 GitHub 仓库 `Mayandev/ikea-low-price`。只授权这个仓库，使用 Cloudflare 托管的构建令牌，关闭非生产分支构建。[展示数据](daily-prices.md)的只读凭据放在 Build 的 Secrets 中，仅在构建阶段使用。
 
 | 设置 | 值 |
 | --- | --- |
@@ -21,10 +21,10 @@ Cloudflare 的 GitHub 检查成功后，`Verify FurniRadar deployment` 工作流
 
 ## 手动发布
 
-也可以用项目的 Node 14 和 Yarn Classic 构建，再使用 Node 24 和 Wrangler 部署。CLI 与项目依赖分开安装。部署账户须拥有 Workers 编辑、路由和区域读取权限。只选择拥有 `furniradar.com` 的账户。保持 CLI 登录信息和令牌在仓库之外。
+使用 Node.js 24 和 Yarn Classic 构建，再用 Wrangler 部署。CLI 与项目依赖分开安装。部署账户须拥有 Workers 编辑、路由和区域读取权限。只选择拥有 `furniradar.com` 的账户。保持 CLI 登录信息和令牌在仓库之外。
 
 ```sh
-# Node 14
+# Node.js 24
 yarn install --frozen-lockfile
 yarn check:global
 yarn check:planner
@@ -42,11 +42,11 @@ cd ../..
 yarn check:live --www
 ```
 
-`scripts/cloudflare.js` 只打包公开文件、Next 静态资源、预渲染 HTML 及各语言对应的路由 JSON。主站使用 Workers Custom Domains 自动管理根域名 DNS 和证书。`furniradar-www` 单独负责将 www 永久跳转至根域名。保留 Google 的 TXT 验证记录，不要给这些主机名添加 Netlify CNAME。
+`scripts/cloudflare.js` 打包公开资源、预渲染 HTML 和非商品页的路由 JSON。商品页由 Worker 从相同版本和语言的 HTML 提取页面属性供站内导航使用。构建时逐页核对 Next 生成的 JSON，避免重复上传每个货号的四份路由文件。主站使用 Workers Custom Domains 自动管理根域名 DNS 和证书。`furniradar-www` 单独负责将 www 永久跳转至根域名。保留 Google 的 TXT 验证记录，不要给这些主机名添加 Netlify CNAME。
 
 Netlify 的 `ikea-lp` 只发布 `legacy-netlify/` 中的跳转文件，根目录的 `netlify.toml` 让后续 Netlify 构建继续使用这个目录。主站验证通过后，用 `yarn check:live --www --netlify` 验证两组跳转。紧急回滚可在 Netlify 中重新发布迁移前的版本，浏览器仍可能缓存永久重定向。至少保留旧域名重定向一年。收藏存于浏览器本地，不会跨域自动迁移。
 
-展示文件发布并校验后，`main` 上的 `data/release.json` 更新会触发自动构建。Cloudflare 只读取公开展示数据。无需重新发布 www 和旧站，除非跳转规则有变。测试结束后在 Cloudflare 的 `furniradar-staging` 设置中关闭 workers.dev 测试地址，避免搜索引擎抓取多份相同内容。
+展示文件发布并校验后，`main` 上的 `data/release.json` 更新会触发自动构建。无需重新发布 www 和旧站，除非跳转规则有变。测试结束后在 Cloudflare 的 `furniradar-staging` 设置中关闭 workers.dev 测试地址，避免搜索引擎抓取多份相同内容。
 
 ## 搜索与统计
 

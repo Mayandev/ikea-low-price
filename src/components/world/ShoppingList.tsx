@@ -5,7 +5,7 @@ import { useContext, useState, useEffect } from "react";
 import { readMax } from "@/budget";
 import SpendingLimit from "./SpendingLimit";
 import { useLocale } from "@/i18n";
-import { current, Market, Product, markets, Meta, marketDate } from "@/world";
+import { current, Market, Product, markets, Meta, marketDates } from "@/world";
 import PriceTag from "@/components/PriceTag";
 import { quantity, quote } from "@/shopping";
 import { Favorites, Photo } from "./Shell";
@@ -68,7 +68,7 @@ export function ListSummary({
           <MarketPicker market={market} onChange={select} />
           <span>
             {markets[market].currency} ·{" "}
-            {t("checked", marketDate(market, meta))}
+            {t("checked", marketDates(market, meta))}
           </span>
           <p>{t("estimate")}</p>
         </div>

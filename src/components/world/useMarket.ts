@@ -30,6 +30,7 @@ export function useMarket(fixed?: Market) {
       selected &&
       (router.pathname === "/" ||
         router.pathname === "/[market]" ||
+        router.pathname.startsWith("/furniture/") ||
         router.pathname.startsWith("/budget/") ||
         router.pathname.startsWith("/category/") ||
         router.pathname.startsWith("/ideas/") ||

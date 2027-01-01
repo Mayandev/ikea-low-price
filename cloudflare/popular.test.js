@@ -173,3 +173,60 @@ test("HTTPS and local development pass through to the assets binding", async () 
     assert.equal(await response.text(), url);
   }
 });
+
+test("product data mirrors only public page props for this build and locale", async () => {
+  const id = "s00000001";
+  const props = { pageProps: { product: { id }, sources: [] }, __N_SSG: true };
+  for (const locale of ["zh-CN", "en", "ja", "de-DE"]) {
+    const path = "/_next/data/a_12-B/" + locale + "/product/" + id + ".json";
+    const data = {
+      buildId: "a_12-B",
+      locale,
+      page: "/product/[id]",
+      query: { id },
+      props,
+    };
+    let requests = 0;
+    const env = {
+      ASSETS: {
+        fetch: async (url) => {
+          requests++;
+          assert.equal(
+            url,
+            origin + (locale === "zh-CN" ? "" : "/" + locale) + "/product/" + id
+          );
+          return new Response(
+            '<script id="__NEXT_DATA__" type="application/json">' +
+              JSON.stringify(data) +
+              "</script>"
+          );
+        },
+      },
+    };
+    const run = (link = path, method = "GET") =>
+      worker.fetch(
+        new Request(origin + link, {
+          method,
+          headers: { cookie: "do-not-forward=1" },
+        }),
+        env
+      );
+    const ok = await run(path + "?private=hidden");
+    assert.equal(ok.status, 200);
+    assert.deepEqual(await ok.json(), props);
+    assert.equal(ok.headers.get("x-robots-tag"), "noindex");
+    assert.match(ok.headers.get("cache-control"), /immutable/);
+    assert.equal((await run(path, "HEAD")).body, null);
+    assert.equal((await run(path, "POST")).status, 405);
+    const stale = await run(path.replace("a_12-B", "another"));
+    assert.equal(stale.status, 404);
+    assert.equal(stale.headers.get("cache-control"), "no-store");
+    assert.equal(requests, 3);
+    data.query.id = "00000002";
+    assert.equal((await run()).status, 404);
+    env.ASSETS.fetch = async () => new Response("absent", { status: 404 });
+    assert.equal((await run()).status, 404);
+    env.ASSETS.fetch = async () => new Response("invalid page");
+    assert.equal((await run()).status, 503);
+  }
+});

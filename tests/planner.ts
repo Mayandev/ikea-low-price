@@ -1,4 +1,5 @@
 import "./fit";
+import "./furniture";
 import "./ar";
 import "./measure";
 import "./studioPlans";

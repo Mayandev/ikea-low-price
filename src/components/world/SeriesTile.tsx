@@ -1,4 +1,5 @@
-import type { Space } from "@/fit";
+import { canPreview } from "@/ar";
+import { axes, Space } from "@/fit";
 import { useState } from "react";
 import { useLocale } from "@/i18n";
 import { current, formatId, Market, Meta, Product } from "@/world";
@@ -16,6 +17,7 @@ type Props = {
   market: Market;
   meta: Meta;
   priority?: boolean;
+  furniture?: boolean;
   added?: string;
 };
 
@@ -26,6 +28,7 @@ export default function SeriesTile({
   market,
   meta,
   priority,
+  furniture,
   added,
 }: Props) {
   const { t, money, locale, productLabel } = useLocale();
@@ -36,17 +39,44 @@ export default function SeriesTile({
   const descriptionFor = (p: Product) =>
     current(p, market).description ||
     (market === "cn" && locale === "zh-CN" ? p.cnDescription : productLabel(p));
+  const native = market === "cn" ? "zh-CN" : market === "de" ? "de-DE" : "en";
+  // Keep IKEA's exact colour and variant description on swatches. The main
+  // caption should be readable even if the local listing is in another language.
+  function caption(p: Product) {
+    if (!furniture || native === locale) return descriptionFor(p);
+    if (p.size) {
+      const size = p.size;
+      return (
+        productLabel(p) +
+        " · " +
+        axes.map((axis) => size[axis].toLocaleString(locale)).join("×") +
+        " cm"
+      );
+    }
+    return productLabel(p);
+  }
   return (
     <div className="series-tile">
       <Tile
         compact
+        furniture={
+          furniture
+            ? {
+                preview: canPreview(selection),
+                variant:
+                  products.length > 1 && chosen === selection.id
+                    ? formatId(selection.id)
+                    : undefined,
+              }
+            : undefined
+        }
         product={selection}
         space={space}
         section={market}
         meta={meta}
         priority={priority}
         description={
-          products.length > 1 ? descriptionFor(selection) : undefined
+          products.length > 1 || furniture ? caption(selection) : undefined
         }
         added={added ? current(selection, market).added : undefined}
       />
@@ -57,7 +87,10 @@ export default function SeriesTile({
           role="group"
           aria-label={selection.name + " · " + count}
         >
-          <div className="series-caption" aria-live="polite">
+          <div
+            className={furniture ? "sr-only" : "series-caption"}
+            aria-live="polite"
+          >
             <span className="sr-only">{t("item")} </span>
             {formatId(selection.id)}
           </div>

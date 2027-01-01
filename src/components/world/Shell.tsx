@@ -27,8 +27,9 @@ import {
   Market,
   Offer,
   marketKeys,
+  furniturePath,
   marketLink,
-  marketDate,
+  marketDates,
   isMarket,
   departmentKeys,
   departments,
@@ -191,12 +192,14 @@ export function Header({
       : "/" + region + "?order=" + order;
   const dropPath = orderedPath("drops");
   const recentPath = orderedPath("recent");
+  const furniture = furniturePath(region);
   const nav = [
     ["/", t("discover")],
+    [furniture, t("furnitureNav")],
     [popularPath, t("popular")],
-    [valuePath, t("value")],
   ];
   const more = [
+    [valuePath, t("value")],
     ["/room-studio", t("roomStudio")],
     ["/ikea-ar", t("arFinder")],
     [ideasPath, t("ideas")],
@@ -204,7 +207,9 @@ export function Header({
     [dropPath, t("drops")],
     ...(locale === "zh-CN" ? [["/cn", "中国指南"]] : []),
   ];
-  const active = router.pathname.startsWith("/rankings/")
+  const active = router.pathname.startsWith("/furniture/")
+    ? furniture
+    : router.pathname.startsWith("/rankings/")
     ? router.query.kind === "popular"
       ? popularPath
       : valuePath
@@ -240,7 +245,7 @@ export function Header({
             <Link
               href={path}
               key={path}
-              prefetch={path.startsWith("/rankings/") ? false : undefined}
+              prefetch={path === "/" ? undefined : false}
             >
               <a
                 aria-label={name}
@@ -362,6 +367,9 @@ export function Footer({ meta, market }: { meta: Meta; market?: Market }) {
       )}
       <nav aria-label={t("rankLocal")}>
         <strong>{t("rankLocal")}</strong>
+        <Link href={furniturePath(region)} prefetch={false}>
+          {t("furnitureNav")}
+        </Link>
         <Link href={rankPath(region, "value")} prefetch={false}>
           {t("value")}
         </Link>
@@ -421,7 +429,7 @@ export function Footer({ meta, market }: { meta: Meta; market?: Market }) {
         ))}
       </nav>
       <p>
-        {t("snapshot")} · {market ? marketDate(market, meta) : meta.date} ·{" "}
+        {t("snapshot")} · {market ? marketDates(market, meta) : meta.date} ·{" "}
         <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html">
           {t("rates")} {meta.rateDate}
         </a>
@@ -524,20 +532,39 @@ export function Photo({
   product: Product;
   priority?: boolean;
 }) {
-  const { productLabel } = useLocale();
-  const [error, setError] = useState("");
-  if (error === product.image)
-    return <span className="no-image">{product.name}</span>;
+  const { productLabel, t } = useLocale();
+  const image = useRef<HTMLImageElement>(null);
+  const [errors, setErrors] = useState<string[]>([]);
+  const preview =
+    product.render && "/studio/pieces/" + product.render + ".webp";
+  const src = [product.image, preview].find(
+    (url) => url && !errors.includes(url)
+  );
+  // The native error event can fire before hydration on a slow connection.
+  useEffect(() => {
+    const current = image.current;
+    if (src && current?.complete && current.naturalWidth === 0)
+      setErrors((previous) => previous.concat(src));
+  }, [src]);
+  if (!src) return <span className="no-image">{product.name}</span>;
+  const illustration = src === preview;
   return (
-    // Images are already sized on IKEA's CDN. Avoid a second image proxy.
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      ref={image}
+      key={src}
       width="500"
       height="500"
-      alt={product.name + " " + productLabel(product)}
+      alt={
+        product.name +
+        " " +
+        productLabel(product) +
+        (illustration ? " · " + t("furnitureRender") : "")
+      }
+      title={illustration ? t("furnitureRender") : undefined}
       loading={priority ? "eager" : "lazy"}
-      src={product.image}
-      onError={() => setError(product.image)}
+      src={src}
+      onError={() => setErrors((previous) => previous.concat(src))}
     />
   );
 }
@@ -547,11 +574,13 @@ export function Tile({
   section = "all",
   priority = false,
   compact = false,
+  furniture,
   space,
   added,
   description,
 }: {
   compact?: boolean;
+  furniture?: { preview: boolean; variant?: string };
   space?: Space;
   description?: string;
   added?: string;
@@ -574,18 +603,43 @@ export function Tile({
   // Keep long dimension strings together on the small discovery cards.
   const caption = compact && china ? kind?.replace(/(\d) 厘米/g, "$1cm") : kind;
   const history = regional && offer.history;
+  const badge = offer.lower
+    ? (["furnitureLower", "furnitureShortLower"] as const)
+    : offer.bestseller
+    ? (["furnitureHot", "furnitureShortHot"] as const)
+    : offer.fresh
+    ? (["furnitureFresh", "furnitureShortNew"] as const)
+    : !offer.family
+    ? (["furnitureLow", "furnitureShortLow"] as const)
+    : undefined;
   return (
     <article className="product-card">
       <Link href={href} prefetch={false}>
         <a
           onClick={() =>
             itemEvent("select_item", p, offer, {
-              item_list_id: "grid",
+              item_list_id: furniture ? "furniture" : "grid",
             })
           }
         >
           <div className="photo">
             <Photo product={p} priority={priority} />
+            {furniture && (
+              <div className="furniture-badges">
+                {furniture.preview && (
+                  <span className="badge-3d">
+                    <Icon name="cube" size={14} />
+                    3D
+                  </span>
+                )}
+                {badge && <span title={t(badge[0])}>{t(badge[1])}</span>}
+              </div>
+            )}
+            {furniture?.variant && (
+              <span className="variant-number" aria-live="polite">
+                {furniture.variant}
+              </span>
+            )}
             {added && (
               <time className="added-badge" dateTime={added}>
                 {t("addedOn", added)}
@@ -667,7 +721,7 @@ export function Tile({
               aria-label={name + " · " + t("history")}
               onClick={() =>
                 itemEvent("select_item", p, offer, {
-                  item_list_id: "grid",
+                  item_list_id: furniture ? "furniture" : "grid",
                   placement: "history",
                 })
               }

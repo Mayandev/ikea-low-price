@@ -2,28 +2,29 @@
 @tailwind components;
 @tailwind utilities;
 
+/* @fontsource-variable/figtree 6.0.1, SIL OFL 1.1. One variable Latin
+   subset covers every current series name and local currency sign. */
 @font-face {
-  font-family: "RibeyeMarrow";
-  src: url("/fonts/RibeyeMarrow.ttf");
+  font-family: "Figtree";
+  src: url("/fonts/figtree-latin-v6.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 300 900;
   font-display: swap;
-  font-style: bold;
-  font-weight: 700;
 }
-
-@font-face {
-  font-family: "Quicksand";
-  src: url("/fonts/Quicksand.ttf");
-  font-display: swap;
-  font-style: bold;
-  font-weight: 700;
+:root {
+  --font-ui: "Figtree", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei",
+    system-ui, sans-serif;
+}
+:root:lang(ja) {
+  --font-ui: "Figtree", "Hiragino Sans", "Yu Gothic UI", "Noto Sans CJK JP",
+    "Meiryo", system-ui, sans-serif;
 }
 
 html,
 body {
   padding: 0;
   margin: 0;
-  font-family: "Quicksand", -apple-system, BlinkMacSystemFont, Segoe UI, Roboto,
-    Oxygen, Ubuntu, Cantarell, Fira Sans, Droid Sans, Helvetica Neue, sans-serif;
+  font-family: var(--font-ui);
   background-color: #f2f2f2;
 }
 
@@ -40,9 +41,6 @@ a {
   body {
     background-color: #35363a;
   }
-}
-.cn-catalog {
-  font-family: Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 .cn-filters,
 .cn-tabs,
@@ -150,9 +148,9 @@ a.cn-item:hover h3 {
   background: #ffda00;
   color: #101010;
   box-shadow: 2px 2px 0 #e00000;
-  font: 900 17px/1 Arial, sans-serif;
+  font: 900 17px/1 var(--font-ui);
+  font-variant-numeric: lining-nums tabular-nums;
   letter-spacing: -0.03em;
-  -webkit-text-stroke: 0.02em;
   white-space: nowrap;
 }
 .price-tag sup {

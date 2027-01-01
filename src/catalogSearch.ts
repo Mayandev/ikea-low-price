@@ -11,6 +11,14 @@ const aliases: Record<string, string> = {
   床头柜: "床头桌 nightstand bedside table",
   床头桌: "床头柜 nightstand bedside table",
   沙发: "couch",
+  沙发床: "sofabed sofa bed sleeper sofa",
+  休闲椅: "单人沙发 扶手椅 lounge chair",
+  办公椅: "电脑椅 转椅 desk chair",
+  书桌: "办公桌 写字台 电脑桌 computer desk",
+  衣柜: "衣橱 closet",
+  抽屉柜: "斗柜 dresser",
+  床与床架: "床架 bed frame",
+  电视柜: "电视机柜 tv stand tv unit",
   工作灯: "台灯 书桌灯 desk lamp",
   台灯: "desk lamp",
   垃圾桶: "垃圾筒 trash can rubbish bin",
@@ -74,7 +82,13 @@ function index(p: Product, market: Market) {
       ? p.cnDescription
       : p.offers.find((o) => o.key === market)?.description;
   const details = fold([description, p.type, p.deType].join(" "));
+  const family = p.offers.find((o) => o.key === market)?.family;
   const fields = [
+    family === "chair"
+      ? "餐椅 dining chair ダイニングチェア Esszimmerstuhl"
+      : family === "table"
+      ? "餐桌 dining table ダイニングテーブル Esstisch"
+      : "",
     p.id,
     p.name,
     p.cnName,

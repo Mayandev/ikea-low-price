@@ -27,12 +27,21 @@ import {
   readPhoto,
   pieceImage,
 } from "@/components/world/StudioView";
-import { studioMinimum, studioPlans, StudioPlan, Intent } from "@/studioPlans";
+import {
+  availableIntents,
+  studioMinimum,
+  studioPlans,
+  studioStarter,
+  StudioPlan,
+  StudioProduct,
+  Intent,
+} from "@/studioPlans";
 import { Placement, arrange, sampleRoom } from "@/studioRoom";
 import { studioText } from "@/studioText";
 import { useLocale } from "@/i18n";
-import { Market, markets, Product } from "@/world";
+import { Market, markets, furniturePath } from "@/world";
 import { productHref, Size } from "@/fit";
+import { budgetValue } from "@/planning";
 import css from "@/styles/studio.module.css";
 
 export function getStaticProps() {
@@ -42,6 +51,7 @@ const path = "/room-studio";
 const defaults = { cn: 1000, us: 300, gb: 250, jp: 35000, au: 400, de: 250 };
 const purposes = {
   lounge: "furniture",
+  bedroom: "bed",
   work: "lamp",
   dining: "kitchen",
   storage: "storage",
@@ -61,9 +71,30 @@ function seeded(seed: number) {
 export default function Studio({
   items,
   meta,
+  roomLinks,
 }: ReturnType<typeof getStudioCatalog>) {
   const router = useRouter();
   const market = useMarket();
+  const available = useMemo(
+    () => availableIntents(items, market),
+    [items, market]
+  );
+  const requested = intents.find((i) => i === router.query.intent);
+  const purpose =
+    requested && available.includes(requested)
+      ? requested
+      : available[0] || "lounge";
+  const item = router.query.item;
+  const starter = useMemo(() => {
+    if (typeof item !== "string" || !/^s?\d{8}$/.test(item)) return;
+    const result = studioStarter(
+      items,
+      market,
+      item,
+      (plan) => !!arrange(sampleRoom, plan)
+    );
+    return result?.intent === purpose ? result : undefined;
+  }, [items, market, purpose, item]);
   const { locale, t, url } = useLocale();
   const text = studioText(locale);
   const [photo, setPhoto] = useState<Photo>();
@@ -123,7 +154,7 @@ export default function Studio({
             market={market}
             onChange={(key) =>
               router.replace(
-                { pathname: path, query: { market: key } },
+                { pathname: path, query: { market: key, intent: purpose } },
                 undefined,
                 { shallow: true, scroll: false }
               )
@@ -168,10 +199,44 @@ export default function Studio({
           </div>
         </section>
         {message === "error" && <p role="status">{text(message)}</p>}
+        {router.isReady && item && !starter && (
+          <p role="status" className={css.frameNote}>
+            {text("missingStart")}
+          </p>
+        )}
+        {router.isReady && !item && requested && requested !== purpose && (
+          <p role="status" className={css.frameNote}>
+            {text("missingRoom").replace("{0}", text(requested))}
+          </p>
+        )}
         <Workspace
           key={market}
+          available={available}
+          starter={starter}
+          releaseStarter={() => {
+            if (starter)
+              router.replace(
+                { pathname: path, query: { market, intent: purpose } },
+                undefined,
+                { shallow: true, scroll: false }
+              );
+          }}
+          intent={purpose}
+          setIntent={(intent) =>
+            router.replace(
+              { pathname: path, query: { market, intent } },
+              undefined,
+              { shallow: true, scroll: false }
+            )
+          }
           market={market}
           products={items}
+          catalog={furniturePath(
+            market,
+            roomLinks[market].find(
+              (key) => key === (purpose === "lounge" ? "living" : purpose)
+            )
+          )}
           room={room}
           scanned={scanned}
           photo={photo}
@@ -203,6 +268,12 @@ type Adjustment = { layout?: Placement[]; photo?: PhotoEdits };
 type Adjustments = Record<string, Adjustment>;
 type View = "3d" | "floor" | "photoTab";
 function Workspace({
+  available,
+  starter,
+  releaseStarter,
+  intent,
+  setIntent,
+  catalog,
   market,
   products,
   room,
@@ -211,8 +282,14 @@ function Workspace({
   edit,
   remove,
 }: {
+  available: Intent[];
   market: Market;
-  products: Product[];
+  starter: ReturnType<typeof studioStarter>;
+  releaseStarter: () => void;
+  intent: Intent;
+  setIntent: (key: Intent) => void;
+  catalog: string;
+  products: StudioProduct[];
   room: Size;
   scanned: boolean;
   photo?: Photo;
@@ -222,7 +299,9 @@ function Workspace({
   const { t, locale, amount, productLabel } = useLocale();
   const text = studioText(locale);
   const { ids, add } = useContext(Favorites);
-  const [intent, setIntent] = useState<Intent>("lounge");
+  const anchorId = starter?.id;
+  const example = starter?.example;
+  const [customBudget, setCustomBudget] = useState(false);
   const [limit, budgetInput] = useState(String(defaults[market]));
   const [batch, setBatch] = useState(clear);
   const shuffleButton = useRef<HTMLButtonElement>(null);
@@ -241,12 +320,7 @@ function Workspace({
     unavailable(true);
     view("floor");
   }, []);
-  const normalized = limit.trim().replace(",", ".");
-  const budget = (market === "jp" ? /^\d{1,9}$/ : /^\d{1,9}(\.\d{0,2})?$/).test(
-    normalized
-  )
-    ? Number(normalized)
-    : 0;
+  const budget = budgetValue(limit, market) || 0;
   const format = (n: number) => amount(market, n, true);
   const options = useMemo(
     () => ({
@@ -310,6 +384,16 @@ function Workspace({
     );
     startBatch();
   }, [room, photo]);
+  // Product links select an example set, never pass a personal budget in
+  // the URL. Editing the budget, room or photo must not reapply this default.
+  useEffect(() => {
+    if (!anchorId || !example) return;
+    budgetInput(String(example));
+    setCustomBudget(false);
+    setBatch({ ...clear, locked: [anchorId] });
+    remember(undefined);
+    startBatch();
+  }, [anchorId, example]);
   useEffect(() => {
     reset((n) => n + 1);
     view(photo ? "photoTab" : failed ? "floor" : "3d");
@@ -318,6 +402,7 @@ function Workspace({
     if (room !== sampleRoom) view(failed ? "floor" : "3d");
   }, [room, failed]);
   function setBudget(next: string) {
+    setCustomBudget(true);
     remember(undefined);
     budgetInput(next);
     setBatch({ ...clear, locked: batch.locked });
@@ -340,6 +425,11 @@ function Workspace({
     exhausted(true);
   }
   function pin(id: string) {
+    if (anchorId === id && batch.locked.includes(id)) releaseStarter();
+    if (!plan) {
+      fresh();
+      return;
+    }
     const locked = batch.locked.includes(id)
       ? batch.locked.filter((k) => k !== id)
       : [...batch.locked, id];
@@ -500,9 +590,16 @@ function Workspace({
         </div>
       </div>
       <section className={css.panel}>
-        <h2>{text("purpose")}</h2>
+        <div className={css.purpose}>
+          <h2>{text("purpose")}</h2>
+          <Link href={catalog} prefetch={false}>
+            <a>
+              {t("furnitureBrowse")} <Icon name="right" size={14} />
+            </a>
+          </Link>
+        </div>
         <div className={css.intents}>
-          {intents.map((key) => (
+          {available.map((key) => (
             <button
               key={key}
               onClick={() => {
@@ -519,8 +616,23 @@ function Workspace({
             </button>
           ))}
         </div>
+        {starter && batch.locked.includes(starter.id) && (
+          <button
+            className={css.starter}
+            type="button"
+            onClick={() => pin(starter.id)}
+            title={text("unpin")}
+            aria-label={text("unpin") + " · " + starter.name}
+          >
+            <Icon name="pin" size={16} />
+            <span>{text("pinned").replace("{0}", starter.name)}</span>
+            <Icon name="close" size={15} />
+          </button>
+        )}
         <div className={css.row}>
-          <label htmlFor="studio-budget">{text("budget")}</label>
+          <label htmlFor="studio-budget">
+            {text(starter && !customBudget ? "exampleBudget" : "budget")}
+          </label>
           <div className={css.money}>
             {markets[market].symbol}
             <input
@@ -529,7 +641,7 @@ function Workspace({
               aria-describedby={plan ? undefined : "budget-hint"}
               autoComplete="off"
               inputMode={market === "jp" ? "numeric" : "decimal"}
-              maxLength={12}
+              maxLength={14}
               value={limit}
               onChange={(e) => setBudget(e.target.value)}
             />
@@ -559,7 +671,13 @@ function Workspace({
         </div>
         {done && <p role="status">{text("exhausted")}</p>}
         {(done || !plan) && !!batch.locked.length && (
-          <button className={css.link} onClick={fresh}>
+          <button
+            className={css.link}
+            onClick={() => {
+              releaseStarter();
+              fresh();
+            }}
+          >
             {text("unlock")}
           </button>
         )}
@@ -616,8 +734,17 @@ function Workspace({
                 );
               })}
             </ul>
+            {intent === "bedroom" && (
+              <p className={css.frameNote}>{text("frameNotice")}</p>
+            )}
             {!!batch.locked.length && (
-              <button className={css.link} onClick={fresh}>
+              <button
+                className={css.link}
+                onClick={() => {
+                  releaseStarter();
+                  fresh();
+                }}
+              >
                 {text("kept")} {batch.locked.length} · {text("unlock")}
               </button>
             )}

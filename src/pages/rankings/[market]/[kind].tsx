@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { lists, rankPath, activePicks, List } from "@/rankings";
 import { getRankings } from "@/utils/worldData";
 import { languages, useLocale } from "@/i18n";
-import { Market, marketKeys, marketDate, current, normalize } from "@/world";
+import { Market, marketKeys, marketDates, current, normalize } from "@/world";
 import { levels } from "@/budget";
 import { Footer, Header, Seo } from "@/components/world/Shell";
 import { useMarket } from "@/components/world/useMarket";
@@ -215,7 +215,7 @@ function Board(props: Props) {
         <section className={"rank-hero rank-" + kind}>
           <div>
             <strong className="eyebrow">
-              IKEA Low Price · {t("checked", marketDate(market, meta))}
+              IKEA Low Price · {t("checked", marketDates(market, meta))}
             </strong>
             <h1>{t(kind)}</h1>
             <div className="rank-links">

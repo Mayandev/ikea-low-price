@@ -9,6 +9,8 @@
 /market-index.json
   X-Robots-Tag: noindex
   Cache-Control: public, max-age=0, must-revalidate
+/fonts/figtree-latin-v6.woff2
+  Cache-Control: public, max-age=31536000, immutable
 /ar/viewer/*.js
   Cache-Control: public, max-age=31536000, immutable
 /ar/*.usdz

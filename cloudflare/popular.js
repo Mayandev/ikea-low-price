@@ -113,6 +113,47 @@ const headers = {
 };
 const empty = (status) => new Response(null, { status, headers });
 
+// A product's pre-rendered HTML already contains Next's full page props.
+// Reuse that copy for client navigation instead of uploading a second
+// static asset for every SKU and language. Only address our own HTML.
+async function productData(assets, method, [, build, locale, id]) {
+  if (method !== "GET" && method !== "HEAD") {
+    return new Response(null, {
+      status: 405,
+      headers: { ...headers, Allow: "GET, HEAD" },
+    });
+  }
+  const prefix = locale === "zh-CN" ? "" : "/" + locale;
+  try {
+    const page = await assets.fetch(
+      "https://furniradar.com" + prefix + "/product/" + id
+    );
+    if (!page.ok) return empty(page.status === 404 ? 404 : 503);
+    const json = (await page.text()).match(
+      /<script id="__NEXT_DATA__"[^>]*>([^<]+)<\/script>/
+    )?.[1];
+    if (!json) return empty(503);
+    const data = JSON.parse(json);
+    if (
+      data.buildId !== build ||
+      data.locale !== locale ||
+      data.page !== "/product/[id]" ||
+      data.query?.id !== id ||
+      data.props?.pageProps?.product?.id !== id ||
+      data.props.__N_SSG !== true
+    )
+      return empty(404);
+    return new Response(method === "HEAD" ? null : JSON.stringify(data.props), {
+      headers: {
+        ...headers,
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "public, max-age=31536000, immutable",
+      },
+    });
+  } catch {
+    return empty(503);
+  }
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -123,6 +164,10 @@ export default {
       const status = ["GET", "HEAD"].includes(request.method) ? 301 : 308;
       return Response.redirect(url.href, status);
     }
+    const data = url.pathname.match(
+      /^\/_next\/data\/([\w-]{1,80})\/(zh-CN|en|ja|de-DE)\/product\/(s?\d{8})\.json$/
+    );
+    if (data) return productData(env.ASSETS, request.method, data);
     const market = url.pathname.match(
       /^\/api\/popular\/(cn|us|gb|de|jp|au)$/
     )?.[1];

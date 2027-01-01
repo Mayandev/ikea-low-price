@@ -19,6 +19,7 @@ import {
   inSection,
   Listing,
   marketDate,
+  marketDates,
   isMarket,
   perPage,
   Product,
@@ -287,10 +288,26 @@ export default function Discover({
     setFilters(next);
     router.replace(target, undefined, { shallow: true, scroll: false });
   }
+  // The unfiltered regional landing is the original Low Price collection.
+  // Search, room dimensions, budgets and category browsing span both lists.
+  const fullCatalog =
+    !regional ||
+    !!(
+      q.trim() ||
+      max ||
+      space ||
+      category !== "全部" ||
+      recent ||
+      drops ||
+      order === "tracked"
+    );
   const catalogue = useMemo(() => {
     const products = index || (variants ? initial.concat(variants) : initial);
-    return products.filter((p) => inSection(p, scope, ids));
-  }, [index, initial, variants, ids, scope]);
+    return products.filter(
+      (p) =>
+        inSection(p, scope, ids) && (fullCatalog || !current(p, scope).family)
+    );
+  }, [index, initial, variants, ids, scope, fullCatalog]);
   // Preserve all non-price filters when looking for the nearest higher price.
   const candidates = useMemo(() => {
     const matches = productMatcher(q, compare ? undefined : market);
@@ -523,7 +540,14 @@ export default function Discover({
             <h2>{t(recent ? "recentTitle" : "dropTitle")}</h2>
             <p>
               {t(recent ? "recentRule" : "dropRule")}{" "}
-              <time>{t("checked", marketDate(market, meta))}</time>
+              <time>
+                {t(
+                  "checked",
+                  fullCatalog
+                    ? marketDates(market, meta)
+                    : marketDate(market, meta)
+                )}
+              </time>
             </p>
           </section>
         )}

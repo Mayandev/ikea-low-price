@@ -11,6 +11,13 @@ class Document extends NextDocument {
     return (
       <Html>
         <Head>
+          <link
+            rel="preload"
+            href="/fonts/figtree-latin-v6.woff2"
+            as="font"
+            type="font/woff2"
+            crossOrigin="anonymous"
+          />
           <script
             id="local-filters"
             dangerouslySetInnerHTML={{ __html: migrateFilters }}

@@ -1,0 +1,636 @@
+.catalog {
+  padding-block: clamp(25px, 3vw, 46px) 40px;
+}
+.heading,
+.plan,
+.filters,
+.price,
+.toggle,
+.order,
+.select,
+.status,
+.reset,
+.notes nav {
+  display: flex;
+  align-items: center;
+}
+.heading {
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.catalog .heading h1 {
+  font-size: clamp(30px, 3.2vw, 44px);
+  letter-spacing: -0.035em;
+}
+.heading p {
+  color: var(--sub);
+  margin-top: 7px;
+  font-size: 15px;
+}
+.summary strong {
+  font-weight: 650;
+  color: var(--ink);
+}
+.heading .from {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 0.8em;
+  white-space: nowrap;
+  font-weight: 650;
+  color: var(--blue);
+}
+.heading .from:hover {
+  text-decoration: underline;
+}
+.plan {
+  background: var(--blue);
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  padding: 13px 18px;
+  border-radius: 32px;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.catalog .plan:is(:hover, :focus-visible) {
+  background: #0646a3;
+  color: white;
+}
+.catalog :is(button, a):focus-visible,
+.filters :is(label, div):focus-within {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.refresh {
+  background: #f1f7ff;
+  border-radius: 12px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.6;
+  padding: 12px 16px;
+}
+.rooms {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(10px, 1.15vw, 19px);
+}
+.rooms a {
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  border-radius: 15px;
+  align-self: start;
+}
+.rooms span {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 9px;
+  border-radius: 15px;
+  background: #f4f6f9;
+  aspect-ratio: 540/336;
+}
+.rooms img {
+  width: 100%;
+  height: auto;
+}
+.rooms a:is(:hover, [data-active="true"]) {
+  color: var(--blue);
+}
+.rooms a[data-active="true"] span {
+  box-shadow: 0 0 0 2px white, 0 0 0 4px currentColor;
+}
+.rooms i {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--blue);
+  color: white;
+}
+.rooms i svg {
+  stroke-width: 3;
+}
+.filters {
+  gap: 10px;
+  border-top: 1px solid var(--rule);
+  padding-top: 22px;
+  margin-top: 25px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.filters svg {
+  flex: none;
+  pointer-events: none;
+}
+.price,
+.toggle,
+.select {
+  height: 43px;
+  background: white;
+  border: 1px solid #dce2eb;
+  border-radius: 24px;
+  min-width: 0;
+}
+.toggle,
+.order {
+  gap: 7px;
+  white-space: nowrap;
+}
+.toggle {
+  justify-content: center;
+  padding: 0 15px;
+  flex: none;
+}
+.filters
+  :is([data-active="true"], [aria-pressed="true"], [aria-expanded="true"]) {
+  background: #eaf3ff;
+  border-color: #b2d2ff;
+  color: #064eb4;
+}
+.select,
+.order {
+  position: relative;
+  cursor: pointer;
+}
+.select {
+  width: clamp(132px, 14vw, 185px);
+}
+.filters select {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  background: transparent;
+  outline: none;
+  appearance: none;
+  padding: 0 32px 0 15px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: inherit;
+}
+.filters select + svg {
+  position: absolute;
+  right: 12px;
+}
+.order {
+  margin-left: auto;
+  height: 41px;
+  min-width: 0;
+  max-width: 190px;
+}
+.order select {
+  width: auto;
+  padding: 0 20px 0 0;
+}
+.order select + svg {
+  right: 0;
+}
+.price {
+  position: relative;
+  flex: 0 1 158px;
+  padding-left: 15px;
+  gap: 6px;
+}
+.price input {
+  background: transparent;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  font-weight: 600;
+}
+.price input::placeholder {
+  color: var(--sub);
+  font-weight: 500;
+}
+.price button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 40px;
+  padding-right: 4px;
+  border-radius: 50%;
+}
+.price small {
+  position: absolute;
+  top: calc(100% + 5px);
+  z-index: 2;
+  background: white;
+  border: 1px solid #e8ccd2;
+  color: #973844;
+  font-size: 12px;
+  box-shadow: 0 6px 18px #101e330d;
+  left: 0;
+  padding: 5px 10px;
+  border-radius: 9px;
+}
+.status {
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 58px;
+  flex-wrap: wrap;
+  padding-block: 12px;
+  color: var(--sub);
+  font-size: 13px;
+}
+.reset {
+  gap: 5px;
+  color: var(--blue);
+  font-weight: 650;
+  min-height: 30px;
+}
+.empty {
+  padding: 52px 0;
+  display: grid;
+  justify-items: center;
+  gap: 11px;
+  text-align: center;
+  color: var(--sub);
+}
+.empty h2 {
+  font-size: 22px;
+  font-weight: 750;
+  color: var(--ink);
+}
+.empty button {
+  padding: 11px 19px;
+  border-radius: 32px;
+  color: white;
+  background: var(--blue);
+  margin-top: 8px;
+  font-weight: 650;
+}
+.notes {
+  margin-top: 56px;
+  color: var(--sub);
+  font-size: 13px;
+  line-height: 1.7;
+  border-top: 1px solid var(--rule);
+  padding-top: 20px;
+}
+.hint {
+  margin-bottom: 6px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.notes nav {
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 12px;
+}
+.notes a {
+  color: var(--blue);
+  font-weight: 600;
+}
+.notes a:hover {
+  text-decoration: underline;
+}
+.catalog :global(.furniture-badges) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  position: absolute;
+  left: 10px;
+  top: 12px;
+  max-width: calc(100% - 62px);
+  font-size: 11px;
+  font-weight: 750;
+}
+.catalog :global(.furniture-badges) span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 4px 7px;
+  background: white;
+  color: #31435b;
+  border-radius: 7px;
+}
+.catalog :global(.furniture-badges) :global(.badge-3d) {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: #084fb5;
+  flex: none;
+}
+.catalog :global(.variant-number) {
+  position: absolute;
+  bottom: 6px;
+  left: 8px;
+  background: #fff;
+  color: var(--sub);
+  padding: 3px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.catalog :global(.product-grid) :global(.series-options) {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #c9d4e4 transparent;
+  padding: 2px 0 4px;
+}
+.catalog :global(.product-grid) :global(.series-options) button {
+  flex: none;
+}
+.catalog :global(.product-grid) :global(.series-options) button:focus-visible {
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  .select:hover,
+  .toggle:hover,
+  .price:hover {
+    border-color: #8ca8cf;
+  }
+  .order:hover {
+    color: var(--blue);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rooms img {
+    transition: transform 0.32s cubic-bezier(0.22, 0.7, 0.25, 1);
+  }
+  .rooms a:active img {
+    transform: scale(0.98);
+  }
+  .rooms span,
+  .toggle,
+  .select,
+  .plan {
+    transition: box-shadow 0.16s, background-color 0.18s, border-color 0.18s;
+  }
+  .rooms i {
+    animation: selectRoom 0.22s cubic-bezier(0.24, 1.4, 0.44, 1);
+  }
+  @media (hover: hover) {
+    .rooms a:hover img {
+      transform: scale(1.045);
+    }
+  }
+}
+@keyframes selectRoom {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (max-width: 1050px) {
+  .filters {
+    gap: 8px;
+    font-size: 13px;
+  }
+  .select {
+    width: auto;
+    flex: 1;
+  }
+  .price {
+    flex-basis: 135px;
+  }
+  .toggle {
+    padding: 0 11px;
+  }
+  .rooms a {
+    font-size: 14px;
+  }
+  .rooms span {
+    border-radius: 12px;
+  }
+}
+@media (max-width: 890px) {
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .order {
+    width: 100%;
+    max-width: none;
+    justify-content: center;
+    gap: 4px;
+  }
+  .order select {
+    width: 100%;
+    padding-left: 28px;
+    padding-right: 18px;
+  }
+  .order svg:first-child {
+    position: absolute;
+    left: 3px;
+  }
+  .rooms a {
+    font-size: 13px;
+    letter-spacing: -0.015em;
+  }
+}
+@media (max-width: 760px) {
+  .heading {
+    margin-bottom: 16px;
+  }
+  .heading p {
+    font-size: 13px;
+    margin-top: 4px;
+  }
+  .plan {
+    gap: 5px;
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+  .plan svg:last-child {
+    display: none;
+  }
+  .rooms {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .rooms span {
+    margin-bottom: 5px;
+  }
+  .rooms i {
+    width: 19px;
+    height: 19px;
+    top: 6px;
+    right: 6px;
+  }
+  .filters {
+    margin-top: 17px;
+    padding-top: 16px;
+  }
+  .price input {
+    font-size: 16px;
+  }
+  .price input::placeholder {
+    font-size: 13px;
+  }
+  .catalog :global(.furniture-badges) {
+    top: 9px;
+    left: 8px;
+    font-size: 10px;
+    max-width: calc(100% - 50px);
+  }
+  .catalog :global(.furniture-badges) span {
+    padding: 3px 5px;
+  }
+  .status {
+    min-height: 48px;
+    font-size: 12px;
+    padding-block: 9px;
+  }
+}
+@media (max-width: 540px) {
+  .heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 5px 8px;
+  }
+  .heading > div {
+    display: contents;
+  }
+  .catalog .heading h1 {
+    font-size: clamp(21px, 6.6vw, 26px);
+    overflow-wrap: anywhere;
+  }
+  .plan {
+    grid-area: 1 / 2;
+    padding: 9px 12px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .heading .from {
+    margin-inline-start: 0;
+  }
+  .heading p {
+    margin-top: 0;
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 3px 10px;
+  }
+  .rooms {
+    gap: 10px;
+  }
+  .rooms a {
+    font-size: 12px;
+  }
+  .rooms span {
+    border-radius: 10px;
+  }
+  .rooms a[data-active="true"] span {
+    box-shadow: 0 0 0 1px white, 0 0 0 3px currentColor;
+  }
+  .price,
+  .select,
+  .toggle,
+  .order {
+    height: 39px;
+  }
+  .filters {
+    font-size: 12px;
+    gap: 7px;
+  }
+  .price {
+    padding-left: 10px;
+    gap: 4px;
+  }
+  .price button {
+    width: 25px;
+  }
+  .select select {
+    padding: 0 22px 0 10px;
+  }
+  .select select + svg {
+    right: 6px;
+  }
+  .toggle {
+    padding: 0;
+    gap: 5px;
+  }
+  .order select {
+    padding-left: 21px;
+  }
+  .status span:last-child {
+    text-align: right;
+  }
+  .catalog :global(.variant-number) {
+    font-size: 10px;
+    padding: 2px 5px;
+  }
+}
+@media (max-width: 379px) {
+  .plan {
+    font-size: 11px;
+    padding: 9px 10px;
+  }
+  .plan svg {
+    display: none;
+  }
+  .rooms a {
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+  .filters {
+    font-size: 11px;
+    gap: 5px;
+  }
+  .order svg:first-child {
+    display: none;
+  }
+  .order select {
+    padding-left: 6px;
+  }
+  .select select {
+    padding-left: 7px;
+  }
+  .price {
+    padding-left: 7px;
+  }
+  .price input::placeholder {
+    font-size: 11px;
+  }
+  .catalog :global(.furniture-badges) :global(.badge-3d) svg {
+    display: none;
+  }
+  .catalog :global(.furniture-badges) {
+    font-size: 9px;
+    gap: 2px;
+  }
+  .catalog :global(.furniture-badges) span {
+    padding-inline: 4px;
+  }
+  .status {
+    font-size: 11px;
+  }
+  .status span:last-child {
+    max-width: 54%;
+  }
+}
+
+.status :global(.fit-limits) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  font-variant-numeric: tabular-nums;
+  color: #084fb5;
+  background: #edf4ff;
+}
+@media (max-width: 620px) {
+  .status :global(.fit-limits) {
+    order: 1;
+  }
+}

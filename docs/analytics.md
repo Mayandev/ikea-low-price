@@ -18,6 +18,7 @@
 | 想回答的问题 | 事件 | 观察方式 |
 | --- | --- | --- |
 | 哪些入口让用户找到商品？ | `page_view`、`catalog_search`、`select_category`、`select_sort`、`expand_series`、`select_item` | 按页面组、语言、地区和入口分组。搜索停顿 750 毫秒后上报结果数，结果为零的次数单独统计。 |
+| 用户如何挑选和搭配家具？ | `furniture_filter`、`select_item`、`plan_with_item` | 按市场和房间查看筛选后的商品点击，再看从商品页开始搭配的人数。筛选事件不含预算、房间尺寸或搜索词。 |
 | 用户会用尺寸筛选吗？ | `open_fit`、`apply_fit` | 统计列表打开次数和从列表或详情页应用筛选的次数。只记录市场、入口和已填维度数量，不上报具体尺寸。 |
 | 看完价格后去了哪里？ | `view_item`、`compare_prices`、`select_price_market`、`ikea_offer_click` | 对同一货号查看详情后跳转官网的人数除以详情访问人数。中国指南直接跳转单独统计。价格和币种为当地报价，不能视作订单收入。 |
 | 价格历史有人用吗？ | `select_history_range`、`open_price_log` | 区间切换只在连续报价超过 30 天时可用，按有效覆盖范围解释数据。 |

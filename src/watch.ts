@@ -1,5 +1,5 @@
 import {
-  marketDate,
+  offerDate,
   marketKeys,
   markets,
   Market,
@@ -29,7 +29,7 @@ function terms(offer: Offer) {
 
 function startingPrice(offer: Offer, meta: Meta): Watch {
   return {
-    day: marketDate(offer.key, meta),
+    day: offerDate(offer, meta),
     price: offer.price,
     unit: offer.unit,
     currency: markets[offer.key].currency,
@@ -53,7 +53,7 @@ export function watchStatus(
   meta: Meta
 ) {
   if (!offer) return "missing";
-  const day = marketDate(offer.key, meta);
+  const day = offerDate(offer, meta);
   if (
     watch.unit !== offer.unit ||
     watch.currency !== markets[offer.key].currency ||
@@ -151,7 +151,7 @@ export function setPriceAlert(
     const key = watchId(offer.key, id);
     const old = items[key];
     const status = old && watchStatus(old, offer, meta);
-    if (old?.day > marketDate(offer.key, meta)) throw Error("Stale snapshot");
+    if (old?.day > offerDate(offer, meta)) throw Error("Stale snapshot");
     if (
       target === undefined ||
       !old ||

@@ -38,6 +38,7 @@ const types = [
   "storage",
   "beds",
   "seating",
+  "lighting",
   "organizers",
 ] as const;
 

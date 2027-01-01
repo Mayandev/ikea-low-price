@@ -1,25 +1,43 @@
 import { strict as assert } from "assert";
 import { existsSync, readFileSync } from "fs";
 import colors from "../data/studio-palette.json";
+import { arrange, fitsAt, sampleRoom } from "../src/studioRoom";
 import { cents } from "../src/planning";
 import {
   Intent,
+  availableIntents,
   StudioOptions,
   studioMinimum,
   studioPieces,
   studioPlans,
+  studioStarter,
 } from "../src/studioPlans";
 import { marketKeys, Product } from "../src/world";
 
 const products: Product[] = JSON.parse(
   readFileSync("public/market-index.json", "utf8")
 );
-const intents: Intent[] = ["lounge", "work", "dining", "storage"];
+const intents: Intent[] = ["lounge", "bedroom", "work", "dining", "storage"];
 const random = () => 0.5;
+assert.equal(
+  studioStarter(products, "cn", "unknown", () => true),
+  undefined
+);
 for (const market of marketKeys) {
+  const expanded = products.some((p) =>
+    p.offers.some((o) => o.key === market && o.family)
+  );
+  const supported = availableIntents(products, market);
+  assert(supported.includes("lounge"));
+  if (expanded) assert.deepEqual(supported, intents);
   for (const intent of intents) {
     const options = { market, intent, budget: 100000, random };
     const min = studioMinimum(products, market, intent);
+    if (!supported.includes(intent)) {
+      assert.equal(min, undefined);
+      assert.deepEqual(studioPlans(products, options), []);
+      continue;
+    }
     assert.ok(min, `No ${intent} combinations in ${market}`);
     assert.deepEqual(
       studioPlans(products, { ...options, budget: (cents(min) - 1) / 100 }),
@@ -30,8 +48,103 @@ for (const market of marketKeys) {
       min
     );
     const plans = studioPlans(products, options);
+    if (expanded) {
+      const budget = {
+        cn: 1000,
+        us: 300,
+        gb: 250,
+        jp: 35000,
+        au: 400,
+        de: 250,
+      }[market];
+      const local = studioPlans(products, {
+        ...options,
+        budget,
+        accept: (p) => !!arrange(sampleRoom, p),
+      });
+      assert(local.length > 0, market + " no affordable plan for " + intent);
+      const id = local[0].items[0].product.id;
+      const accept = (p: typeof local[number]) => !!arrange(sampleRoom, p);
+      const anchor = studioStarter(products, market, id, accept)!;
+      assert(anchor, market + " missing starter " + id);
+      assert(anchor.minimum <= anchor.example);
+      const startingOptions = {
+        ...options,
+        intent: anchor.intent,
+        locked: [id],
+        budget: anchor.example,
+        accept,
+      };
+      const batch = studioPlans(products, startingOptions);
+      assert(
+        batch.length > 0 &&
+          batch.every(
+            (plan) =>
+              plan.total <= anchor.example &&
+              plan.items.some((piece) => piece.product.id === id)
+          )
+      );
+      const next = studioPlans(products, {
+        ...startingOptions,
+        exclude: batch.map((plan) => plan.key),
+      });
+      assert(
+        next.every(
+          (plan) =>
+            !batch.some((first) => first.key === plan.key) &&
+            plan.items.some((piece) => piece.product.id === id)
+        )
+      );
+      const anchored = studioPlans(products, {
+        market,
+        intent: anchor.intent,
+        locked: [id],
+        budget: anchor.minimum,
+        accept,
+        random,
+      });
+      assert(
+        anchored.length > 0 &&
+          anchored.every(
+            (plan) =>
+              plan.total <= anchor.minimum &&
+              plan.items.some((item) => item.product.id === id)
+          )
+      );
+      assert.equal(
+        studioStarter(products, market, id, () => false),
+        undefined
+      );
+      for (const plan of local) {
+        const layout = arrange(sampleRoom, plan)!;
+        assert(
+          plan.total <= budget &&
+            layout.every((p) => fitsAt(sampleRoom, p, layout))
+        );
+        assert(
+          plan.items.every((p) => !["FEJAN", "TÄRNÖ"].includes(p.product.name))
+        );
+        if (intent === "bedroom") {
+          assert.equal(plan.items[0].role, "bed");
+          assert(
+            layout[0].turn % 2 === 0
+              ? layout[1].z < layout[0].z
+              : layout[1].x < layout[0].x
+          );
+        }
+        if (intent === "work") assert.equal(plan.items[0].role, "desk");
+        if (intent === "lounge" && plan.items[1].role === "coffee") {
+          assert(
+            layout[0].turn % 2 === 0
+              ? layout[1].x === layout[0].x
+              : layout[1].z === layout[0].z
+          );
+        }
+      }
+    }
     const exclude = plans.map((plan) => plan.key);
-    assert.equal(new Set(exclude).size, 3);
+    assert(plans.length > 0 && plans.length <= 3);
+    assert.equal(new Set(exclude).size, expanded ? 3 : plans.length);
     for (const { items, total } of plans) {
       assert.ok(items.length === 2 || items.length === 3);
       assert.equal(

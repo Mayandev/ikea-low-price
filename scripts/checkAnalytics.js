@@ -150,6 +150,40 @@ const shared = load(
 assert.equal(shared.location.hash, "");
 assert.equal(shared.incomingFilters[1], "budget=250&picks=00144937");
 assert(!JSON.stringify(shared.dataLayer).includes("budget="));
+const furniture = load(
+  "/ja/furniture/jp/bedroom?q=private&max=765432&w=141&kind=bed"
+).win;
+ga.pageview();
+ga.furnitureFilter("jp", "fit", {
+  room: "bedroom",
+  kind: "bed",
+  sort: "ascending",
+  preview: true,
+  max: 765432,
+  space: { w: 141 },
+  q: "private",
+});
+const filterEvent = furniture.dataLayer.at(-1);
+assert.equal(filterEvent[1], "furniture_filter");
+assert.deepEqual(filterEvent[2], {
+  market: "jp",
+  method: "fit",
+  room: "bedroom",
+  category: "bed",
+  signal: "all",
+  sort_order: "ascending",
+  preview: true,
+  content_group: "furniture",
+  page_location: origin + "/ja/furniture/jp/bedroom",
+  site_language: "zh-CN",
+});
+furniture.location.href = origin + "/product/00488821?market=cn&fr=private";
+ga.event("plan_with_item", { item_id: "00488821", market: "cn" });
+const starter = furniture.dataLayer.at(-1);
+assert.equal(starter[1], "plan_with_item");
+assert.equal(starter[2].content_group, "product");
+assert.equal(starter[2].page_location, origin + "/product/00488821");
+assert(!/private|765432|[?&]fr=/.test(JSON.stringify(furniture.dataLayer)));
 console.log(
   "GA4 checks passed: traffic exclusions, campaign fields, page deduplication, privacy and local prices"
 );

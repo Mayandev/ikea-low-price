@@ -312,8 +312,9 @@
 }
 .intents {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 7px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 5px;
   margin: 12px 0 19px;
 }
 .intents button {
@@ -322,7 +323,9 @@
   align-content: center;
   gap: 6px;
   min-height: 71px;
-  font-size: 13px;
+  font-size: 12px;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
   font-weight: 700;
   border-radius: 12px;
   border: 1px solid #dce2ea;
@@ -1189,4 +1192,70 @@
   58% {
     transform: translateY(1px);
   }
+}
+
+.purpose,
+.purpose a {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.purpose {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.purpose a {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--blue);
+}
+.purpose a:hover {
+  text-decoration: underline;
+}
+.frameNote {
+  color: var(--sub);
+  font-size: 12px;
+  line-height: 1.6;
+  margin-block: 6px;
+}
+@media (max-width: 420px) {
+  .intents {
+    gap: 4px;
+  }
+  .intents button:not(:lang(zh-CN)) {
+    font-size: 11px;
+  }
+  .purpose a {
+    font-size: 12px;
+  }
+}
+@media (max-width: 355px) {
+  .intents button:not(:lang(zh-CN)) {
+    font-size: 10px;
+  }
+}
+
+.starter {
+  display: flex;
+  color: var(--blue);
+  background: #edf4ff;
+  border-radius: 18px;
+  align-items: center;
+  max-width: 100%;
+  gap: 7px;
+  padding: 7px 11px;
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.starter:hover {
+  background: #dfeaff;
+}
+.starter svg {
+  flex: none;
+}
+.starter span {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
 }

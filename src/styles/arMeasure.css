@@ -27,7 +27,7 @@
   outline: none;
   isolation: isolate;
   overflow: hidden;
-  font: 400 15px/1.45 Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font: 400 15px/1.45 var(--font-ui);
   color: #101e33;
   overscroll-behavior: contain;
   background: transparent;

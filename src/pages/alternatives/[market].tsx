@@ -18,7 +18,7 @@ import {
   current,
   Market,
   marketKeys,
-  marketDate,
+  marketDates,
   normalize,
 } from "@/world";
 import { event as track } from "@/utils/ga";
@@ -176,7 +176,7 @@ function Pairs({ entries, pairs, market, meta }: Props) {
         </div>
         <header>
           <strong className="eyebrow">
-            IKEA Low Price · {t("checked", marketDate(market, meta))}
+            IKEA Low Price · {t("checked", marketDates(market, meta))}
           </strong>
           <h1>{title}</h1>
           <p>{description}</p>

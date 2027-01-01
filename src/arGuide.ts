@@ -1,9 +1,9 @@
 // Kept in the guide's page chunk rather than the site-wide dictionary.
 export const arGuide = {
   "zh-CN": {
-    title: "宜家 AR 家具试摆｜按尺寸找放得下的 IKEA 低价好物 - FurniRadar",
+    title: "宜家 AR 家具试摆｜按尺寸和预算找 IKEA 家具 - FurniRadar",
     description:
-      "想知道宜家的沙发、桌子或柜子放得下吗？按宽度、深度和高度筛选当地低价商品，查看价格和 3D 模型。用手机 AR 预览实际大小，也能计算两三件家具并排需要多宽。",
+      "想知道宜家的沙发、桌子或柜子放得下吗？按宽度、深度和高度筛选当地家具与低价好物，查看价格和 3D 模型。用手机 AR 预览实际大小，也能计算两三件家具并排需要多宽。",
     heading: "宜家 AR 家具试摆",
     lead: "选好家具类型，再按尺寸和预算筛选。手机可实景试摆，电脑可看立体模型和占地。",
     example: "试摆示例",
@@ -16,6 +16,7 @@ export const arGuide = {
       storage: "柜架",
       beds: "床具",
       seating: "座椅",
+      lighting: "照明",
       organizers: "收纳家居",
     },
     dimensions: "宽 × 深 × 高",
@@ -46,9 +47,9 @@ export const arGuide = {
   en: {
     title: "IKEA Furniture 3D Viewer & AR | Check dimensions and fit",
     description:
-      "See IKEA furniture in your room at actual size. Filter low-price finds by width, depth and height, check local prices and preview two or three pieces side by side.",
+      "See IKEA furniture in your room at actual size. Filter furniture and low-price finds by width, depth and height, check local prices and preview two or three pieces side by side.",
     heading: "Try IKEA furniture in AR",
-    lead: "Find low-price furniture that fits your space. Try it in your room on a phone or check its footprint on a computer.",
+    lead: "Find furniture that fits your space and budget. Try it in your room on a phone or check its footprint on a computer.",
     example: "Try an example",
     caption: "Furniture only",
     items: "Furniture and storage to try",
@@ -59,6 +60,7 @@ export const arGuide = {
       storage: "Storage",
       beds: "Beds",
       seating: "Chairs",
+      lighting: "Lighting",
       organizers: "Home accessories",
     },
     dimensions: "Width × depth × height",
@@ -89,9 +91,9 @@ export const arGuide = {
   ja: {
     title: "IKEAの家具をARで試し置き｜サイズと設置スペースを確認 - FurniRadar",
     description:
-      "イケアの低価格商品を幅・奥行き・高さで絞り込み、現地価格をチェック。スマホのARで実寸を確認し、家具を2～3点並べたときに必要な幅も計算できます。",
+      "イケアの家具・低価格商品を幅・奥行き・高さで絞り込み、現地価格をチェック。スマホのARで実寸を確認し、家具を2～3点並べたときに必要な幅も計算できます。",
     heading: "IKEAの家具をARで試し置き",
-    lead: "ベッド脇のすき間に収まる低価格商品を探せます。スマホで実寸を確認したり、パソコンで真上から見て設置面積を確かめたりできます。",
+    lead: "ベッド脇のすき間に収まる家具を探せます。スマホで実寸を確認したり、パソコンで真上から見て設置面積を確かめたりできます。",
     example: "試し置きの例",
     caption: "家具本体のみ",
     items: "試し置きできる商品",
@@ -102,6 +104,7 @@ export const arGuide = {
       storage: "収納",
       beds: "ベッド",
       seating: "チェア",
+      lighting: "照明",
       organizers: "収納・雑貨",
     },
     dimensions: "幅 × 奥行き × 高さ",
@@ -145,6 +148,7 @@ export const arGuide = {
       storage: "Schränke & Regale",
       beds: "Betten",
       seating: "Stühle",
+      lighting: "Beleuchtung",
       organizers: "Wohnzubehör",
     },
     dimensions: "Breite × Tiefe × Höhe",
@@ -211,6 +215,12 @@ const tips = {
     "Allow for skirting boards and check that doors and drawers can open fully.",
     "幅木の厚みも考慮し、扉や引き出しが全開になるか確認しましょう。",
     "Berücksichtige Fußleisten und prüfe, ob sich Türen und Schubladen ganz öffnen lassen.",
+  ],
+  lighting: [
+    "按灯罩或底座最宽处量尺寸，确认附近有插座并留出走线空间。",
+    "Check the widest part of the shade or base and allow space for the cable to reach a socket.",
+    "シェードとベースの幅を確認し、コンセントまでの配線スペースを確保しましょう。",
+    "Prüfe die breiteste Stelle an Schirm und Fuß und plane den Kabelweg zur Steckdose ein.",
   ],
   organizers: [
     "在最窄处测量可用空间，还要给取放物品留出余量。",

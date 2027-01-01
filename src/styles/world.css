@@ -6,7 +6,7 @@
   --rule: #e1e6ee;
   background: white;
   color: var(--ink);
-  font: 400 15px/1.5 Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font: 400 15px/1.5 var(--font-ui);
   -webkit-font-smoothing: antialiased;
 }
 .world {
@@ -1096,7 +1096,7 @@
   background: #eff5fd;
   color: #183451;
   padding: 9px 14px;
-  font: 500 14px/1.5 Arial, sans-serif;
+  font: 500 14px/1.5 var(--font-ui);
   text-align: center;
 }
 .analytics-status button {

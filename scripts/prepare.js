@@ -12,10 +12,14 @@ const markets = require("../data/markets.json");
 const { budgets } = require("./budgets");
 const ideas = require("../data/ideas.json");
 const picks = require("../data/featured.json");
+const furnitureTypes = require("../data/furniture-types.json");
 const dimensions = require("../data/dimensions.json");
+const models = require("../data/ar-models.json");
+const palette = require("../data/studio-palette.json");
+const { furniturePages, outerSize } = require("./furnitureCatalog");
 
 function prepare() {
-  const { entries, date, exchange, history, china, started, stats } =
+  const { entries, date, exchange, history, china, started, stats, furniture } =
     loadFeed();
   const groups = new Map();
   // Interleave markets so the global list does not start with a single region.
@@ -35,6 +39,12 @@ function prepare() {
     if (!item.verified) continue;
     if (!groups.has(item.id)) groups.set(item.id, {});
     groups.get(item.id).cn = item;
+  }
+  for (const [key, shelf] of Object.entries(furniture)) {
+    for (const item of shelf.items) {
+      if (!groups.has(item.id)) groups.set(item.id, {});
+      groups.get(item.id)[key] = item;
+    }
   }
   // A mix of categories for the first two rows. Only verified local offers
   // qualify, so a discontinued pick falls back to the next available item.
@@ -63,12 +73,22 @@ function prepare() {
     const primary = international || rows.cn;
     const offers = Object.entries(rows)
       .map(([key, r]) => {
+        const selection = r.family
+          ? {
+              family: r.family,
+              checked: furniture[key].date,
+              ...(r.fresh && { fresh: true }),
+              ...(r.bestseller && { bestseller: true }),
+              ...(r.lower && { lower: true }),
+            }
+          : {};
         if (key === "cn") {
           return {
             key,
             price: r.price,
             cny: r.price,
             unit: r.unit,
+            ...selection,
             ...stats["cn/" + id],
             ...(r.expires && { expires: r.expires, member: r.member }),
           };
@@ -78,6 +98,7 @@ function prepare() {
           price: r.price,
           unit: r.unit,
           description: r.description,
+          ...selection,
           ...stats[key + "/" + id],
           cny:
             Math.round(
@@ -92,11 +113,36 @@ function prepare() {
       : local && fs.existsSync(path.join(root, "public", local))
       ? local
       : primary.image.replace("?f=xxs", "?f=xs");
-    const size = dimensions[id];
+    // The reviewed model footprint can include parts such as chair casters.
+    const size = dimensions[id] || outerSize(rows);
+    // Keep the original classification for mixed-market low-price articles.
+    let classification = international
+      ? classify(primary.description)
+      : classifyChina(primary.description);
+    const family = Object.values(rows).find((row) => row.family)?.family;
+    if (
+      family &&
+      (Object.values(rows).every((row) => row.family) ||
+        classification.category === "其他")
+    ) {
+      const [category, label] = furnitureTypes[family];
+      const sleeper =
+        family === "sofa" &&
+        Object.values(rows).some((row) =>
+          /sofa[- ]?bed|sleeper|schlafsofa|沙发床/i.test(
+            row.description.split(/[,，]/)[0]
+          )
+        );
+      classification = { category, label: sleeper ? "沙发床" : label };
+    }
     return {
       id,
       ...(size && { size: { w: size[0], d: size[1], h: size[2] } }),
-      name: primary.name.replace(/\s*[\u4e00-\u9fff].*$/, ""),
+      ...(palette[models[id]] && { render: models[id] }),
+      name: primary.name
+        .split(" / ")
+        .map((part) => part.replace(/\s*[\u4e00-\u9fff].*$/, ""))
+        .join(" / "),
       ...(rows.cn && {
         cnName: rows.cn.name,
         cnDescription: rows.cn.description,
@@ -107,9 +153,7 @@ function prepare() {
           ? ""
           : primary.description.split(",")[0],
       deType: rows.de ? rows.de.description.split(",")[0] : "",
-      ...(international
-        ? classify(primary.description)
-        : classifyChina(primary.description)),
+      ...classification,
       offers,
     };
   });
@@ -136,9 +180,8 @@ function prepare() {
     "/compare",
     "/ikea-ar",
     "/room-studio",
-    ...catalogPages(products, require("../data/ar-models.json")).map(
-      ({ path }) => path
-    ),
+    ...catalogPages(products, models).map(({ path }) => path),
+    ...furniturePages(products).map(({ path }) => path),
     ...["cn", ...Object.keys(markets)].map((key) => "/alternatives/" + key),
     ...["cn", ...Object.keys(markets)].flatMap((key) =>
       ["value", "popular"].map((kind) => "/rankings/" + key + "/" + kind)
@@ -172,7 +215,10 @@ function prepare() {
       fs.writeFileSync(dest, content);
   }
   // Only the bounded public display window is available to static page generation.
-  write("data/.feed/display.json", JSON.stringify({ entries, history, china }));
+  write(
+    "data/.feed/display.json",
+    JSON.stringify({ entries, history, china, furniture })
+  );
   write("public/sitemap.xml", xml);
   write(
     "public/robots.txt",
@@ -202,6 +248,12 @@ function prepare() {
       date,
       cnDate: china.date,
       started,
+      furniture: Object.fromEntries(
+        Object.entries(furniture).map(([key, shelf]) => [
+          key,
+          { date: shelf.date, count: shelf.items.length },
+        ])
+      ),
       rateDate: exchange.date,
       rates: exchange.rates,
       version,

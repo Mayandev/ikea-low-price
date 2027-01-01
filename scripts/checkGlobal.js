@@ -5,8 +5,38 @@ const unique = new Map(products.map((p) => [p.id, p]));
 const markets = require("../data/markets.json");
 const meta = require("../data/index-meta.json");
 const china = data.china;
+const { outerSize, furniturePages } = require("./furnitureCatalog");
+const imperial = { outer: [119.9, 59.7, 75.1] },
+  metric = { outer: [120, 60, 75] };
+assert.deepEqual(outerSize({ us: imperial, cn: metric }), metric.outer);
+assert.deepEqual(outerSize({ us: imperial }), imperial.outer);
+assert.equal(outerSize({ gb: imperial, de: metric }), undefined);
+assert.equal(
+  outerSize({ us: imperial, de: { outer: [120, 62, 75] } }),
+  undefined
+);
+assert.equal(outerSize({ cn: {} }), undefined);
+const row = { offers: [{ key: "cn", family: "desk" }] };
+assert(!furniturePages([row, row]).some((route) => route.room !== "all"));
+assert.deepEqual(
+  furniturePages([row, row, row])
+    .filter((route) => route.room !== "all")
+    .map((route) => route.path),
+  ["/furniture/cn/work"]
+);
 const originals = require("../data/cn-originals.json");
 assert.equal(unique.size, products.length);
+const models = require("../data/ar-models.json");
+const palette = require("../data/studio-palette.json");
+for (const p of products) {
+  if (p.render) {
+    assert.equal(p.render, models[p.id]);
+    assert(palette[p.render]);
+    assert(
+      require("fs").existsSync("public/studio/pieces/" + p.render + ".webp")
+    );
+  }
+}
 assert.equal(new Set(originals).size, 156);
 const guide = new Map(china.products.map((p) => [p.id, p]));
 for (const id of originals) assert(guide.has(id), id);
@@ -25,10 +55,10 @@ for (const [key, rows] of Object.entries({
   ...data.entries,
   cn: china.products,
 })) {
-  for (const r of rows) {
+  for (const r of [...rows, ...(data.furniture[key]?.items || [])]) {
     const p = unique.get(r.id);
     const offer = p?.offers.find((o) => o.key === key);
-    if (key === "cn" && !r.verified) {
+    if (key === "cn" && !r.family && !r.verified) {
       assert(!offer, r.id);
       continue;
     }
@@ -42,7 +72,15 @@ for (const [key, rows] of Object.entries({
         0.00501
     );
     assert(p.offers.every((o, i) => !i || o.cny >= p.offers[i - 1].cny));
-    if (key === "cn") assert.equal(!!offer.member, r.member);
+    if (r.family) {
+      assert.equal(offer.checked, data.furniture[key].date);
+      assert(!offer.member && !offer.expires);
+      for (const flag of ["family", "fresh", "lower", "bestseller"])
+        assert.equal(offer[flag], r[flag]);
+    } else {
+      assert(!offer.family && !offer.checked);
+      if (key === "cn") assert.equal(!!offer.member, r.member);
+    }
   }
 }
 assert.equal(
@@ -62,7 +100,7 @@ const { groupKey, buildMatches } = require("./alternatives");
 const original = (product, key) =>
   key === "cn"
     ? product.cnDescription
-    : data.entries[key].find((row) => row.id === product.id).description;
+    : product.offers.find((o) => o.key === key).description;
 let matches = 0;
 for (const product of products) {
   for (const offer of product.offers) {

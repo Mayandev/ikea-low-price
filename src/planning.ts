@@ -8,6 +8,22 @@ export type Slot = { base: string; options: Product[] };
 export type Plan = { picks: Selection; cents: number; count: number };
 export const cents = (price: number) => Math.round(price * 100);
 
+// Accept the number shown on a local price tag (including pasted full-width
+// digits). Only remove complete groups of three in that market's notation.
+export function budgetValue(input: string, market: Market) {
+  let raw = input.trim().normalize("NFKC");
+  if (market === "de") {
+    if (/^[1-9]\d{0,2}(?:\.\d{3}){1,2}(?:,\d{0,2})?$/.test(raw))
+      raw = raw.replace(/\./g, "");
+  } else if (/^[1-9]\d{0,2}(?:,\d{3}){1,2}(?:\.\d{0,2})?$/.test(raw)) {
+    raw = raw.replace(/,/g, "");
+  }
+  raw = raw.replace(",", ".");
+  const valid =
+    market === "jp" ? /^\d{1,9}$/ : /^(?:\d{1,9}(?:\.\d{0,2})?|\.\d{1,2})$/;
+  return valid.test(raw) && Number(raw) > 0 ? Number(raw) : undefined;
+}
+
 export function encode(picks: Selection) {
   return picks
     .map(({ product, included }) => (included ? "" : "-") + product.id)

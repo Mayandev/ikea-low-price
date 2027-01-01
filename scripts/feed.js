@@ -8,6 +8,7 @@ const { createHash } = require("crypto");
 const { gunzipSync } = require("zlib");
 const markets = require("../data/markets.json");
 const rooms = require("../public/roomMap.json");
+const furnitureTypes = require("../data/furniture-types.json");
 
 const dayMs = 86400000;
 const maxBytes = 8 * 1024 * 1024;
@@ -29,14 +30,14 @@ function fields(obj, names) {
 
 // Older pinned releases predate the official rankings. Only expose validated
 // local signals, never an arbitrary product payload or unverified fallback.
-function offerFields(p, names, domestic) {
+function offerFields(p, names, domestic, verified = p.verified) {
   if (p.popularity === undefined) return fields(p, names);
   fields(p, names + " popularity");
   const signal = p.popularity;
   if (domestic) {
     fields(signal, "rank category");
     assert(
-      p.verified &&
+      verified &&
         Number.isInteger(signal.rank) &&
         signal.rank > 0 &&
         signal.rank <= 1000 &&
@@ -171,7 +172,12 @@ function decodeFeed(bytes, manifest) {
   const feed = JSON.parse(
     gunzipSync(bytes, { maxOutputLength: 32 * 1024 * 1024 })
   );
-  fields(feed, "schema date exchange entries china started stats charts");
+  fields(
+    feed,
+    "schema date exchange entries china started stats charts" +
+      (feed.furniture === undefined ? "" : " furniture")
+  );
+  const { furniture = {} } = feed;
   const { date, exchange, entries, china, started, stats, charts } = feed;
   assert.equal(feed.schema, 1);
   assert.equal(date, manifest.date);
@@ -265,13 +271,117 @@ function decodeFeed(bytes, manifest) {
     china.verified > 0 &&
       china.verified === china.products.filter((p) => p.verified).length
   );
+  // The older low-price feed is still a valid release. A supplemental
+  // quote is tied to its own market and check day and cannot replace it.
+  assert(
+    furniture && typeof furniture === "object" && !Array.isArray(furniture)
+  );
+  for (const [key, shelf] of Object.entries(furniture)) {
+    const domestic = key === "cn";
+    assert(domestic || Object.hasOwn(markets, key), "Invalid furniture market");
+    fields(shelf, "date since items");
+    const day = time(shelf.date);
+    assert(
+      time(shelf.since) <= day &&
+        day <= Date.now() + dayMs &&
+        time(domestic ? china.date : date) <= day + 7 * dayMs,
+      "Invalid furniture date"
+    );
+    assert(Array.isArray(shelf.items) && shelf.items.length <= 400);
+    const root = domestic
+      ? "https://www.ikea.cn/cn/zh/"
+      : "https://www.ikea.com/" + markets[key].path + "/";
+    const seen = new Set(
+      (domestic ? china.products : entries[key]).map((p) => p.id)
+    );
+    for (const p of shelf.items) {
+      const code = key + "/" + p.id;
+      assert(
+        typeof p.id === "string" && /^s?\d{8}$/.test(p.id) && !seen.has(p.id),
+        "Invalid or duplicate ID " + code
+      );
+      seen.add(p.id);
+      let names = "id family name currency price unit description url image";
+      if (p.outer !== undefined) {
+        assert(
+          Array.isArray(p.outer) &&
+            p.outer.length === 3 &&
+            p.outer.every(
+              (cm) =>
+                Number.isFinite(cm) &&
+                cm > 0 &&
+                cm <= 1000 &&
+                Number.isInteger(cm * 10)
+            ),
+          "Invalid assembled dimensions"
+        );
+        names += " outer";
+      }
+      for (const flag of ["fresh", "lower", "bestseller"]) {
+        if (p[flag] === undefined) continue;
+        assert.equal(p[flag], true, "Unexpected furniture flag");
+        names += " " + flag;
+      }
+      offerFields(p, names, domestic, true);
+      assert(
+        typeof p.family === "string" && Object.hasOwn(furnitureTypes, p.family),
+        "Unknown furniture type"
+      );
+      assert(
+        [p.name, p.description, p.unit].every(
+          (s) => typeof s === "string" && !/[<>\x00-\x1f]/.test(s)
+        ) &&
+          p.name.trim() &&
+          p.description.trim() &&
+          p.name.length <= 125 &&
+          p.description.length <= 320 &&
+          p.unit.length <= 45
+      );
+      assert.equal(
+        p.currency,
+        domestic ? "CNY" : markets[key].currency,
+        "Wrong currency"
+      );
+      positive(p.price);
+      assert(
+        p.price < 10000000 &&
+          (key === "jp"
+            ? Number.isInteger(p.price)
+            : Math.round(p.price * 100) / 100 === p.price)
+      );
+      const images = root + "images/products/";
+      assert(
+        typeof p.url === "string" &&
+          p.url.startsWith(root + "p/") &&
+          p.url.endsWith("-" + p.id + "/") &&
+          /^[a-z0-9-]+\/$/.test(p.url.slice(root.length + 2)),
+        "Invalid product URL"
+      );
+      assert(
+        typeof p.image === "string" &&
+          p.image.startsWith(images) &&
+          !p.image.includes("..") &&
+          /^[a-zA-Z0-9_.-]+\.jpg(?:\?f=\w+)?$/.test(
+            p.image.slice(images.length)
+          ),
+        "Invalid image URL"
+      );
+      const rows = expand(charts[code], shelf.date, p, "REG");
+      assert(
+        rows.every(([d, , kind]) => kind === "REG" && d >= shelf.since),
+        "Invalid furniture chart"
+      );
+      checkStats(stats[code], rows, shelf.since, shelf.date);
+      history[code] = rows;
+    }
+  }
   for (const records of [stats, charts])
     assert.equal(
       Object.keys(records).length,
       Object.keys(history).length,
       "Unexpected inactive quote"
     );
-  return { date, exchange, entries, china, started, stats, history };
+  return { date, exchange, entries, china, started, stats, history, furniture };
 }
 
 function loadFeed() {

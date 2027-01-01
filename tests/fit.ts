@@ -9,6 +9,7 @@ import {
   spaceQuery,
 } from "../src/fit";
 import dimensions from "../data/dimensions.json";
+import { outerSize } from "../scripts/furnitureCatalog";
 import type { Product } from "../src/world";
 
 const limits = { w: 40, d: 28, h: 45 };
@@ -56,7 +57,22 @@ assert.deepEqual(measured["20593454"], [15.3, 19.7, 10.2]);
 const products: Product[] = JSON.parse(
   readFileSync("public/market-index.json", "utf8")
 );
+type Row = { id: string; outer?: number[] };
+const { furniture }: { furniture: Record<string, { items: Row[] }> } =
+  JSON.parse(readFileSync("data/.feed/display.json", "utf8"));
+const localSizes = new Map<string, Record<string, Row>>();
+for (const [market, { items }] of Object.entries(furniture || {})) {
+  for (const item of items) {
+    if (!item.outer) continue;
+    assert.equal(item.outer.length, 3);
+    assert(
+      item.outer.every((value) => value > 0 && Number.isInteger(value * 10))
+    );
+    if (!localSizes.has(item.id)) localSizes.set(item.id, {});
+    localSizes.get(item.id)![market] = item;
+  }
+}
 for (const { id, size } of products) {
-  const expected = measured[id];
+  const expected = measured[id] || outerSize(localSizes.get(id) || {});
   assert.deepEqual(size && axes.map((axis) => size[axis]), expected, id);
 }

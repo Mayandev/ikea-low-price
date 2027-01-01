@@ -51,6 +51,28 @@ const wallUnits = new Set([
 export function placementNote(p: Product) {
   const model = models[p.id];
   if (!model) return;
+  if (p.offers?.some((o) => o.family === "bed")) return "arBedFrame";
+  if (p.offers?.some((o) => o.family === "floorlight")) return "arFloorLamp";
+  if (p.label === "沙发床" && p.offers?.some((o) => o.family === "sofa"))
+    return "arFoldedSofa";
+  if (
+    p.offers?.some((o) => o.family === "desk") &&
+    ["MITTZON", "UTESPELARE", "TROTTEN"].some((n) => p.name?.startsWith(n)) &&
+    (p.size?.h || 0) > 75
+  )
+    return "arAdjustableDesk";
+  if (
+    p.offers?.some((o) => o.family === "table") &&
+    [
+      "10592737",
+      "30592736",
+      "70529465",
+      "20586000",
+      "20600789",
+      "30600784",
+    ].includes(model)
+  )
+    return "arUnfolded";
   if (p.name === "MARIUS" || p.name === "MAMMUT") return "arStoolLegs";
   if (model === "10605424" || model === "30605423") return "arSandsberg";
   if (model === "10255307") return "arFejan";

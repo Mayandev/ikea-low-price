@@ -1,4 +1,5 @@
-import { markets, Offer, Product } from "../world";
+import { Market, markets, Offer, Product } from "../world";
+import type { FurnitureFilter } from "../furniture";
 import { countActivity } from "./popularity";
 import { siteUrl } from "../const";
 
@@ -27,6 +28,7 @@ function pageGroup() {
   return [
     "ikea-ar",
     "room-studio",
+    "furniture",
     "ideas",
     "rankings",
     "product",
@@ -65,6 +67,33 @@ export function pageview() {
     page_referrer: lastPage || document.referrer.split(/[?#]/)[0],
   });
   lastPage = page;
+}
+
+export type FurnitureAction =
+  | "type"
+  | "signal"
+  | "sort"
+  | "preview"
+  | "fit"
+  | "room"
+  | "reset";
+
+// The same filter object carries a search term, measurements and a price
+// ceiling. Only send the public enumerations, even when a fit check is used.
+export function furnitureFilter(
+  market: Market,
+  method: FurnitureAction,
+  { room, kind, signal, sort, preview }: FurnitureFilter
+) {
+  event("furniture_filter", {
+    market,
+    method,
+    room,
+    category: kind || "all",
+    signal: signal || "all",
+    sort_order: sort,
+    preview: !!preview,
+  });
 }
 
 // GA4 ecommerce events use the actual local offer. The value is a listed

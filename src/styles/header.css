@@ -21,7 +21,7 @@
 }
 .wordmark {
   gap: 8px;
-  font: 700 26px/1 Arial, sans-serif;
+  font: 800 26px/1 var(--font-ui);
   letter-spacing: -1.2px;
 }
 .top-line nav {

@@ -4,6 +4,16 @@ import palette from "../../data/studio-palette.json";
 import models from "../../data/ar-models.json";
 import { summarizeHistory } from "../history";
 import { canPreview } from "../ar";
+import { studioStarter } from "../studioPlans";
+import { arrange, sampleRoom } from "../studioRoom";
+import { furniturePages } from "../../scripts/furnitureCatalog";
+import {
+  furnitureKind,
+  arrangeCatalog,
+  Room,
+  rooms,
+  roomTypes,
+} from "../furniture";
 import { groupSeries } from "../series";
 import { buildValueRanks } from "../valueRank";
 import { List, Signal, officialPicks } from "../rankings";
@@ -27,6 +37,7 @@ import {
   Meta,
   Detail,
   Market,
+  marketKeys,
 } from "@/world";
 
 function read(file: string) {
@@ -66,26 +77,57 @@ export function getArCatalog(market?: Market) {
         ...(p.cnDescription && { cnDescription: p.cnDescription }),
         offers: p.offers
           .filter((o) => !market || o.key === market)
-          .map(({ key, unit, price, cny, member, expires }) => ({
-            key,
-            unit,
-            price,
-            cny,
-            ...(member && { member }),
-            ...(expires && { expires }),
-          })),
+          .map(
+            ({ key, unit, price, cny, member, expires, family, checked }) => ({
+              key,
+              unit,
+              price,
+              cny,
+              ...(family && { family, checked }),
+              ...(member && { member }),
+              ...(expires && { expires }),
+            })
+          ),
       })),
   };
 }
 
+export const furnitureRoutes = furniturePages(products) as {
+  path: string;
+  market: Market;
+  room: Room | "all";
+}[];
+const roomLinks = Object.fromEntries(
+  marketKeys.map((key) => [
+    key,
+    rooms.filter((room) =>
+      furnitureRoutes.some((r) => r.market === key && r.room === room)
+    ),
+  ])
+) as Record<Market, Room[]>;
+
 export function getStudioCatalog() {
-  const { items, meta } = getArCatalog();
+  // The planner uses its own local renders. Keep images, histories, and
+  // off-market descriptions out of the planner's initial JSON.
   const names: Record<string, string> = models;
   return {
     meta,
-    items: items.filter((p) =>
-      Object.prototype.hasOwnProperty.call(palette, names[p.id])
-    ),
+    roomLinks,
+    items: products
+      .filter(canPreview)
+      .filter((p) => Object.prototype.hasOwnProperty.call(palette, names[p.id]))
+      .map(({ id, name, size, label, type, deType, offers }) => ({
+        id,
+        name,
+        size,
+        label,
+        type,
+        deType,
+        offers: offers
+          .filter((o) => !o.member && !o.expires)
+          .map(({ key, price }) => ({ key, price })),
+      }))
+      .filter((p) => p.offers.length),
   };
 }
 
@@ -98,6 +140,7 @@ export function getListing(
   const list = products.filter(
     (p) =>
       inSection(p, region) &&
+      (budget || !isMarket(region) || !current(p, region).family) &&
       (!budget ||
         (current(p, region).price <= budget.max &&
           (budget.department === "all" ||
@@ -120,6 +163,7 @@ export function getListing(
 
 type Source = {
   id: string;
+  image: string;
   description: string;
   url: string;
   popularity?: Signal;
@@ -128,13 +172,17 @@ const snapshot: {
   entries: Record<Market, Source[]>;
   china: { products: Omit<Source, "url">[] };
   history: Record<string, Observation[]>;
+  furniture: Partial<Record<Market, { items: Source[] }>>;
 } = read("data/.feed/display.json");
 const sourcesById = new Map<string, Source>();
 for (const [key, rows] of Object.entries(snapshot.entries)) {
   for (const row of rows) sourcesById.set(key + "/" + row.id, row);
 }
+for (const [key, shelf] of Object.entries(snapshot.furniture)) {
+  for (const row of shelf.items) sourcesById.set(key + "/" + row.id, row);
+}
 function source(product: Product, key: Market) {
-  if (key === "cn")
+  if (key === "cn" && !sourcesById.has("cn/" + product.id))
     return {
       url: "https://www.ikea.cn/cn/zh/p/" + product.id + "/",
       description: product.cnDescription!,
@@ -144,12 +192,53 @@ function source(product: Product, key: Market) {
   const { url, description } = sourcesById.get(code)!;
   return { url, description, history: snapshot.history[code] };
 }
+// A per-market index avoids sorting the entire catalogue for every
+// localized detail page. First show the same type, then its department.
+const relatedItems = new Map<string, Product[]>();
+for (const p of products) {
+  for (const offer of p.offers) {
+    for (const bucket of [p.category, p.category + "/" + p.label]) {
+      const key = offer.key + "/" + bucket;
+      if (!relatedItems.has(key)) relatedItems.set(key, []);
+      relatedItems.get(key)!.push(p);
+    }
+  }
+}
+// Computing a valid starting configuration is independent of page language.
+// Persist only the link in the product page, never the planner's catalog.
+const studioLinks = new Map<string, string | undefined>();
+function studioLink(product: Product, market: Market) {
+  if (!canPreview(product)) return;
+  const key = market + "/" + product.id;
+  if (!studioLinks.has(key)) {
+    const entry = studioStarter(
+      products,
+      market,
+      product.id,
+      (plan) => !!arrange(sampleRoom, plan)
+    );
+    studioLinks.set(
+      key,
+      entry &&
+        "/room-studio?market=" +
+          market +
+          "&intent=" +
+          entry.intent +
+          "&item=" +
+          entry.id
+    );
+  }
+  return studioLinks.get(key);
+}
+
 export function getDetail(id: string): Detail {
   const product = byId.get(id)!;
   const sources = product.offers.map(({ key, alternatives }) => {
     const { description, url, history } = source(product, key);
+    const studio = studioLink(product, key);
     return {
       key,
+      ...(studio && { studio }),
       description,
       url,
       history: summarizeHistory(history),
@@ -159,17 +248,19 @@ export function getDetail(id: string): Detail {
       }),
     };
   });
-  const candidates = products
-    .filter((p) => p.id !== id && p.category === product.category)
-    .sort(
-      (a, b) =>
-        Number(b.label === product.label) - Number(a.label === product.label)
-    );
   const related = Array.from(
     new Set(
-      product.offers.flatMap(({ key }) =>
-        candidates.filter((p) => inSection(p, key)).slice(0, 4)
-      )
+      product.offers.flatMap(({ key }) => {
+        const base = key + "/" + product.category;
+        const selected = new Set<Product>();
+        for (const bucket of [base + "/" + product.label, base]) {
+          for (const p of relatedItems.get(bucket) || []) {
+            if (selected.size >= 4) break;
+            if (p.id !== id) selected.add(p);
+          }
+        }
+        return Array.from(selected);
+      })
     )
   );
   return { product, meta, related, sources };
@@ -256,7 +347,9 @@ export function getAlternatives(market: Market) {
 export function getRankings(market: Market, kind: List) {
   const raw =
     market === "cn" ? snapshot.china.products : snapshot.entries[market];
-  const bySku = new Map(raw.map((p) => [p.id, p]));
+  const bySku = new Map(
+    [...raw, ...(snapshot.furniture[market]?.items || [])].map((p) => [p.id, p])
+  );
   const local: Alternative[] = products.flatMap((p) => {
     const offer = p.offers.find((o) => o.key === market);
     if (!offer) return [];
@@ -285,4 +378,36 @@ export function getRankings(market: Market, kind: List) {
     rows: picks,
     fallback: picks.length ? [] : local.slice(0, 8),
   } as const;
+}
+
+// The furniture page is self-contained. No raw price observations, foreign
+// quotations or secondary offers are needed for local filtering.
+export function getFurniture(market: Market, room: Room | "all") {
+  const types = roomTypes(room);
+  const items: Product[] = [];
+  for (const p of products) {
+    const offer = p.offers.find((o) => o.key === market);
+    const kind = furnitureKind(p, market);
+    if (!offer || !kind || !types.includes(kind)) continue;
+    const { alternatives, ...local } = offer;
+    const { cnName, cnDescription, ...base } = p;
+    const localImage = sourcesById.get(market + "/" + p.id)?.image;
+    items.push({
+      ...base,
+      ...(offer.family &&
+        localImage &&
+        !base.image.startsWith("/") && {
+          image: localImage.replace("?f=xxs", "?f=xs"),
+        }),
+      offers: [local],
+      ...(market === "cn" && cnName && { cnName, cnDescription }),
+    });
+  }
+  return {
+    market,
+    room,
+    meta,
+    roomLinks,
+    items: arrangeCatalog(items, market),
+  };
 }

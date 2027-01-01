@@ -135,6 +135,8 @@ export function arrange(room: Size, plan: StudioPlan): Placement[] | undefined {
     return;
   const [a, b, c] = plan.items;
   const seat = a.role === "desk" || a.role === "table";
+  const front = seat || b.role === "coffee";
+  const bedside = a.role === "bed";
   const A = a.product.size!,
     B = b.product.size!,
     C = c?.product.size;
@@ -160,15 +162,16 @@ export function arrange(room: Size, plan: StudioPlan): Placement[] | undefined {
       };
     };
     const gap = 12;
-    const row = A.w + (seat ? 0 : B.w + gap) + (C ? C.w + gap : 0);
+    const row =
+      A.w + (front ? 0 : B.w + gap) + (C && c.role !== "tv" ? C.w + gap : 0);
     const start = (W - row) / 2;
-    const remaining = Math.max(0, D - A.d - (seat ? B.d : 0));
+    const remaining = Math.max(0, D - A.d - (front ? B.d : 0));
     const inset =
       a.role === "table"
         ? Math.min(50, remaining / 2)
-        : Math.min(14, remaining);
+        : Math.min(bedside ? 5 : 14, remaining);
     for (const left of [
-      start + (C ? C.w + gap : 0),
+      start + (C && c.role !== "tv" ? C.w + gap : 0),
       (W - A.w) / 2,
       0,
       W - A.w,
@@ -189,9 +192,15 @@ export function arrange(room: Size, plan: StudioPlan): Placement[] | undefined {
         pos(piece, W - size.w / 2, D - size.d / 2, 2),
         pos(piece, size.w / 2, D - size.d / 2, 2),
       ];
-      const seconds = seat
-        ? [16, 0].map((offset) =>
-            pos(b, left + A.w / 2, inset + A.d + B.d / 2 + offset, 2)
+      // The bedside table must stay at the head of the bed. A coffee table
+      // belongs in front of the seat with space to reach it from the sofa.
+      const seconds = front
+        ? (seat ? [16, 0] : [38, 25]).map((offset) =>
+            pos(b, left + A.w / 2, inset + A.d + B.d / 2 + offset, seat ? 2 : 0)
+          )
+        : bedside
+        ? [left + A.w + gap + B.w / 2, left - gap - B.w / 2].map((x) =>
+            pos(b, x, inset + B.d / 2)
           )
         : [
             pos(
@@ -205,7 +214,18 @@ export function arrange(room: Size, plan: StudioPlan): Placement[] | undefined {
         if (!fitsAt(room, second, [main])) continue;
         const pair = [main, second];
         if (!C) return pair;
-        const third = edge(c, C).find((p) => fitsAt(room, p, pair));
+        const positions =
+          c.role === "tv"
+            ? [
+                pos(
+                  c,
+                  Math.max(C.w / 2, Math.min(W - C.w / 2, left + A.w / 2)),
+                  D - C.d / 2 - 5,
+                  2
+                ),
+              ]
+            : edge(c, C);
+        const third = positions.find((p) => fitsAt(room, p, pair));
         if (third) return [...pair, third];
       }
     }

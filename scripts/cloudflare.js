@@ -68,7 +68,8 @@ for (const [route, entry] of Object.entries(routes)) {
   const url = localPath(locale, "/" + rest.join("/"));
   const file = pages + route;
   const html = fs.readFileSync(file + ".html", "utf8");
-  for (const payload of [html, fs.readFileSync(file + ".json", "utf8")]) {
+  const json = fs.readFileSync(file + ".json", "utf8");
+  for (const payload of [html, json]) {
     assert(
       !/"(?:history|changes|charts|series)"\s*:\s*\[\s*\[\s*"\d{4}-\d{2}-\d{2}"/.test(
         payload
@@ -86,7 +87,22 @@ for (const [route, entry] of Object.entries(routes)) {
   copy(file + ".html", url === "/" ? "index.html" : url.slice(1) + ".html");
   // Next 12's client constructs /_next/data/{build}/{locale}[/...].json,
   // including the default locale (unlike the public HTML URLs).
-  copy(file + ".json", "_next/data/" + build + route + ".json");
+  if (rest[0] === "product") {
+    // Fail the build if a framework change would make the Worker serve
+    // anything other than the exact JSON that Next would have served.
+    const embedded = JSON.parse(
+      html.match(/<script id="__NEXT_DATA__"[^>]*>([^<]+)<\/script>/)[1]
+    );
+    assert.equal(embedded.buildId, build);
+    assert.equal(embedded.locale, locale);
+    assert.equal(embedded.page, "/product/[id]");
+    assert.equal(embedded.query.id, rest[1]);
+    assert.equal(embedded.props.pageProps.product.id, rest[1]);
+    assert.equal(embedded.props.__N_SSG, true);
+    assert.deepEqual(embedded.props, JSON.parse(json), route);
+  } else {
+    copy(file + ".json", "_next/data/" + build + route + ".json");
+  }
   total++;
 }
 copy(pages + "/" + defaultLocale + "/404.html", "404.html");

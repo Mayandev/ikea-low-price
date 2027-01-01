@@ -4,6 +4,7 @@ const assert = require("assert").strict;
 const checkLowPrice = require("./checkLowPrice");
 const fetch = require("node-fetch");
 const { origin, locales, localPath } = require("./site");
+const marketKeys = ["cn", ...Object.keys(require("../data/markets.json"))];
 const release = process.argv.includes("--release");
 const expectedBuild = release
   ? process.env.EXPECTED_BUILD_ID ||
@@ -26,6 +27,11 @@ async function get(path) {
 }
 async function check() {
   assert((await get("/favicon/furniradar.svg?v=2")).includes("<svg"));
+  const font = await fetch(target + "/fonts/figtree-latin-v6.woff2", {
+    timeout: 15000,
+  });
+  assert.equal(font.status, 200);
+  assert.equal((await font.buffer()).subarray(0, 4).toString(), "wOF2");
   const robots = await get("/robots.txt");
   assert(
     robots.includes("Sitemap: " + origin + "/sitemap.xml"),
@@ -38,6 +44,13 @@ async function check() {
     "Check sitemap origins"
   );
   for (const locale of locales) {
+    for (const key of marketKeys) {
+      const catalog = origin + localPath(locale, "/furniture/" + key);
+      assert(
+        pages.includes(catalog),
+        "Missing furniture page in sitemap: " + catalog
+      );
+    }
     const studio = origin + localPath(locale, "/room-studio");
     assert(
       pages.includes(studio),
@@ -50,6 +63,22 @@ async function check() {
   assert(product, "Missing English product page");
   const path = new URL(product).pathname;
   const products = JSON.parse(await get("/market-index.json"));
+  const { furniturePages } = require("./furnitureCatalog");
+  const furniture = furniturePages(products);
+  for (const { path } of furniture)
+    for (const locale of locales)
+      assert(
+        pages.includes(origin + localPath(locale, path)),
+        "Missing localized collection " + locale + path
+      );
+  const regionalExamples = ["cn", "us"].flatMap((key) => {
+    const match = products.find(
+      (p) => p.size && p.offers.some((o) => o.key === key && o.family)
+    );
+    return match
+      ? [localPath(key === "cn" ? "zh-CN" : "en", "/product/" + match.id)]
+      : [];
+  });
   const chinaIds = products
     .filter((p) => p.offers.some((o) => o.key === "cn"))
     .map((p) => p.id)
@@ -58,6 +87,10 @@ async function check() {
     products.some((p) => path.endsWith("/" + p.id)),
     "Search index mismatch"
   );
+  const productsForGuide = products
+    .filter((p) => p.offers.some((o) => o.key === "cn" && !o.family))
+    .map((p) => p.id)
+    .sort();
   if (release) {
     const activity = JSON.parse(await get("/api/popular/cn"));
     assert.equal(activity.days, 30);
@@ -69,6 +102,21 @@ async function check() {
     "/en",
     "/ja",
     "/de-DE",
+    "/furniture/cn",
+    "/en/furniture/us",
+    "/en/furniture/gb",
+    "/en/furniture/au",
+    "/ja/furniture/jp",
+    "/de-DE/furniture/de",
+    ...[
+      "/furniture/cn/bedroom",
+      "/ja/furniture/jp/work",
+      "/en/furniture/us/living",
+      "/en/furniture/gb/dining",
+      "/de-DE/furniture/de/storage",
+      "/en/furniture/au/decor",
+    ].filter((p) => pages.includes(origin + p)),
+    ...regionalExamples,
     "/ikea-ar",
     "/en/ikea-ar",
     "/room-studio",
@@ -123,6 +171,38 @@ async function check() {
         expectedBuild,
         page + " still serves " + data.buildId
       );
+    }
+    if (page.includes("/furniture/")) {
+      const { items, market, room } = data.props.pageProps;
+      const [, key, section = "all"] = page.match(
+        /\/furniture\/([a-z]+)(?:\/([a-z]+))?$/
+      );
+      assert.equal(market, key, page);
+      assert.equal(room, section, page);
+      assert(
+        items.length &&
+          items.every(
+            (p) => p.offers.length === 1 && p.offers[0].key === market
+          ),
+        page
+      );
+      const local = products.filter((p) =>
+        p.offers.some((o) => o.family && o.key === market)
+      );
+      if (room === "all") {
+        assert.equal(
+          items.filter((p) => p.offers[0].family).length,
+          local.length,
+          page
+        );
+      } else {
+        assert(html.includes('src="/furniture/' + room + '.webp"'), page);
+        assert(html.includes('"BreadcrumbList"'), page);
+        assert(
+          items.some((p) => p.offers[0].family),
+          page
+        );
+      }
     }
     if (page.includes("/ikea-ar")) {
       assert(!html.includes('name="robots" content="noindex'), page);
@@ -181,7 +261,7 @@ async function check() {
           .filter((p) => p.verified)
           .map((p) => p.id)
           .sort(),
-        chinaIds
+        productsForGuide
       );
       assert.equal(products.filter((p) => p.original).length, 156);
       assert(
@@ -224,6 +304,10 @@ async function check() {
   }
   for (const missingPath of [
     "/product/00000000",
+    "/_next/data/obsolete/zh-CN/product/00488821.json",
+    "/furniture/unknown",
+    "/furniture/cn/unknown",
+    "/furniture/cn/work/invalid",
     "/ikea-ar/cn/page/9999",
     "/data.json",
     "/catalog.json",

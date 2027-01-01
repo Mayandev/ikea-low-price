@@ -8,6 +8,19 @@ const products = require("../public/market-index.json");
 const { groupSeries } = require("../.next/planner-tests/src/series");
 const { perPage, formatId } = require("../.next/planner-tests/src/world");
 const models = require("../data/ar-models.json");
+const { furniture } = require("../data/.feed/display.json");
+const regularUrls = new Map(
+  Object.entries(furniture).flatMap(([key, shelf]) =>
+    shelf.items.map((item) => [key + "/" + item.id, item.url])
+  )
+);
+const {
+  arrangeCatalog,
+  furnitureKind,
+  roomStartingPrice,
+  roomTypes,
+  rooms,
+} = require("../.next/planner-tests/src/furniture");
 const markets = require("../data/markets.json");
 const sections = require("../data/sections.json");
 const { budgets } = require("./budgets");
@@ -20,8 +33,14 @@ const scenePaths = Object.keys(ideas).flatMap((scene) =>
 const { batch, classify, catalogPath, catalogPages } = require("./arCatalog");
 const arPages = new Map(catalogPages(products, models).map((p) => [p.path, p]));
 const crawled = new Map();
+const furniturePaths = new Set(
+  require("./furnitureCatalog")
+    .furniturePages(products)
+    .map(({ path }) => path)
+);
 const globalPaths = [
   ...scenePaths,
+  ...furniturePaths,
   ...["cn", ...Object.keys(markets)].map((key) => "/alternatives/" + key),
   ...["cn", ...Object.keys(markets)].flatMap((key) =>
     ["value", "popular"].map((kind) => "/rankings/" + key + "/" + kind)
@@ -69,14 +88,22 @@ function priceValue(markup, locale) {
       : amount.replace(/,/g, "")
   );
 }
+// A Latin letter in an IKEA name such as ARÖD must not count as a claim
+// of AR support. Japanese and Chinese copy can touch the abbreviation.
+const arClaim = /(?<![\p{Script=Latin}0-9_])AR(?![\p{Script=Latin}0-9_])/u;
 const titles = new Set();
 const descriptions = new Set();
+const studioLinks = new Set();
 for (const { locale, path } of pages) {
   const route = "/" + locale + (path === "/" ? "" : path);
   const canonical = origin + localPath(locale, path);
   assert(routes[route], "Missing static route: " + route);
   const html = read(".next/server/pages" + route + ".html");
   checkLowPrice(localPath(locale, path), html);
+  assert(
+    html.includes('rel="preload" href="/fonts/figtree-latin-v6.woff2"'),
+    route + " missing Figtree preload"
+  );
   assert.equal(
     one(/<link rel="icon" type="image\/svg\+xml" sizes="any" href="([^"]+)"/g),
     "/favicon/furniradar.svg?v=2"
@@ -134,7 +161,52 @@ for (const { locale, path } of pages) {
     const header = one(/<header class="world-header">([\s\S]+?)<\/header>/g);
     assert(header.includes(arLink), route + " missing AR navigation");
     assert.equal(schema["@type"], "Product");
-    assert.equal(schema.sku, product.id);
+    assert.match(schema.sku, /^\d{8}$/, route);
+    assert.equal(schema.sku, product.id.replace(/^s/, ""));
+    assert(!title.includes("s" + formatId(product.id)), route);
+    const pageProps = JSON.parse(
+      one(/<script id="__NEXT_DATA__"[^>]*>([^<]+)<\/script>/g)
+    ).props.pageProps;
+    const primary =
+      pageProps.sources.find((s) => s.key === defaultMarkets[locale]) ||
+      pageProps.sources[0];
+    for (const row of pageProps.sources) {
+      if (!row.studio) continue;
+      const offer = product.offers.find((o) => o.key === row.key);
+      assert(
+        offer && !offer.member && !offer.expires && product.render,
+        route + " unplannable offer"
+      );
+      const target = new URL(row.studio, origin);
+      assert.equal(target.origin, origin);
+      assert.equal(target.pathname, "/room-studio");
+      assert.equal(target.searchParams.get("market"), row.key);
+      assert.equal(target.searchParams.get("item"), product.id);
+      assert.match(
+        target.searchParams.get("intent"),
+        /^(lounge|bedroom|work|storage|dining)$/
+      );
+      assert.deepEqual(
+        [...target.searchParams.keys()],
+        ["market", "intent", "item"]
+      );
+      studioLinks.add(row.studio);
+    }
+    assert.equal(
+      html.includes("ar-trigger studio-start"),
+      !!primary.studio,
+      route
+    );
+    if (primary.studio)
+      assert(
+        html.includes(
+          'href="' +
+            localPath(locale, primary.studio).replace(/&/g, "&amp;") +
+            '"'
+        ),
+        route + " wrong first offer for studio"
+      );
+
     for (const [key, axis] of Object.entries({
       width: "w",
       depth: "d",
@@ -148,24 +220,26 @@ for (const { locale, path } of pages) {
         assert.equal(schema[key], undefined, route + " unverified " + key);
       }
     }
-    if (product.size && models[product.id]) {
+    if (product.size) {
       const size =
         ["w", "d", "h"]
           .map((axis) => product.size[axis].toLocaleString(locale))
           .join(" × ") + " cm";
-      assert(title.includes(formatId(product.id)), route);
-      assert.match(title, /\bAR\b/, route);
-      assert.match(description, /\bAR\b/, route);
       assert(
         description.includes(size) && schema.description.includes(size),
         route
       );
+    }
+    if (product.size && models[product.id]) {
+      assert(title.includes(formatId(product.id)), route);
+      assert.match(title, arClaim, route);
+      assert.match(description, arClaim, route);
       const note = one(/(<p [^>]*data-ar-preview="[^"]+"[^>]*>[\s\S]*?<\/p>)/g);
       assert(note.includes('data-ar-preview="model"'), route);
       assert(note.includes(arLink), route + " missing AR guide link");
     } else {
       assert(!html.includes("data-ar-preview="), route);
-      assert.doesNotMatch(description, /\bAR\b/, route);
+      assert.doesNotMatch(description, arClaim, route);
     }
     assert.equal(schema.offers.length, product.offers.length);
     for (const [i, offer] of product.offers.entries()) {
@@ -176,13 +250,109 @@ for (const { locale, path } of pages) {
       );
       assert.equal(entry.price, offer.price);
       assert(
-        (offer.key === "cn"
+        (offer.family
+          ? entry.url === regularUrls.get(offer.key + "/" + product.id)
+          : offer.key === "cn"
           ? entry.url === "https://www.ikea.cn/cn/zh/p/" + product.id + "/"
           : entry.url.endsWith("-" + product.id + "/")) &&
-          html.includes('href="' + entry.url + '"')
+          html.includes('href="' + entry.url + '"'),
+        route + " incorrect official link for " + offer.key
       );
     }
     continue;
+  }
+  if (path.startsWith("/furniture/")) {
+    const [, , market, room = "all"] = path.split("/");
+    assert.equal(schema["@type"], "CollectionPage", route);
+    assert.equal(schema.mainEntity["@type"], "ItemList", route);
+    const { pageProps } = JSON.parse(
+      read(".next/server/pages" + route + ".json")
+    );
+    const types = roomTypes(room);
+    const local = arrangeCatalog(products, market).filter((p) =>
+      types.includes(furnitureKind(p, market))
+    );
+    assert.equal(pageProps.room, room);
+    if (room !== "all") {
+      const starting = roomStartingPrice(local, market, room);
+      if (starting) {
+        assert(
+          html.includes(
+            'href="' +
+              localPath(locale, "/product/" + starting.product.id) +
+              "?market=" +
+              market +
+              '"'
+          ),
+          route + " missing starting price product"
+        );
+      }
+      assert.equal(schema.breadcrumb["@type"], "BreadcrumbList", route);
+      assert.equal(schema.breadcrumb.itemListElement[1].item, canonical, route);
+      assert.equal(
+        schema.breadcrumb.itemListElement[0].item,
+        origin + localPath(locale, "/furniture/" + market),
+        route
+      );
+    }
+    assert.equal(pageProps.market, market);
+    assert(local.length, route + " empty catalog");
+    assert.deepEqual(
+      pageProps.items.map((p) => p.id),
+      local.map((p) => p.id),
+      route
+    );
+    assert(
+      pageProps.items.every(
+        (p) => p.offers.length === 1 && p.offers[0].key === market
+      ),
+      route + " mixed markets"
+    );
+    const covers = groupSeries(local, market)
+      .slice(0, perPage)
+      .map((group) => group[0]);
+    assert.deepEqual(
+      schema.mainEntity.itemListElement.map((i) => i.url),
+      covers.map((p) => {
+        const link = localPath(locale, "/product/" + p.id);
+        assert(
+          html.includes('href="' + link + "?market=" + market + '"'),
+          route + " missing regional product link"
+        );
+        return origin + link;
+      }),
+      route
+    );
+    assert.equal(
+      (html.match(/class="product-card"/g) || []).length,
+      covers.length,
+      route
+    );
+    function checkLink(target) {
+      assert(
+        html.includes('href="' + localPath(locale, target) + '"'),
+        route + " missing link to " + target
+      );
+    }
+    for (const other of rooms) {
+      const target = "/furniture/" + market + "/" + other;
+      if (!furniturePaths.has(target)) continue;
+      assert(
+        html.includes('src="/furniture/' + other + '.webp"'),
+        route + " missing room " + other
+      );
+      checkLink(other === room ? "/furniture/" + market : target);
+    }
+    for (const other of ["cn", ...Object.keys(markets)]) {
+      if (other === market) continue;
+      const target = "/furniture/" + other;
+      const nested = target + "/" + room;
+      checkLink(furniturePaths.has(nested) ? nested : target);
+    }
+    assert(
+      !html.includes('class="flag-label"'),
+      route + " unnecessary currency flag"
+    );
   }
   if (path === "/room-studio") {
     assert.equal(schema["@type"], "WebApplication");
@@ -236,7 +406,7 @@ for (const { locale, path } of pages) {
       for (const group of new Set(local.map(classify)))
         connects(catalogPath(market, group));
     }
-    assert.match(title, /\bAR\b/, route);
+    assert.match(title, arClaim, route);
     assert.equal(schema.mainEntity["@type"], "ItemList", route);
     const list = schema.mainEntity.itemListElement;
     assert.equal(list.length, cards.length, route);
@@ -418,7 +588,7 @@ for (const { locale, path } of pages) {
     const regional = products.filter(
       (p) =>
         p.offers.some(
-          (o) => o.key === key && (!budget || o.price <= budget.max)
+          (o) => o.key === key && (budget ? o.price <= budget.max : !o.family)
         ) &&
         (!budget ||
           budget.department === "all" ||
@@ -430,6 +600,10 @@ for (const { locale, path } of pages) {
     const header = one(/<header class="world-header">([\s\S]+?)<\/header>/g);
     assert(header.includes(arLink), route + " missing AR navigation");
     assert(!header.includes('href="' + localPath(locale, "/compare") + '"'));
+    assert(
+      header.includes('href="' + localPath(locale, "/furniture/" + key) + '"'),
+      route + " missing furniture navigation"
+    );
     for (const kind of ["value", "popular"]) {
       const href = localPath(locale, "/rankings/" + key + "/" + kind);
       assert(
@@ -585,4 +759,9 @@ for (const locale of locales) {
 }
 assert.equal(titles.size, paths.length, "Duplicate titles");
 assert.equal(descriptions.size, paths.length, "Duplicate descriptions");
+console.log(
+  "Verified",
+  studioLinks.size,
+  "market-specific product links to the room planner"
+);
 console.log("SEO checks passed for " + paths.length + " static pages");

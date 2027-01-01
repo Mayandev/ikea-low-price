@@ -34,6 +34,7 @@ const paths = {
   close: "m6 6 12 12M6 18 18 6",
   sort: "M3 6h18M6 12h12M9 18h6",
   all: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+  bed: "M3 18v3m18-3v3M4 12V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7M2 18v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4H2Zm5-6V8h10v4m-5-4v4",
   furniture:
     "M5 10V7a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M5 18v2m14-2v2M2 12a2 2 0 0 1 4 0v2h12v-2a2 2 0 0 1 4 0v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z",
   storage: "M2.5 5h19v4h-19zM4 9v10h16V9m-10 4h4",

@@ -43,6 +43,7 @@ assert.equal(
   placementNote({ ...item("00361493"), name: "HAMMARN" }),
   "arHammarn"
 );
+assert.equal(furnitureType({ label: "落地灯" }), "lighting");
 assert.equal(furnitureType({ label: "沙发床" }), "sofas");
 assert.equal(furnitureType({ label: "床头柜" }), "storage");
 assert.equal(furnitureType({ label: "茶几" }), "tables");

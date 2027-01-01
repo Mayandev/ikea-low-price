@@ -1,3 +1,4 @@
+import { furnitureMessages } from "./furnitureMessages";
 import { productArMessages } from "./productArMessages";
 import { arMessages } from "./arMessages";
 import { arMeasureMessages } from "./arMeasureMessages";
@@ -29,6 +30,7 @@ export function pageUrl(locale: Language, path: string) {
 // Columns: Simplified Chinese, English, Japanese, German.
 const messages = {
   ...arMessages,
+  ...furnitureMessages,
   ...productArMessages,
   roomStudio: [
     "3D 房间搭配",
@@ -227,10 +229,10 @@ const messages = {
   ],
   directory: ["商品目录", "Categories", "カテゴリー", "Kategorien"],
   snapshot: [
-    "宜家低价专区快照",
-    "IKEA low prices",
-    "イケアの低価格商品",
-    "IKEA Tiefpreise",
+    "宜家商品采价",
+    "IKEA prices checked",
+    "イケア価格確認日",
+    "IKEA-Preisstand",
   ],
   rates: [
     "欧洲央行汇率",
@@ -494,10 +496,10 @@ const messages = {
     "Mehr aus der Kategorie {0}",
   ],
   directoryTitle: [
-    "宜家{0}低价商品目录",
-    "IKEA {0} | Budget picks",
-    "イケアの{0}｜低価格商品一覧",
-    "IKEA – {0} zum kleinen Preis",
+    "宜家{0}商品目录与价格",
+    "IKEA {0} | Products and prices",
+    "イケアの{0}｜商品と価格一覧",
+    "IKEA {0} | Produkte und Preise",
   ],
   directoryDescription: [
     "收录 {0} 个宜家{1}商品货号，包括{2}等。按地区查看当地价格，展开系列对比规格和包装。",
@@ -540,7 +542,7 @@ export function useLocale() {
     );
   const label = (name: string) =>
     column === 0 ? name : labels[name]?.[column - 1] || name;
-  function productLabel(product: Product) {
+  function productLabel(product: Pick<Product, "type" | "deType" | "label">) {
     if (locale === "en" && product.type) return product.type;
     if (locale === "de-DE" && product.deType) return product.deType;
     return label(product.label);

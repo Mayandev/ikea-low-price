@@ -15,9 +15,11 @@ import {
   isMarket,
   inSection,
   Detail,
-  marketDate,
+  offerDate,
   markets,
+  articleNumber,
   formatId,
+  furniturePath,
   departmentPath,
 } from "@/world";
 import PriceWatch from "./PriceWatch";
@@ -86,24 +88,24 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
   const regions = join(sources.map((s) => t(s.key)));
   const preview = canPreview(p);
   const placement = placementNote(p);
+  const regular = p.offers.every((o) => !!o.family);
   const arNote = t("productArModel");
   const { size } = p;
-  const description =
-    size && preview
-      ? t(
-          "productArDescription",
-          label,
-          sku,
-          regions,
-          axes.map((axis) => size[axis].toLocaleString(locale)).join(" × ") +
-            " cm",
-          arNote
-        )
-      : t("productDescription", label, sku, regions);
+  const description = size
+    ? t(
+        "productArDescription",
+        label,
+        sku,
+        regions,
+        axes.map((axis) => size[axis].toLocaleString(locale)).join(" × ") +
+          " cm",
+        preview ? arNote : t("productFitNote")
+      )
+    : t("productDescription", label, sku, regions);
   const schema = {
     "@type": "Product",
     name: label,
-    sku: p.id,
+    sku: articleNumber(p.id),
     brand: { "@type": "Brand", name: "IKEA" },
     description,
     ...(size && {
@@ -149,7 +151,7 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
           >
             {source.description}
           </small>
-          <small>{t("checked", marketDate(source.key, meta))}</small>
+          <small>{t("checked", offerDate(price, meta))}</small>
         </span>
         <span>
           {terms(price) && (
@@ -174,7 +176,19 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
   return (
     <div className="world">
       <Seo
-        title={t(preview ? "productArTitle" : "productTitle", label, sku)}
+        title={t(
+          regular
+            ? preview
+              ? "furnitureAR"
+              : size
+              ? "furnitureSize"
+              : "furnitureProduct"
+            : preview
+            ? "productArTitle"
+            : "productTitle",
+          label,
+          sku
+        )}
         path={path}
         image={p.image}
         description={description}
@@ -185,7 +199,18 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
         <nav className="crumbs">
           <Link href="/">{t("discover")}</Link>
           <Icon name="right" size={14} />
-          <Link href={departmentPath(p.category)}>{translate(p.category)}</Link>
+          {offer.family ? (
+            <Link
+              href={furniturePath(active.key) + "?kind=" + offer.family}
+              prefetch={false}
+            >
+              {t("furnitureNav") + " · " + productLabel(p)}
+            </Link>
+          ) : (
+            <Link href={departmentPath(p.category)}>
+              {translate(p.category)}
+            </Link>
+          )}
           <Icon name="right" size={14} />
           {p.name}
         </nav>
@@ -195,7 +220,27 @@ function ProductPage({ product: p, meta, sources, related }: Detail) {
               <Photo product={p} priority />
             </div>
             <Save product={p} offer={offer} meta={meta} />
-            {preview && <ArButton products={[p]} market={active.key} />}
+            {preview && (
+              <div className="detail-preview">
+                <ArButton products={[p]} market={active.key} />
+                {active.studio && (
+                  <Link prefetch={false} href={active.studio}>
+                    <a
+                      className="ar-trigger studio-start"
+                      onClick={() =>
+                        track("plan_with_item", {
+                          market: active.key,
+                          item_id: p.id,
+                        })
+                      }
+                    >
+                      <Icon name="layers" size={18} />
+                      {t("studioStart")}
+                    </a>
+                  </Link>
+                )}
+              </div>
+            )}
           </div>
           <section>
             <h1>{label}</h1>

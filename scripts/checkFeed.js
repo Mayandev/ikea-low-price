@@ -8,10 +8,13 @@ const { createHash } = require("crypto");
 const { loadFeed, decodeFeed } = require("./feed");
 const manifest = require("../data/release.json");
 
-const { entries, china, history } = loadFeed();
+const { entries, china, history, furniture } = loadFeed();
 const count = Object.values(entries).reduce(
   (n, rows) => n + rows.length,
-  china.verified
+  Object.values(furniture).reduce(
+    (n, shelf) => n + shelf.items.length,
+    china.verified
+  )
 );
 assert.equal(Object.keys(history).length, count);
 for (const p of china.products)
@@ -38,6 +41,8 @@ for (const revision of [
   assert.throws(() => decodeFeed(bytes, { ...manifest, revision }), /revision/);
 }
 const fixture = JSON.parse(gunzipSync(bytes));
+const complete = JSON.parse(gunzipSync(bytes));
+delete fixture.furniture;
 for (const rows of Object.values(fixture.entries)) rows.length = 1;
 fixture.china.products = [china.products.find((p) => p.verified)];
 fixture.china.verified = 1;
@@ -111,6 +116,43 @@ for (const [edit, error] of [
   [(f) => (f.stats[jp].archive = []), /Unexpected offer fields/],
 ])
   assert.throws(() => check(edit), error);
+for (const [key, shelf] of Object.entries(furniture)) {
+  const sample = shelf.items[0];
+  if (!sample) continue;
+  const code = key + "/" + sample.id;
+  const tryWith = (edit) =>
+    check((f) => {
+      const p = { ...sample };
+      f.furniture = { [key]: { ...shelf, items: [p] } };
+      f.charts[code] = complete.charts[code];
+      f.stats[code] = complete.stats[code];
+      edit(p, f);
+    });
+  assert.deepEqual(tryWith(() => {}).history[code], history[code]);
+  for (const [edit, error] of [
+    [(p) => (p.raw = {}), /Unexpected feed fields/],
+    [(p) => (p.currency = "ZZZ"), /Wrong currency/],
+    [(p) => (p.family = "bogus"), /Unknown furniture type/],
+    [(p) => (p.outer = ["width", 90, 75]), /Invalid assembled dimensions/],
+    [(p) => (p.outer = [120, -1, 75]), /Invalid assembled dimensions/],
+    [(p) => (p.outer = [120, 70, 75, 0]), /Invalid assembled dimensions/],
+    [(p) => (p.fresh = 1), /Unexpected furniture flag/],
+    [(p) => (p.url = p.url.replace("/p/", "/p/../")), /product URL/],
+    [
+      (p) => (p.image = p.image.replace("/products/", "/products/extra/")),
+      /image URL/,
+    ],
+    [(p) => (p.price += 1), /current quote/],
+    [(p, f) => f.furniture[key].items.push(p), /duplicate ID/],
+    [(p, f) => (f.furniture[key].date = "2100-01-01"), /furniture date/],
+    [
+      (p, f) =>
+        (p.id = (key === "cn" ? f.china.products : f.entries[key])[0].id),
+      /duplicate ID/,
+    ],
+  ])
+    assert.throws(() => tryWith(edit), error);
+}
 console.log(
   "Verified pinned display feed:",
   count,

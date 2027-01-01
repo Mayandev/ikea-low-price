@@ -1,10 +1,20 @@
+import furnitureGroups from "../data/studio-groups.json";
 import modelByArticle from "../data/ar-models.json";
 import modelPalette from "../data/studio-palette.json";
 import { cents } from "./planning";
 import { distance, swatch } from "./studioVision";
 import type { Market, Product } from "./world";
 
-export type Intent = "lounge" | "work" | "dining" | "storage";
+export type Intent = "lounge" | "bedroom" | "work" | "dining" | "storage";
+export type StudioProduct = Pick<
+  Product,
+  "id" | "name" | "size" | "label" | "type" | "deType"
+> & {
+  offers: Pick<
+    Product["offers"][number],
+    "key" | "price" | "expires" | "member"
+  >[];
+};
 export type StudioOptions = {
   market: Market;
   budget: number;
@@ -17,7 +27,7 @@ export type StudioOptions = {
   random?: () => number;
 };
 export type StudioPiece = {
-  product: Product;
+  product: StudioProduct;
   model: string;
   role: StudioRole;
   price: number;
@@ -83,14 +93,16 @@ const groups = {
   cart: ["10613909", "00471222"],
   mirror: ["10257429"],
 };
-type Group = keyof typeof groups;
+type Group = keyof typeof groups | keyof typeof furnitureGroups;
 export type StudioRole = Exclude<
   Group,
   "office" | "easy" | "bookcase" | "shoe"
 >;
 const groupByModel = new Map<string, Group>();
-for (const group of Object.keys(groups) as Group[]) {
-  for (const id of groups[group]) groupByModel.set(id, group);
+for (const collection of [groups, furnitureGroups]) {
+  for (const [group, ids] of Object.entries(collection)) {
+    for (const id of ids) groupByModel.set(id, group as Group);
+  }
 }
 
 function role(group: Group): StudioRole {
@@ -101,7 +113,7 @@ function role(group: Group): StudioRole {
 }
 
 export function studioPieces(
-  products: Product[],
+  products: StudioProduct[],
   market: Market
 ): StudioPiece[] {
   const pieces: StudioPiece[] = [];
@@ -139,14 +151,19 @@ export function studioPieces(
 type Slot = Partial<Record<Group, number>>;
 const slots: Record<Intent, [Slot, Slot, Slot]> = {
   lounge: [
-    { sofa: 5, easy: 4, chair: 2, stool: 1 },
-    { side: 2, cart: 1 },
-    { bookcase: 2, cabinet: 1.4, shelf: 1.2, pouf: 1 },
+    { sofa: 5, easy: 4.25, chair: 1.5, stool: 1 },
+    { coffee: 2.2, side: 2, cart: 1 },
+    { lamp: 2.1, bookcase: 2, tv: 1.9, cabinet: 1.7, shelf: 1.6, pouf: 1 },
+  ],
+  bedroom: [
+    { bed: 5 },
+    { night: 3, side: 1.8 },
+    { wardrobe: 2.4, drawer: 2.1, lamp: 2 },
   ],
   work: [
-    { desk: 4, table: 2 },
-    { office: 3, chair: 2, stool: 1 },
-    { drawer: 2, bookcase: 1.6, shelf: 1.2, cart: 1 },
+    { desk: 4 },
+    { office: 3, chair: 1.8, stool: 1 },
+    { drawer: 2, bookcase: 2, lamp: 1.8, shelf: 1.7, cart: 1 },
   ],
   dining: [
     { table: 4 },
@@ -154,7 +171,7 @@ const slots: Record<Intent, [Slot, Slot, Slot]> = {
     { cabinet: 2, cart: 1.8, shelf: 1 },
   ],
   storage: [
-    { rack: 3, bookcase: 3, cabinet: 3, shelf: 2.5 },
+    { wardrobe: 3, rack: 2.6, bookcase: 3, cabinet: 3, shelf: 2.7 },
     { drawer: 2, cart: 1.8, shoe: 1.8 },
     { mirror: 1.8, pouf: 1.5, stool: 1.5 },
   ],
@@ -177,8 +194,10 @@ function roomMatch({ palette = [], brightness = 0.5 }: StudioOptions) {
   };
 }
 
-function choices(products: Product[], market: Market, intent: Intent) {
-  const pieces = studioPieces(products, market);
+function choices(products: StudioProduct[], market: Market, intent: Intent) {
+  const pieces = studioPieces(products, market).filter(
+    ({ product }) => product.name !== "FEJAN" && product.name !== "TÄRNÖ"
+  );
   return slots[intent].map((slot) =>
     pieces.filter((piece) => slot[groupByModel.get(piece.model)!])
   );
@@ -191,7 +210,24 @@ function* combinations(
   locked: string[],
   cap = Infinity
 ): Generator<StudioPlan> {
-  const additions = [undefined, ...extra];
+  // A pin applies to exactly one slot. Prune the entire branch before
+  // building thousands of combinations with an incompatible main item.
+  const pinned = new Set(locked);
+  for (const slot of [first, second, extra]) {
+    const selected = slot.filter((item) => pinned.has(item.product.id));
+    if (selected.length > 1) return;
+    if (selected.length) {
+      if (slot === first) first = selected;
+      else if (slot === second) second = selected;
+      else extra = selected;
+      pinned.delete(selected[0].product.id);
+    }
+  }
+  if (pinned.size) return;
+  const additions =
+    extra.length === 1 && locked.includes(extra[0].product.id)
+      ? extra
+      : [undefined, ...extra];
   for (const a of first) {
     for (const b of second) {
       if (a.product.name === b.product.name) continue;
@@ -208,7 +244,6 @@ function* combinations(
         if (amount > cap) continue;
         const items = c ? [a, b, c] : [a, b];
         const ids = items.map((item) => item.product.id);
-        if (!locked.every((id) => ids.includes(id))) continue;
         yield { key: ids.sort().join("+"), items, total: amount / 100 };
       }
     }
@@ -216,7 +251,7 @@ function* combinations(
 }
 
 export function studioMinimum(
-  products: Product[],
+  products: StudioProduct[],
   market: Market,
   intent: Intent,
   { locked = [], accept }: Pick<StudioOptions, "locked" | "accept"> = {}
@@ -231,8 +266,60 @@ export function studioMinimum(
   return Number.isFinite(minimum) ? minimum : undefined;
 }
 
+// A local selection may expire independently of the low-price collection.
+// Hide an empty room type, but keep it available if only the visitor's
+// current dimensions or budget prevent a match.
+export function availableIntents(products: StudioProduct[], market: Market) {
+  return (Object.keys(slots) as Intent[]).filter((intent) =>
+    studioMinimum(products, market, intent)
+  );
+}
+
+// An item page may start a set only when the exact local SKU fits a
+// complete arrangement. Try its primary use first, then compatible roles.
+export function studioStarter(
+  products: StudioProduct[],
+  market: Market,
+  id: string,
+  accept: NonNullable<StudioOptions["accept"]>
+) {
+  const p = products.find((p) => p.id === id);
+  if (!p?.size) return;
+  const piece = studioPieces([p], market)[0];
+  if (!piece) return;
+  const group = groupByModel.get(piece.model)!;
+  const allowed = (Object.keys(slots) as Intent[])
+    .flatMap((intent) =>
+      slots[intent].flatMap((slot, index) =>
+        slot[group] ? [{ intent, index, weight: slot[group]! }] : []
+      )
+    )
+    .sort((a, b) => a.index - b.index || b.weight - a.weight);
+  for (const { intent } of allowed) {
+    // Start at the smallest example budget that fits two sets of three
+    // layouts. A visitor's explicit budget is always respected thereafter.
+    const sorted = Array.from(
+      combinations(choices(products, market, intent), [id])
+    ).sort((a, b) => a.total - b.total);
+    const prices: number[] = [];
+    for (const plan of sorted) {
+      if (!accept(plan)) continue;
+      prices.push(plan.total);
+      if (prices.length === 6) break;
+    }
+    if (prices.length)
+      return {
+        id,
+        name: p.name,
+        intent,
+        minimum: prices[0],
+        example: prices[prices.length - 1],
+      };
+  }
+}
+
 export function studioPlans(
-  products: Product[],
+  products: StudioProduct[],
   options: StudioOptions
 ): StudioPlan[] {
   const {
