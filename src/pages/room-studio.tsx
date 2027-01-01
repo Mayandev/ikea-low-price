@@ -8,6 +8,7 @@ import {
   useEffect,
   useCallback,
   useContext,
+  CSSProperties,
 } from "react";
 import { getStudioCatalog } from "@/utils/worldData";
 import { useMarket } from "@/components/world/useMarket";
@@ -21,6 +22,7 @@ import {
   Model,
   Floor,
   Montage,
+  PhotoEdits,
   Photo,
   readPhoto,
   pieceImage,
@@ -45,12 +47,13 @@ const purposes = {
   storage: "storage",
 } as const;
 const intents = Object.keys(purposes) as Intent[];
-const clear: {
+type Batch = {
   locked: string[];
   exclude: string[];
-  kept?: StudioPlan;
+  kept?: { plan: StudioPlan; index: number };
   seed: number;
-} = { locked: [], exclude: [], seed: 2 };
+};
+const clear: Batch = { locked: [], exclude: [], seed: 2 };
 function seeded(seed: number) {
   return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 }
@@ -149,9 +152,12 @@ export default function Studio({
             <button
               className={css.pill}
               onClick={() => picker.current?.click()}
+              aria-busy={message === "loading"}
             >
               <Icon name="camera" size={18} />
-              {text(photo ? "replace" : "photo")}
+              {message === "loading"
+                ? t("loading")
+                : text(photo ? "replace" : "photo")}
             </button>
             <RoomScan
               onScan={(size) =>
@@ -161,11 +167,7 @@ export default function Studio({
             />
           </div>
         </section>
-        {message && (
-          <p role="status">
-            {message === "error" ? text(message) : t(message)}
-          </p>
-        )}
+        {message === "error" && <p role="status">{text(message)}</p>}
         <Workspace
           key={market}
           market={market}
@@ -197,6 +199,8 @@ export default function Studio({
   );
 }
 
+type Adjustment = { layout?: Placement[]; photo?: PhotoEdits };
+type Adjustments = Record<string, Adjustment>;
 type View = "3d" | "floor" | "photoTab";
 function Workspace({
   market,
@@ -221,11 +225,17 @@ function Workspace({
   const [intent, setIntent] = useState<Intent>("lounge");
   const [limit, budgetInput] = useState(String(defaults[market]));
   const [batch, setBatch] = useState(clear);
+  const shuffleButton = useRef<HTMLButtonElement>(null);
+  const [previous, remember] = useState<{
+    batch: Batch;
+    index: number;
+    custom: Adjustments;
+  }>();
   const [index, select] = useState(0);
   const [done, exhausted] = useState(false);
   const [mode, view] = useState<View>(photo ? "photoTab" : "3d");
   const [failed, unavailable] = useState(false);
-  const [custom, place] = useState<Placement[]>();
+  const [custom, place] = useState<Adjustments>({});
   const [resetId, reset] = useState(0);
   const fail = useCallback(() => {
     unavailable(true);
@@ -257,11 +267,14 @@ function Workspace({
       random: seeded(batch.seed),
     });
     const keep = batch.kept;
-    if (!keep || keep.total > options.budget || !options.accept(keep))
+    if (!keep || keep.plan.total > options.budget || !options.accept(keep.plan))
       return matches;
-    return [keep, ...matches.filter((p) => p.key !== keep.key)].slice(0, 3);
+    // Pinning should not jump the selected card from B or C back to A.
+    const rest = matches.filter((p) => p.key !== keep.plan.key).slice(0, 2);
+    rest.splice(keep.index, 0, keep.plan);
+    return rest;
   }, [options, batch, products]);
-  const plan = plans[index] || plans[0];
+  const plan = plans[Math.min(index, plans.length - 1)];
   const min =
     !plan && budget
       ? studioMinimum(products, market, intent, options)
@@ -270,24 +283,32 @@ function Workspace({
     () => (plan ? arrange(room, plan) || [] : []),
     [room, plan]
   );
-  const positions =
-    custom && custom[0].piece === layout[0]?.piece ? custom : layout;
-  function pick(i = 0) {
-    select(i);
-    place(undefined);
+  // A, B and C are independent workspaces. Keep only this batch and
+  // one undo step in memory, including photo positions and scale.
+  const edits = plan && custom[plan.key];
+  function adjust(next: Adjustment) {
+    if (!plan) return;
+    place((prev) => ({
+      ...prev,
+      [plan.key]: { ...prev[plan.key], ...next },
+    }));
+  }
+  function startBatch() {
+    select(0);
+    place({});
     exhausted(false);
   }
   function fresh() {
     setBatch(clear);
-    pick();
+    remember(undefined);
+    startBatch();
   }
   useEffect(() => {
+    remember(undefined);
     setBatch((prev) =>
       prev === clear ? prev : { ...clear, locked: prev.locked }
     );
-    select(0);
-    place(undefined);
-    exhausted(false);
+    startBatch();
   }, [room, photo]);
   useEffect(() => {
     reset((n) => n + 1);
@@ -297,9 +318,10 @@ function Workspace({
     if (room !== sampleRoom) view(failed ? "floor" : "3d");
   }, [room, failed]);
   function setBudget(next: string) {
+    remember(undefined);
     budgetInput(next);
     setBatch({ ...clear, locked: batch.locked });
-    pick();
+    startBatch();
   }
   function shuffle() {
     const shown = plans.map((p) => p.key);
@@ -309,8 +331,9 @@ function Workspace({
         studioPlans(products, { ...options, exclude, random: seeded(seed) })
           .length
       ) {
+        remember({ batch, index, custom });
         setBatch({ locked: batch.locked, exclude, seed });
-        pick();
+        startBatch();
         return;
       }
     }
@@ -320,9 +343,20 @@ function Workspace({
     const locked = batch.locked.includes(id)
       ? batch.locked.filter((k) => k !== id)
       : [...batch.locked, id];
-    setBatch({ ...clear, locked, kept: plan });
-    select(0);
+    const currentIndex = plans.indexOf(plan);
+    remember(undefined);
+    setBatch({ ...clear, locked, kept: { plan, index: currentIndex } });
+    select(currentIndex);
     exhausted(false);
+  }
+  function undoShuffle() {
+    if (!previous) return;
+    shuffleButton.current?.focus({ preventScroll: true });
+    setBatch(previous.batch);
+    select(previous.index);
+    place(previous.custom);
+    exhausted(false);
+    remember(undefined);
   }
   const saved = plan && plan.items.every((p) => ids.includes(p.product.id));
   const modes: View[] = photo ? ["photoTab", "3d", "floor"] : ["3d", "floor"];
@@ -333,7 +367,17 @@ function Workspace({
       <div className={css.preview}>
         <div className={css.stage} data-mode={current}>
           <div className={css.tools}>
-            <div className={css.switcher}>
+            <div
+              className={css.switcher}
+              role="group"
+              aria-label={t("roomStudio")}
+              style={
+                {
+                  "--views": modes.length,
+                  "--selected": modes.indexOf(current),
+                } as CSSProperties
+              }
+            >
               {modes.map((m) => (
                 <button
                   key={m}
@@ -353,35 +397,43 @@ function Workspace({
               {room.w} × {room.d} × {room.h} cm <Icon name="edit" size={14} />
             </button>
           </div>
-          {current === "3d" ? (
-            <Model
-              key={
-                room.w +
-                "-" +
-                room.d +
-                "-" +
-                room.h +
-                "-" +
-                String(room === sampleRoom)
-              }
-              room={room}
-              layout={positions}
-              fail={fail}
-            />
-          ) : current === "floor" ? (
-            <Floor
-              key={plan?.key}
-              room={room}
-              layout={positions}
-              change={place}
-              reset={() => place(undefined)}
-            />
-          ) : null}
+          {!failed && (
+            <div className={css.scene} aria-hidden={current !== "3d"}>
+              <Model
+                key={
+                  room.w +
+                  "-" +
+                  room.d +
+                  "-" +
+                  room.h +
+                  "-" +
+                  String(room === sampleRoom)
+                }
+                room={room}
+                layout={edits?.layout || layout}
+                active={current === "3d"}
+                fail={fail}
+              />
+            </div>
+          )}
+          {current === "floor" && (
+            <div className={css.surface}>
+              <Floor
+                key={plan?.key}
+                room={room}
+                layout={edits?.layout || layout}
+                change={(next) => adjust({ layout: next })}
+                reset={() => adjust({ layout: undefined })}
+              />
+            </div>
+          )}
           {photo && (
-            <div hidden={current !== "photoTab"}>
+            <div className={css.surface} hidden={current !== "photoTab"}>
               <Montage
                 key={plan?.key + "-" + resetId}
                 photo={photo}
+                edits={edits?.photo}
+                change={(next) => adjust({ photo: next })}
                 layout={layout}
                 remove={remove}
               />
@@ -402,13 +454,32 @@ function Workspace({
             {current === "photoTab" && <small>{text("drag")}</small>}
           </div>
         )}
-        <div className={css.choices}>
+        <div className={css.choices} data-empty={!plan}>
+          {!plan && (
+            <p role="status" id="budget-hint">
+              {!budget ? (
+                text("invalid")
+              ) : min && budget < min ? (
+                <>
+                  {text("minimum")}
+                  <button
+                    className={css.link}
+                    onClick={() => setBudget(String(min))}
+                  >
+                    {format(min)}
+                  </button>
+                </>
+              ) : (
+                text("none")
+              )}
+            </p>
+          )}
           {plans.map((option, i) => (
             <button
               key={option.key}
               aria-pressed={plan === option}
               onClick={() => {
-                if (plan !== option) pick(i);
+                if (plan !== option) select(i);
               }}
             >
               <span className={css.mini}>
@@ -421,6 +492,9 @@ function Workspace({
                 {String.fromCharCode(65 + i)}
                 <strong>{format(option.total)}</strong>
               </span>
+              <i className={css.chosen}>
+                <Icon name="check" size={12} />
+              </i>
             </button>
           ))}
         </div>
@@ -451,6 +525,8 @@ function Workspace({
             {markets[market].symbol}
             <input
               id="studio-budget"
+              aria-invalid={!budget || (!!min && budget < min)}
+              aria-describedby={plan ? undefined : "budget-hint"}
               autoComplete="off"
               inputMode={market === "jp" ? "numeric" : "decimal"}
               maxLength={12}
@@ -459,34 +535,29 @@ function Workspace({
             />
           </div>
         </div>
-        <button
-          className={css.primary}
-          disabled={!plan || done}
-          onClick={shuffle}
-        >
-          <Icon name="shuffle" size={18} />
-          {text("shuffle")}
-        </button>
+        <div className={css.shuffle} data-updated={!!previous}>
+          <button
+            className={css.primary}
+            ref={shuffleButton}
+            disabled={!plan || done}
+            onClick={shuffle}
+          >
+            <Icon key={batch.seed} name="shuffle" size={18} />
+            {text("shuffle")}
+          </button>
+          {previous && (
+            <button
+              className={css.undo}
+              onClick={undoShuffle}
+              aria-label={text("undo")}
+              title={text("undo")}
+            >
+              <Icon name="back" size={17} />
+              {text("undo")}
+            </button>
+          )}
+        </div>
         {done && <p role="status">{text("exhausted")}</p>}
-        {!plan && (
-          <p role="status">
-            {!budget ? (
-              text("invalid")
-            ) : min && budget < min ? (
-              <>
-                {text("minimum")}
-                <button
-                  className={css.link}
-                  onClick={() => setBudget(String(min))}
-                >
-                  {format(min)}
-                </button>
-              </>
-            ) : (
-              text("none")
-            )}
-          </p>
-        )}
         {(done || !plan) && !!batch.locked.length && (
           <button className={css.link} onClick={fresh}>
             {text("unlock")}
@@ -498,12 +569,19 @@ function Workspace({
               <h2>
                 {text("list")} · {String.fromCharCode(65 + plans.indexOf(plan))}
               </h2>
-              <PriceTag value={format(plan.total)} />
+              <PriceTag key={plan.total} value={format(plan.total)} />
             </div>
-            <div className={css.meter}>
-              <div style={{ width: (100 * plan.total) / budget + "%" }} />
+            <div className={css.meter} aria-hidden="true">
+              <div
+                style={{ transform: "scaleX(" + plan.total / budget + ")" }}
+              />
             </div>
-            <small aria-live="polite">
+            <small aria-live="polite" aria-atomic="true">
+              <span className="sr-only">
+                {text("option")}
+                {String.fromCharCode(65 + plans.indexOf(plan))} ·{" "}
+                {format(plan.total)} ·{" "}
+              </span>
               {text("left")}{" "}
               {format(Math.round((budget - plan.total) * 100) / 100)}
             </small>
@@ -545,7 +623,7 @@ function Workspace({
             )}
             {saved ? (
               <Link href={"/saved?market=" + market}>
-                <a className={css.save}>
+                <a className={css.save} data-saved="true">
                   <Icon name="check" size={17} />
                   {text("saved")}
                   <Icon name="right" size={16} />

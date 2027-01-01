@@ -336,19 +336,21 @@ export default function RoomScan({
                         strokeWidth="2"
                       />
                       <path
-                        d={
+                        d="M12 12H80V62"
+                        strokeDasharray="118"
+                        strokeDashoffset={
                           display.count >= 2
-                            ? "M12 12H80V62"
+                            ? 0
                             : display.count === 1
-                            ? "M12 12H80"
-                            : ""
+                            ? 50
+                            : 118
                         }
                         stroke="#0957c6"
                         strokeWidth="3"
                         fill="none"
                       />
                       {pins.slice(0, 3).map(([x, y], i) => (
-                        <g key={i}>
+                        <g key={i} data-done={i < display.count}>
                           <circle
                             cx={x}
                             cy={y}

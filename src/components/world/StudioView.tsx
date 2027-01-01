@@ -7,6 +7,7 @@ import { studioText } from "@/studioText";
 import { analyzeRoom, RoomAnalysis } from "@/studioVision";
 import type { createStudio } from "@/studioRenderer";
 import css from "@/styles/studio.module.css";
+import motion from "@/styles/studioPlacement.module.css";
 import { Icon } from "./Icon";
 
 export type Photo = RoomAnalysis & { url: string; aspect: number };
@@ -52,10 +53,12 @@ export function Model({
   room,
   layout,
   fail,
-}: { fail: () => void } & SceneProps) {
+  active,
+}: { fail: () => void; active: boolean } & SceneProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [scene, setScene] = useState<Camera>();
   const [ready, setReady] = useState(false);
+  const rendered = useRef<Placement[]>();
   const { locale, t } = useLocale();
   const text = studioText(locale);
   useEffect(() => {
@@ -65,6 +68,7 @@ export function Model({
       .then(({ createStudio }) => {
         if (disposed || !canvas.current) return;
         view = createStudio(canvas.current, room, room === sampleRoom, fail);
+        rendered.current = undefined;
         setScene(view);
       })
       .catch(() => {
@@ -76,19 +80,27 @@ export function Model({
     };
   }, [room, fail]);
   useEffect(() => {
-    if (!scene) return;
-    setReady(false);
-    scene.update(layout, () => setReady(true));
-  }, [scene, layout]);
+    // Keep the current lens and scene when exploring the plan. Only redraw
+    // edited placements when the canvas is visible again.
+    if (!scene || !active || rendered.current === layout) return;
+    rendered.current = layout;
+    const timer = window.setTimeout(() => setReady(false), 180);
+    scene.update(layout, () => {
+      window.clearTimeout(timer);
+      setReady(true);
+    });
+    return () => window.clearTimeout(timer);
+  }, [scene, layout, active]);
   return (
     <>
       <canvas ref={canvas} className={css.model} aria-label={t("roomStudio")} />
-      <div className={css.guide}>
+      <div className={css.guide} data-busy={!ready} role="status">
         <Icon name="orbit" size={17} />
         {ready ? text("orbit") : t("loading")}
       </div>
       <button
         className={css.corner}
+        tabIndex={active ? 0 : -1}
         aria-label={text("reset")}
         onClick={() => scene?.reset()}
       >
@@ -99,11 +111,29 @@ export function Model({
 }
 
 type Delta = { x: number; y: number };
+const arrowKeys = "ArrowUp ArrowDown ArrowLeft ArrowRight";
+function nudge(e: React.KeyboardEvent): Delta | undefined {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const step = e.shiftKey ? 10 : 1;
+  switch (e.key) {
+    case "ArrowUp":
+      return { x: 0, y: -step };
+    case "ArrowDown":
+      return { x: 0, y: step };
+    case "ArrowLeft":
+      return { x: -step, y: 0 };
+    case "ArrowRight":
+      return { x: step, y: 0 };
+  }
+}
+
 function useDrag() {
   const drag = useRef<{ x: number; y: number; id: number }>();
   function start(e: Touch, x: number, y: number) {
+    if (!e.isPrimary || e.button !== 0 || drag.current) return false;
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { id: e.pointerId, x: e.clientX - x, y: e.clientY - y };
+    return true;
   }
   function point(e: Touch): Delta | undefined {
     if (
@@ -114,7 +144,37 @@ function useDrag() {
       return;
     return { x: e.clientX - drag.current.x, y: e.clientY - drag.current.y };
   }
-  return { start, point };
+  function end(e: Touch) {
+    if (drag.current?.id === e.pointerId) drag.current = undefined;
+  }
+  return {
+    start,
+    point,
+    events: {
+      onPointerUp: end,
+      onPointerCancel: end,
+      onLostPointerCapture: end,
+    },
+  };
+}
+
+function Grip() {
+  return (
+    <span className={motion.grip} aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        width="16"
+        height="16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M3 12h18M12 3v18M6 9l-3 3 3 3m12-6 3 3-3 3M9 6l3-3 3 3M9 18l3 3 3-3" />
+      </svg>
+    </span>
+  );
 }
 const clamp = (val: number, low: number, high: number) =>
   Math.max(low, Math.min(high, val));
@@ -146,10 +206,49 @@ export function Floor({
   const [selected, select] = useState(0);
   const [error, warn] = useState(false);
   const drag = useDrag();
+  const faces = useRef<(HTMLSpanElement | null)[]>([]);
+  const turn = useRef<Animation>();
+  const [keyboard, setKeyboard] = useState(false);
   function replace(i: number, next: Placement) {
     const ok = fitsAt(room, next, layout);
     warn(!ok);
-    if (ok) change(layout.map((p, j) => (j === i ? next : p)));
+    if (ok) {
+      turn.current?.cancel();
+      change(layout.map((p, j) => (j === i ? next : p)));
+    }
+    return ok;
+  }
+  function rotate(i: number) {
+    const p = layout[i];
+    const face = faces.current[i];
+    const next = { ...p, w: p.d, d: p.w, turn: (p.turn + 1) % 4 };
+    let start = -p.turn * 90;
+    // A second tap can arrive before a previous quarter turn settles.
+    // Continue from the visible angle, unwrapped in the same direction.
+    if (face && turn.current?.playState === "running") {
+      const pose = new DOMMatrix(getComputedStyle(face).transform);
+      const angle = (Math.atan2(pose.b, pose.a) * 180) / Math.PI;
+      const remaining = (angle - start + 360) % 360;
+      if (remaining < 180) start += remaining;
+    }
+    if (
+      !replace(i, next) ||
+      !face?.animate ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    // The hit box is always the final size. Pivot the artwork about its
+    // centre, including on turn 3 → 0. Skip sweeping through nearby objects.
+    const diagonal = Math.hypot(p.w, p.d);
+    const clear = fitsAt(room, { ...p, w: diagonal, d: diagonal }, layout);
+    turn.current = face.animate(
+      clear
+        ? [start, -(p.turn + 1) * 90].map((degrees) => ({
+            transform: "rotate(" + degrees + "deg)",
+          }))
+        : [{ opacity: 0.55 }, { opacity: 1 }],
+      { duration: clear ? 210 : 130, easing: "cubic-bezier(.22,.8,.3,1)" }
+    );
   }
   const active = layout[selected];
   return (
@@ -171,28 +270,42 @@ export function Floor({
             return (
               <button
                 key={p.piece.model}
-                className={css.footprint}
+                type="button"
+                className={css.footprint + " " + motion.tile}
                 aria-label={p.piece.product.name}
                 aria-pressed={selected === i}
+                aria-keyshortcuts={arrowKeys + " R"}
+                data-blocked={selected === i && error}
                 style={{
                   width: (p.w * width) / room.w,
                   height: (p.d * height) / room.d,
                   left: (p.x * width) / room.w,
                   top: (p.z * height) / room.d,
                 }}
-                onClick={() => select(i)}
-                onPointerDown={(e) => {
+                {...drag.events}
+                onFocus={(e) => {
                   select(i);
                   warn(false);
-                  drag.start(
-                    e,
-                    (p.x * width) / room.w,
-                    (p.z * height) / room.d
-                  );
+                  setKeyboard(e.currentTarget.matches(":focus-visible"));
+                }}
+                onClick={() => select(i)}
+                onPointerDown={(e) => {
+                  if (
+                    !drag.start(
+                      e,
+                      (p.x * width) / room.w,
+                      (p.z * height) / room.d
+                    )
+                  )
+                    return;
+                  turn.current?.cancel();
+                  select(i);
+                  setKeyboard(false);
+                  warn(false);
                 }}
                 onPointerMove={(e) => {
                   const pt = drag.point(e);
-                  if (!pt) return;
+                  if (!pt || !width) return;
                   replace(i, {
                     ...p,
                     x: clamp(
@@ -208,30 +321,40 @@ export function Floor({
                   });
                 }}
                 onKeyDown={(e) => {
-                  const delta: Record<string, number[]> = {
-                    ArrowUp: [0, -1],
-                    ArrowDown: [0, 1],
-                    ArrowLeft: [-1, 0],
-                    ArrowRight: [1, 0],
-                  };
-                  if (!delta[e.key]) return;
+                  const delta = nudge(e);
+                  const spin =
+                    !e.ctrlKey &&
+                    !e.metaKey &&
+                    !e.altKey &&
+                    e.key.toLowerCase() === "r";
+                  if (!delta && !spin) return;
                   e.preventDefault();
                   select(i);
-                  const [dx, dz] = delta[e.key];
-                  replace(i, { ...p, x: p.x + dx, z: p.z + dz });
+                  setKeyboard(true);
+                  if (delta)
+                    replace(i, { ...p, x: p.x + delta.x, z: p.z + delta.y });
+                  else if (!e.repeat) rotate(i);
                 }}
               >
-                <img
-                  src={pieceImage(p.piece.model)}
-                  draggable={false}
-                  alt=""
+                <span
+                  className={motion.face}
+                  ref={(el) => {
+                    faces.current[i] = el;
+                  }}
                   style={{
                     transform: "rotate(" + -p.turn * 90 + "deg)",
-                    width: ((width * size.w) / room.w) * 0.88,
-                    height: ((height * size.d) / room.d) * 0.88,
+                    width: (width * size.w) / room.w,
+                    height: (height * size.d) / room.d,
                   }}
-                />
-                <i style={{ transform: "rotate(" + -p.turn * 90 + "deg)" }} />
+                >
+                  <img
+                    src={pieceImage(p.piece.model)}
+                    draggable={false}
+                    alt=""
+                  />
+                  <i />
+                  <Grip />
+                </span>
               </button>
             );
           })}
@@ -239,17 +362,18 @@ export function Floor({
       </div>
       {active && (
         <div className={css.floorTools}>
-          <span role="status">{error ? text("clash") : text("move")}</span>
-          <button
-            onClick={() =>
-              replace(selected, {
-                ...active,
-                w: active.d,
-                d: active.w,
-                turn: (active.turn + 1) % 4,
-              })
-            }
-          >
+          <span role="status" className={error ? motion.warning : undefined}>
+            {error ? (
+              text("clash")
+            ) : keyboard ? (
+              <>
+                ↔ {active.x} · ↕ {active.z} cm · {active.turn * 90}°
+              </>
+            ) : (
+              text("move")
+            )}
+          </span>
+          <button type="button" onClick={() => rotate(selected)}>
             {text("rotate")}
           </button>
         </div>
@@ -257,6 +381,8 @@ export function Floor({
       <button
         className={css.corner}
         onClick={() => {
+          turn.current?.cancel();
+          setKeyboard(false);
           warn(false);
           reset();
         }}
@@ -268,19 +394,24 @@ export function Floor({
   );
 }
 
+export type PhotoEdits = { scale: number; moved: Record<string, Delta> };
 export function Montage({
   photo,
+  edits = { scale: 100, moved: {} },
+  change,
   layout,
   remove,
 }: {
   photo: Photo;
+  edits?: PhotoEdits;
+  change: (next?: PhotoEdits) => void;
   layout: Placement[];
   remove: () => void;
 }) {
   const { locale } = useLocale();
   const text = studioText(locale);
-  const [scale, resize] = useState(100);
-  const [moved, move] = useState<Record<string, Delta>>({});
+  const { scale, moved } = edits;
+  const [selected, select] = useState<string>();
   const { frame, width, height } = useFrame(photo.aspect);
   const drag = useDrag();
   // The photo is never treated as metric. The relative furniture sizes use
@@ -302,6 +433,14 @@ export function Montage({
     ) *
       scale) /
     100;
+  function position(id: string, x: number, y: number, w: number, h: number) {
+    if (!width || !height) return;
+    const point = {
+      x: clamp(x, w / 2, width - w / 2) / width,
+      y: clamp(y, h, height) / height,
+    };
+    change({ scale, moved: { ...moved, [id]: point } });
+  }
   let left = clamp(
     photo.centerX * width - (total * factor) / 2,
     width * 0.03,
@@ -311,7 +450,16 @@ export function Montage({
     <div className={css.montage}>
       <div className={css.frame} ref={frame}>
         <div
-          style={{ width, height, position: "relative", overflow: "hidden" }}
+          style={{
+            width,
+            height,
+            position: "relative",
+            overflow: "hidden",
+            isolation: "isolate",
+          }}
+          onPointerDown={(e) => {
+            if (e.target instanceof HTMLImageElement) select(undefined);
+          }}
         >
           <img
             draggable={false}
@@ -325,8 +473,8 @@ export function Montage({
             : pieces
           ).map(({ piece, w, h }) => {
             const id = piece.model,
-              px = w * factor,
-              py = h * factor;
+              px = Math.min(width, w * factor),
+              py = Math.min(height, h * factor);
             const x = clamp(
               moved[id] ? moved[id].x * width : left + px / 2,
               px / 2,
@@ -348,24 +496,40 @@ export function Montage({
             return (
               <button
                 key={id}
-                className={css.cutout}
+                type="button"
+                className={css.cutout + " " + motion.photo}
                 title={piece.product.name}
                 aria-label={piece.product.name}
-                style={{ width: px, left: x, top: y }}
-                onPointerDown={(e) => drag.start(e, x, y)}
+                aria-pressed={selected === id}
+                aria-keyshortcuts={arrowKeys}
+                style={{
+                  width: px,
+                  height: py,
+                  left: x,
+                  top: y,
+                  zIndex:
+                    selected === id ? Math.ceil(height) + 1 : Math.round(y),
+                }}
+                {...drag.events}
+                onFocus={() => select(id)}
+                onClick={() => select(id)}
+                onPointerDown={(e) => {
+                  if (drag.start(e, x, y)) select(id);
+                }}
                 onPointerMove={(e) => {
                   const pt = drag.point(e);
-                  if (pt)
-                    move({
-                      ...moved,
-                      [id]: {
-                        x: clamp(pt.x / width, 0, 1),
-                        y: clamp(pt.y / height, 0, 1),
-                      },
-                    });
+                  if (pt) position(id, pt.x, pt.y, px, py);
+                }}
+                onKeyDown={(e) => {
+                  const delta = nudge(e);
+                  if (!delta) return;
+                  e.preventDefault();
+                  select(id);
+                  position(id, x + delta.x, y + delta.y, px, py);
                 }}
               >
                 <img src={pieceImage(id)} draggable={false} alt="" />
+                <Grip />
               </button>
             );
           })}
@@ -379,13 +543,13 @@ export function Montage({
             value={scale}
             min="45"
             max="140"
-            onChange={(e) => resize(+e.target.value)}
+            onChange={(e) => change({ moved, scale: +e.target.value })}
           />
         </label>
         <button
           onClick={() => {
-            resize(100);
-            move({});
+            select(undefined);
+            change();
           }}
           aria-label={text("reset")}
         >

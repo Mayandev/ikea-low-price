@@ -20,14 +20,6 @@
   top: 0;
   background: url("/discover-room.webp") no-repeat center / contain;
 }
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .discovery-room {
-    transition: transform 240ms ease-out;
-  }
-  .discovery-room:hover {
-    transform: translateY(-3px);
-  }
-}
 .discovery-heading strong {
   display: flex;
   align-items: center;
@@ -198,6 +190,10 @@
 .discovery .load-more:is(:hover, :focus-visible) {
   background: var(--blue);
 }
+.discovery :is(.load-more, .results-line button):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
 
 @media (max-width: 1190px) {
   .discovery-banner {
@@ -347,6 +343,20 @@
   .cats {
     scroll-behavior: smooth;
   }
+  .discovery .controls :is(.cats button, .fit-trigger, .sort, .series-toggle),
+  .discovery .budget-picker :is(a, button),
+  .discovery .load-more {
+    transition: background-color 140ms ease-out, border-color 140ms ease-out,
+      color 140ms ease-out, transform 140ms ease-out;
+  }
+  .discovery
+    .controls
+    :is(.cats button, .fit-trigger, .sort, .series-toggle):active,
+  .discovery .budget-picker :is(a, button):active,
+  .discovery .load-more:active {
+    transform: translateY(1px);
+    transition-duration: 70ms;
+  }
 }
 @media (min-width: 1041px) and (max-height: 820px) {
   .discovery .top-line {
@@ -382,9 +392,43 @@
   font-size: 13px;
   font-weight: 700;
 }
-.discovery-room:hover span {
+.discovery-room:focus-visible {
+  outline: none;
+}
+.discovery-room:focus-visible span {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.discovery-room:is(:focus-visible, :active) span {
   background: #ffda1a;
   color: #10243a;
+}
+@media (hover: hover) and (pointer: fine) {
+  .discovery-room:hover span {
+    background: #ffda1a;
+    color: #10243a;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .discovery-room span {
+    transition: background-color 160ms ease-out, color 160ms ease-out,
+      transform 160ms ease-out;
+  }
+  .discovery-room span svg:last-child {
+    transition: transform 180ms ease-out;
+  }
+  .discovery-room:focus-visible span svg:last-child {
+    transform: translateX(3px);
+  }
+  .discovery-room:active span {
+    transform: scale(0.97);
+    transition-duration: 75ms;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .discovery-room:hover span svg:last-child {
+    transform: translateX(3px);
+  }
 }
 @media (max-width: 960px) {
   .discovery-room {

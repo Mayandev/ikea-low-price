@@ -59,15 +59,74 @@ function poster(c) {
 }
 function release(node) {
   const materials = new Set();
+  const textures = new Set();
   node.traverse((child) => {
     child.geometry?.dispose();
     if (child.material)
       [child.material].flat().forEach((m) => materials.add(m));
   });
   for (const mat of materials) {
-    for (const v of Object.values(mat)) if (v?.isTexture) v.dispose();
+    for (const v of Object.values(mat)) if (v?.isTexture) textures.add(v);
     mat.dispose();
   }
+  for (const texture of textures) {
+    texture.dispose();
+    texture.image?.close?.();
+  }
+}
+
+// One short-lived frame loop for all changes. Switching to reduced motion
+// finishes even a delayed entrance immediately, without waiting for a frame.
+function motion(draw) {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const running = new Map();
+  let frame;
+  function tick(now) {
+    frame = undefined;
+    for (const [key, action] of running) {
+      action.start ??= now + action.delay;
+      const t = reduced.matches
+        ? 1
+        : T.MathUtils.clamp((now - action.start) / 340, 0, 1);
+      action.apply(t * t * (3 - 2 * t));
+      if (t === 1) running.delete(key);
+    }
+    draw();
+    if (running.size) frame = requestAnimationFrame(tick);
+  }
+  function stop(key) {
+    running.delete(key);
+    if (!running.size && frame !== undefined) {
+      cancelAnimationFrame(frame);
+      frame = undefined;
+    }
+  }
+  function play(key, apply, delay = 0) {
+    if (reduced.matches) {
+      stop(key);
+      apply(1);
+      return;
+    }
+    apply(0);
+    running.set(key, { apply, delay });
+    frame ??= requestAnimationFrame(tick);
+  }
+  function finish() {
+    if (reduced.matches && running.size) {
+      cancelAnimationFrame(frame);
+      tick(0);
+    }
+  }
+  reduced.addEventListener("change", finish);
+  return {
+    play,
+    stop,
+    dispose() {
+      reduced.removeEventListener("change", finish);
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      running.clear();
+    },
+  };
 }
 
 export function createStudio(canvas, room, sample, onFailure) {
@@ -234,6 +293,7 @@ export function createStudio(canvas, room, sample, onFailure) {
     o.rotation.x = -Math.PI / 2;
     o.position.set(x, base, z);
     parent.add(o);
+    return o;
   }
   shade(scene, 0, 0, w * 1.65, d * 1.65, 0.25, -0.12);
   // A static scene only needs new shadows when pieces change.
@@ -244,102 +304,180 @@ export function createStudio(canvas, room, sample, onFailure) {
     wall.visible = camera.position.z > 0;
     renderer.render(scene, camera);
   };
-  function reset() {
-    const ratio = canvas.clientWidth / Math.max(1, canvas.clientHeight);
-    controls.target.set(0, h * 0.47, 0);
-    camera.position
-      .set(0.68, 0.93, 1.6)
-      .normalize()
-      .multiplyScalar(radius * 3)
-      .add(controls.target);
-    camera.zoom = 1;
-    camera.lookAt(controls.target);
-    camera.updateMatrixWorld();
-    const box = new T.Box3();
-    for (const x of [-w / 2, w / 2])
-      for (const y of [-0.14, h])
-        for (const z of [-d / 2, d / 2])
-          box.expandByPoint(
-            new T.Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse)
-          );
-    const size = box.getSize(new T.Vector3());
+  const animation = motion(draw);
+  let disposed = false;
+  controls.target.set(0, h * 0.47, 0);
+  const home = new T.Vector3(0.68, 0.93, 1.6)
+    .normalize()
+    .multiplyScalar(radius * 3);
+  camera.position.copy(home).add(controls.target);
+  controls.update();
+  camera.updateMatrixWorld();
+
+  // Frame the room once in its home orientation. Resizing the viewport
+  // should preserve the user's orbit and zoom, even mid-transition.
+  const box = new T.Box3();
+  for (const x of [-w / 2, w / 2])
+    for (const y of [-0.14, h])
+      for (const z of [-d / 2, d / 2])
+        box.expandByPoint(
+          new T.Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse)
+        );
+  const size = box.getSize(new T.Vector3());
+  function resize() {
+    const { clientWidth, clientHeight } = canvas;
+    if (disposed || !clientWidth || !clientHeight) return;
+    renderer.setSize(clientWidth, clientHeight, false);
+    const ratio = clientWidth / clientHeight;
     const height = Math.max(size.y * 1.06, (size.x * 1.13) / ratio);
     camera.top = height / 2;
     camera.bottom = -height / 2;
     camera.left = (-ratio * height) / 2;
     camera.right = (ratio * height) / 2;
     camera.updateProjectionMatrix();
-    controls.update();
     draw();
   }
-  const resize = () => {
-    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-    reset();
-  };
+  function reset() {
+    if (disposed) return;
+    const offset = camera.position.clone().sub(controls.target);
+    const zoom = camera.zoom;
+    if (offset.distanceToSquared(home) < 1e-10 && zoom === 1) return;
+    const from = new T.Spherical().setFromVector3(offset);
+    const to = new T.Spherical().setFromVector3(home);
+    animation.play(camera, (t) => {
+      camera.position
+        .setFromSphericalCoords(
+          to.radius,
+          T.MathUtils.lerp(from.phi, to.phi, t),
+          T.MathUtils.lerp(from.theta, to.theta, t)
+        )
+        .add(controls.target);
+      camera.zoom = zoom ** (1 - t);
+      camera.lookAt(controls.target);
+      camera.updateProjectionMatrix();
+    });
+    draw();
+  }
+  const interrupt = () => animation.stop(camera);
+  controls.addEventListener("start", interrupt);
   controls.addEventListener("change", draw);
   canvas.addEventListener("webglcontextlost", onFailure);
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   resize();
+
   let generation = 0;
   const loader = new GLTFLoader();
-  const pieces = new T.Group();
-  scene.add(pieces);
-  function update(placements, ready) {
-    const current = ++generation;
-    release(pieces);
-    pieces.clear();
-    renderer.shadowMap.needsUpdate = true;
-    draw();
-    let count = placements.length;
-    if (!count) ready();
-    for (const p of placements) {
-      loader.load(
-        "/ar/models/" + p.piece.model + ".glb",
-        ({ scene: object }) => {
-          if (generation !== current) return release(object);
-          const bounds = new T.Box3().setFromObject(object);
-          const mid = bounds.getCenter(new T.Vector3());
-          const ext = bounds.getSize(new T.Vector3());
-          const size = p.piece.product.size;
-          const wrap = new T.Group();
-          wrap.add(object);
-          object.position.sub(new T.Vector3(mid.x, bounds.min.y, mid.z));
-          wrap.scale.set(
-            size.w / (ext.x * 100),
-            size.h / (ext.y * 100),
-            size.d / (ext.z * 100)
-          );
-          wrap.rotation.y = (p.turn * Math.PI) / 2;
-          const x = p.x / 100 - w / 2,
-            z = p.z / 100 - d / 2;
-          wrap.position.set(x, 0.006, z);
-          object.traverse((child) => {
-            if (child.isMesh) {
-              child.castShadow = true;
-              child.receiveShadow = true;
-            }
-          });
-          pieces.add(wrap);
-          shade(pieces, x, z, p.w * 0.016, p.d * 0.016, 0.38, 0.007);
-          if (!--count) {
-            renderer.shadowMap.needsUpdate = true;
-            draw();
-            ready();
+  // The pool holds only the visible arrangement and the next request.
+  // Each article owns its meshes and ground shadow, including while moving.
+  const pool = new Map();
+  function acquire({ piece: { product, model } }) {
+    const id = product.id;
+    if (pool.has(id)) return pool.get(id).loaded;
+    const group = new T.Group();
+    const item = { group };
+    pool.set(id, item);
+    item.loaded = loader
+      .loadAsync("/ar/models/" + model + ".glb")
+      .then(({ scene: object }) => {
+        if (pool.get(id) !== item) return release(object);
+        const bounds = new T.Box3().setFromObject(object);
+        const mid = bounds.getCenter(new T.Vector3());
+        const ext = bounds.getSize(new T.Vector3());
+        const { w, d, h } = product.size;
+        const wrap = new T.Group();
+        wrap.add(object);
+        object.position.sub(new T.Vector3(mid.x, bounds.min.y, mid.z));
+        wrap.scale.set(w / (ext.x * 100), h / (ext.y * 100), d / (ext.z * 100));
+        object.traverse((child) => {
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
           }
-        },
-        undefined,
-        () => {
-          if (generation === current) onFailure();
-        }
-      );
+        });
+        group.add(wrap);
+        item.wrap = wrap;
+        item.shadow = shade(group, 0, 0, w * 0.016, d * 0.016, 0.38, 0.007);
+        return item;
+      });
+    return item.loaded;
+  }
+  function prune(wanted, keepVisible = false) {
+    for (const [id, { group }] of pool) {
+      if (wanted.has(id) || (keepVisible && group.parent)) continue;
+      pool.delete(id);
+      animation.stop(group);
+      group.removeFromParent();
+      release(group);
     }
   }
+  function place(item, { x, z, turn }, delay) {
+    const { group, wrap, shadow, target } = item;
+    if (target && target.x === x && target.z === z && target.turn === turn)
+      return;
+    item.target = { x, z, turn };
+    const end = new T.Vector3(x / 100 - w / 2, 0, z / 100 - d / 2);
+    const angle = (turn * Math.PI) / 2;
+    const fresh = !group.parent;
+    const start = fresh ? end : group.position.clone();
+    const yaw = fresh ? angle : group.rotation.y;
+    const arc = Math.atan2(Math.sin(angle - yaw), Math.cos(angle - yaw));
+    // A new piece settles from just above the floor. A retained piece
+    // continues from its actual pose, even if a previous move was interrupted.
+    const lift = fresh ? 0.09 : wrap.position.y - 0.006;
+    if (fresh) scene.add(group);
+    animation.play(
+      group,
+      (t) => {
+        group.position.lerpVectors(start, end, t);
+        group.rotation.y = yaw + arc * t;
+        const above = lift * (1 - t);
+        wrap.position.y = 0.006 + above;
+        group.scale.setScalar(1 - above * 0.4);
+        shadow.material.opacity = 0.38 - above * 2;
+        renderer.shadowMap.needsUpdate = true;
+      },
+      fresh ? delay : 0
+    );
+  }
+  function update(placements, ready) {
+    if (disposed) return;
+    const current = ++generation;
+    const wanted = new Set(placements.map((p) => p.piece.product.id));
+    prune(wanted, true);
+    Promise.all(placements.map(acquire)).then(
+      (items) => {
+        if (generation !== current) return;
+        // Swap only once the complete arrangement can be drawn.
+        prune(wanted);
+        let delay = 0;
+        items.forEach((item, i) => {
+          const fresh = !item.group.parent;
+          place(item, placements[i], delay);
+          if (fresh) delay += 45;
+        });
+        renderer.shadowMap.needsUpdate = true;
+        draw();
+        ready();
+      },
+      () => {
+        if (generation !== current) return;
+        prune(new Set(), true);
+        onFailure();
+      }
+    );
+  }
   function dispose() {
+    if (disposed) return;
+    disposed = true;
     generation++;
     canvas.removeEventListener("webglcontextlost", onFailure);
     observer.disconnect();
+    controls.removeEventListener("start", interrupt);
+    controls.removeEventListener("change", draw);
     controls.dispose();
+    prune(new Set());
+    animation.dispose();
     release(scene);
     sun.shadow.dispose();
     renderer.dispose();

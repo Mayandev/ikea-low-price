@@ -23,6 +23,13 @@ const copy = {
   photoTab: ["照片", "Photo", "写真", "Foto"],
   floor: ["平面", "Plan", "平面図", "Grundriss"],
   room: ["房间尺寸", "Room size", "部屋の寸法", "Raummaße"],
+  area: ["地面面积", "Floor area", "床面積", "Grundfläche"],
+  scanHelp: [
+    "如何扫描房间？",
+    "How to scan a room",
+    "部屋のスキャン方法",
+    "Raum scannen – so geht’s",
+  ],
   demo: ["示例房间", "Sample room", "サンプル", "Beispielraum"],
   scan: ["扫描尺寸", "Scanned size", "スキャン寸法", "Scanmaße"],
   width: ["宽", "Width", "幅", "Breite"],
@@ -129,6 +136,7 @@ const copy = {
   dining: ["用餐区", "Dining", "食事", "Essen"],
   storage: ["收纳区", "Storage", "収納", "Ordnung"],
   budget: ["总预算", "Budget", "予算", "Budget"],
+  undo: ["上一批", "Go back", "前の候補", "Zurück"],
   shuffle: [
     "换一批搭配",
     "Shuffle sets",

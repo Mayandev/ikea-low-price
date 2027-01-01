@@ -34,6 +34,11 @@
 }
 .discovery .product-grid .save[aria-pressed="true"] {
   color: #ce2a45;
+  background: #fff4f6;
+  border-color: #f6d3da;
+}
+.discovery .product-grid .save[aria-pressed="false"] svg {
+  fill: transparent;
 }
 .discovery .product-grid .product-title {
   margin: 14px 0 0;
@@ -98,6 +103,9 @@
 .discovery .product-grid .product-card > a {
   border-radius: var(--card-radius) var(--card-radius) 4px 4px;
 }
+.discovery .product-grid .product-card > a:focus-visible h3 {
+  color: var(--blue);
+}
 .discovery .product-grid .series-tile {
   position: relative;
 }
@@ -138,6 +146,33 @@
     opacity: 1;
   }
 }
+@media (hover: none) {
+  .discovery .product-grid .save[aria-pressed="false"] {
+    color: var(--ink);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .discovery .product-grid :is(.save, .tile-history a, .series-options button) {
+    transition: color 140ms ease-out, background-color 140ms ease-out,
+      border-color 140ms ease-out;
+  }
+  .discovery .product-grid .series-caption {
+    transition: opacity 140ms ease-out;
+  }
+  /* Only the heart moves, so the full touch target stays in place. */
+  .discovery .product-grid .save svg {
+    transform-origin: center;
+    transition: fill 140ms ease-out,
+      transform 210ms cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+  .discovery .product-grid .save[aria-pressed="true"] svg {
+    transform: scale(1.06);
+  }
+  .discovery .product-grid .save:active svg {
+    transform: scale(0.8);
+    transition: transform 70ms ease-out;
+  }
+}
 @media (prefers-reduced-motion: reduce), (hover: none) {
   .discovery .product-grid .photo img {
     transform: none;
@@ -167,6 +202,9 @@
     right: 7px;
     width: 31px;
     height: 31px;
+  }
+  .discovery .product-grid .save::before {
+    inset: -7px;
   }
   .discovery .product-grid .product-title {
     margin-top: 10px;

@@ -7,6 +7,59 @@ import css from "@/styles/studio.module.css";
 import { Icon } from "./Icon";
 
 export type RoomInput = { size: Size; source?: "unsupported" | "scan" };
+
+function RoomPreview({ size }: { size: Size }) {
+  const { locale } = useLocale();
+  const { w, d } = size;
+  const floor = validRoom({ w, d, h: 100 });
+  const h = validRoom(size) ? size.h : 0;
+  // Project each unit square onto the same isometric axes. Keep a fixed
+  // viewport while editing, including floor scans with no height yet.
+  const scale = Math.min(104 / (0.87 * (w + d)), 68 / (0.38 * (w + d) + h));
+  const u = [0.87 * w * scale, 0.38 * w * scale];
+  const v = [-0.87 * d * scale, 0.38 * d * scale];
+  const up = [0, -h * scale];
+  const x = 60 - (u[0] + v[0]) / 2;
+  const y = 40 - (u[1] + v[1] + up[1]) / 2;
+  function face(a: number[], b: number[], fill: string) {
+    return (
+      <rect
+        width="1"
+        height="1"
+        vectorEffect="non-scaling-stroke"
+        fill={fill}
+        style={{ transform: "matrix(" + [...a, ...b, x, y].join(",") + ")" }}
+      />
+    );
+  }
+  return (
+    <div className={css.summary}>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 120 80"
+        stroke="#4b74ad"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      >
+        {floor && h > 0 && face(v, up, "#d8e8ff")}
+        {floor && h > 0 && face(u, up, "#bad4fa")}
+        {floor && face(u, v, "#fff")}
+      </svg>
+      <div>
+        {studioText(locale)("area")}
+        <strong>
+          {floor
+            ? ((w * d) / 10000).toLocaleString(locale, {
+                maximumFractionDigits: 2,
+              })
+            : "—"}{" "}
+          m²
+        </strong>
+      </div>
+    </div>
+  );
+}
+
 export default function RoomSize({
   input,
   apply,
@@ -65,6 +118,7 @@ export default function RoomSize({
           if (validRoom(size) && !error) apply(size, scan);
         }}
       >
+        <RoomPreview size={size} />
         <div className={css.fields}>
           {axes.map((axis) => (
             <label key={axis}>
@@ -89,8 +143,11 @@ export default function RoomSize({
           {text("apply")}
         </button>
       </form>
-      <p>{text("android")}</p>
-      <p>{text("ios")}</p>
+      <details open={input.source === "unsupported" && !scan}>
+        <summary>{text("scanHelp")}</summary>
+        <p>{text("android")}</p>
+        <p>{text("ios")}</p>
+      </details>
       <input
         hidden
         type="file"

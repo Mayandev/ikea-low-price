@@ -109,6 +109,18 @@
     #ebeae4
   );
 }
+.scene,
+.surface {
+  position: absolute;
+  inset: 0;
+}
+.scene[aria-hidden="true"] {
+  opacity: 0;
+  visibility: hidden;
+}
+.scene[aria-hidden="true"] * {
+  pointer-events: none;
+}
 .stage[data-mode="floor"] {
   background: #f1f5fa;
 }
@@ -135,8 +147,24 @@
   pointer-events: auto;
 }
 .switcher {
-  padding: 4px;
-  gap: 2px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  isolation: isolate;
+  position: relative;
+  --pad: 4px;
+  gap: 0;
+  padding: var(--pad);
+}
+.switcher::before {
+  content: "";
+  position: absolute;
+  inset: var(--pad) auto var(--pad) var(--pad);
+  z-index: -1;
+  width: calc((100% - var(--pad) * 2) / var(--views));
+  background: var(--ink);
+  border-radius: 999px;
+  transform: translateX(calc(var(--selected) * 100%));
 }
 .switcher button,
 .sizing,
@@ -151,7 +179,6 @@
 }
 .switcher [aria-pressed="true"] {
   color: white;
-  background: var(--ink);
 }
 .switcher :disabled,
 .primary:disabled {
@@ -206,11 +233,35 @@
   height: 39px;
   justify-content: center;
 }
+/* Keep the budget field still when the empty hint replaces the cards. */
 .choices {
+  min-height: 90px;
   margin-top: 15px;
   gap: 13px;
 }
+.choices[data-empty="true"] {
+  justify-content: center;
+  padding: 12px 18px;
+  border-radius: 14px;
+  color: var(--sub);
+  background: #f3f7fc;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.choices p .link {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  color: var(--blue);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
 .choices button {
+  position: relative;
+  min-width: 0;
   flex: 1;
   justify-content: center;
   gap: 14px;
@@ -328,9 +379,53 @@
   border-radius: 6px;
 }
 .meter div {
+  transform-origin: left;
   background: #15846a;
   height: 100%;
   border-radius: 6px;
+}
+.shuffle {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+.shuffle .primary {
+  margin-bottom: 0;
+  flex: 1;
+}
+.undo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  color: var(--blue);
+  background: #edf4ff;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 14px;
+  gap: 5px;
+}
+.undo:hover {
+  background: #e1eeff;
+}
+.chosen {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--blue);
+  color: white;
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  place-items: center;
+  display: grid;
+  opacity: 0;
+}
+.chosen svg {
+  stroke-width: 3;
+}
+.choices [aria-pressed="true"] .chosen {
+  opacity: 1;
 }
 .panel ul {
   margin: 10px 0 14px;
@@ -379,6 +474,11 @@
   color: var(--ink);
   border: 1.4px solid #263854;
 }
+.save[data-saved="true"] {
+  color: #076a54;
+  background: #eef9f6;
+  border-color: #c3e6dc;
+}
 .save:hover {
   background: #f1f4f9;
 }
@@ -414,6 +514,34 @@
   overflow: auto;
   border-radius: 22px;
   padding: 24px;
+  color: var(--ink);
+}
+.dialog details {
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+.dialog summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  background: #eff5fd;
+  border-radius: 14px;
+  padding: 6px;
+  font-size: 13px;
+  color: #475f7d;
+}
+.summary svg {
+  width: min(120px, 44%);
+}
+.summary strong {
+  display: block;
+  font-size: 23px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
 .dialog::backdrop {
@@ -508,12 +636,7 @@
   justify-content: center;
   transform: translate(-50%, -50%);
   border-radius: 5px;
-  background: #e4ebf2e0;
-  box-shadow: inset 0 0 0 1.5px #899eb9;
-}
-.footprint[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 2px var(--blue);
-  background: #d2e6ff;
+  background: none;
 }
 .footprint img {
   max-width: none;
@@ -608,6 +731,9 @@
   .stage {
     height: clamp(355px, 60vw, 480px);
   }
+  .choices {
+    min-height: 82px;
+  }
   .choices button {
     flex-direction: row;
     gap: 10px;
@@ -662,8 +788,7 @@
     gap: 3px;
   }
   .switcher {
-    gap: 0;
-    padding: 3px;
+    --pad: 3px;
   }
   .switcher button {
     font-size: 12px;
@@ -696,6 +821,7 @@
   .choices {
     gap: 7px;
     margin-top: 9px;
+    min-height: 90px;
   }
   .choices button {
     font-size: 12px;
@@ -745,6 +871,20 @@
     min-height: 57px;
     gap: 3px;
     font-size: 12px;
+  }
+  .shuffle {
+    margin-bottom: 15px;
+  }
+  .shuffle .primary {
+    padding-inline: 10px;
+  }
+  .undo {
+    padding: 0 11px;
+    font-size: 13px;
+  }
+  .chosen {
+    right: -3px;
+    top: -4px;
   }
   .primary {
     margin-bottom: 17px;
@@ -840,5 +980,213 @@
   }
   .photoTools input {
     width: 62px;
+  }
+}
+
+.page button:focus-visible,
+.page a:focus-visible {
+  outline: 3px solid #3477ce;
+  outline-offset: 3px;
+}
+.panel,
+.choices,
+.sizing {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page {
+    --ease: cubic-bezier(0.21, 0.74, 0.24, 1);
+  }
+  .actions button,
+  .pill,
+  .save,
+  .primary,
+  .undo,
+  .corner,
+  .sizing,
+  .choices button,
+  .intents button,
+  .panel li button,
+  .floorTools button,
+  .photoTools button {
+    transition: color 140ms, background-color 160ms, border-color 160ms,
+      box-shadow 150ms, transform 160ms var(--ease);
+  }
+  .actions button:active,
+  .pill:active,
+  .save:active,
+  .undo:active,
+  .primary:enabled:active,
+  .sizing:active,
+  .choices button:active,
+  .intents button:active,
+  .corner:active,
+  .panel li button:active,
+  .floorTools button:active,
+  .photoTools button:active {
+    transition-duration: 70ms;
+    transform: scale(0.97);
+  }
+  .switcher::before {
+    transition: transform 220ms var(--ease);
+  }
+  .switcher button {
+    transition: color 140ms;
+  }
+  .scene {
+    transition: opacity 195ms var(--ease);
+  }
+  .scene[aria-hidden="true"] {
+    transition: opacity 130ms ease-out, visibility 0ms 130ms;
+  }
+  .surface:not([hidden]) {
+    animation: enterView 215ms var(--ease);
+  }
+  .scene[aria-hidden="false"] .guide[data-busy="true"] svg {
+    animation: load 1.1s linear infinite;
+  }
+  .actions [aria-busy="true"] svg {
+    animation: confirm 300ms var(--ease);
+  }
+  .corner:active svg {
+    transform: rotate(-35deg);
+  }
+  .corner svg {
+    transition: transform 200ms var(--ease);
+  }
+  .meter div {
+    transition: transform 330ms var(--ease);
+  }
+  .choices [aria-pressed="true"] .chosen,
+  .panel li button[aria-pressed="true"] svg {
+    animation: confirm 245ms var(--ease);
+  }
+  .shuffle[data-updated="true"] .primary svg {
+    animation: shuffled 300ms var(--ease);
+  }
+  .row :global(.price-tag) {
+    animation: amountChange 200ms var(--ease);
+  }
+  .palette i,
+  .panel li a,
+  .mini,
+  .undo,
+  .panel p[role="status"] {
+    animation: enterItem 200ms var(--ease) backwards;
+  }
+  .panel li:nth-child(2) a,
+  .choices button:nth-child(2) .mini,
+  .palette i:nth-child(2) {
+    animation-delay: 35ms;
+  }
+  .panel li:nth-child(3) a,
+  .choices button:nth-child(3) .mini,
+  .palette i:nth-child(n + 3) {
+    animation-delay: 65ms;
+  }
+  .save[data-saved="true"] svg:first-child path {
+    stroke-dasharray: 24;
+    animation: check 290ms var(--ease);
+  }
+  .summary rect {
+    transition: transform 220ms var(--ease);
+  }
+  .dialog[open] {
+    animation: enterDialog 210ms var(--ease);
+  }
+  .dialog[open]::backdrop {
+    animation: shade 160ms ease-out;
+  }
+  .dialog p[role="status"] {
+    animation: enterItem 190ms var(--ease);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .choices button[aria-pressed="false"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px #2a4a7510;
+  }
+  .intents button svg,
+  .panel li a img,
+  .save svg:last-child,
+  .undo svg {
+    transition: transform 165ms var(--ease);
+  }
+  .intents button:hover svg {
+    transform: translateY(-2px);
+  }
+  .panel li a:hover img {
+    transform: scale(1.055);
+  }
+  .save[data-saved="true"]:hover svg:last-child {
+    transform: translateX(3px);
+  }
+  .undo:hover svg {
+    transform: translateX(-2px);
+  }
+}
+@keyframes enterItem {
+  from {
+    opacity: 0.25;
+    transform: translateY(5px);
+  }
+}
+@keyframes enterView {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes enterDialog {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.988);
+  }
+}
+@keyframes shade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes check {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+@keyframes confirm {
+  from {
+    transform: scale(0.68);
+  }
+  58% {
+    transform: scale(1.12);
+  }
+}
+@keyframes load {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes shuffled {
+  33% {
+    transform: translateX(4px);
+    opacity: 0;
+  }
+  34% {
+    transform: translateX(-5px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+@keyframes amountChange {
+  from {
+    transform: translateY(-3px);
+    opacity: 0.65;
+  }
+  58% {
+    transform: translateY(1px);
   }
 }

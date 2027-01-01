@@ -37,6 +37,28 @@
   flex: none;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .heading path {
+    transition: stroke-dashoffset 220ms ease-out;
+  }
+
+  .heading circle {
+    transition: fill 140ms ease-out;
+  }
+
+  .heading [data-done="true"] {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: marked 200ms ease-out;
+  }
+}
+
+@keyframes marked {
+  40% {
+    transform: scale(1.13);
+  }
+}
+
 .heading b {
   display: block;
   color: #084bb0;

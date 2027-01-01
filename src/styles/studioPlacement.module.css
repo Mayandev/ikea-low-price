@@ -1,0 +1,156 @@
+/* Position and dimensions always follow the pointer without interpolation.
+   Only selection feedback and the inner artwork can move independently. */
+.tile[aria-pressed],
+.photo {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+}
+
+.face {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 5px;
+  background: #e4ebf2e0;
+  box-shadow: inset 0 0 0 1.5px #899eb9;
+  pointer-events: none;
+}
+
+.tile .face img {
+  width: 88%;
+  height: 88%;
+  position: absolute;
+  object-fit: contain;
+}
+
+.tile .face i {
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.tile .face i::after {
+  left: 3px;
+  bottom: -1px;
+  border-top-color: #546781;
+}
+
+.tile[aria-pressed="true"] {
+  z-index: 1;
+}
+
+.tile[aria-pressed="true"] .face {
+  background: #d2e6ff;
+  box-shadow: inset 0 0 0 2px var(--blue), 0 2px 5px #132f5914;
+}
+
+.tile[aria-pressed="true"] .face i::after {
+  border-top-color: var(--blue);
+}
+
+.tile[data-blocked="true"] .face {
+  box-shadow: inset 0 0 0 2px #b83216;
+  background: #ffe3d9;
+}
+
+.warning {
+  color: #a32b14;
+  font-weight: 600;
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+}
+
+.photo[aria-pressed="true"] {
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px var(--blue), inset 0 0 0 3px white;
+}
+
+/* Extend the hit area of small pieces without changing their measured size. */
+.tile::after,
+.photo::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: max(100%, 36px);
+  height: max(100%, 36px);
+}
+
+.grip {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  width: 22px;
+  height: 22px;
+  color: white;
+  background: var(--blue);
+  border: 1.5px solid white;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #142c5352;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.photo .grip {
+  top: 1px;
+  right: 1px;
+}
+
+[aria-pressed="true"] .grip {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.tile[data-blocked="true"] .grip {
+  background: #b83216;
+}
+
+.tile:focus-visible,
+.photo:focus-visible {
+  outline: 2px solid #14213c;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tile[aria-pressed="false"]:hover .face {
+    box-shadow: inset 0 0 0 1.5px var(--blue);
+  }
+
+  .photo[aria-pressed="false"]:hover {
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1.5px #ffffffeb, inset 0 0 0 3px #17498d91;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .grip,
+  .face,
+  .photo {
+    transition: box-shadow 120ms ease-out, background-color 120ms ease-out,
+      opacity 120ms ease-out;
+  }
+
+  .tile[data-blocked="true"] .grip {
+    animation: blocked 150ms ease-out;
+  }
+}
+
+@keyframes blocked {
+  45% {
+    transform: scale(1.15);
+  }
+}
