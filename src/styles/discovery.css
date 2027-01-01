@@ -4,30 +4,96 @@
   display: grid;
   grid-template-columns: minmax(0, 49%) 1fr;
   align-content: center;
-  margin-top: 26px;
-  padding: 35px 4%;
+  --room-lift: clamp(44px, 4.6vw, 64px);
+  margin-top: calc(var(--room-lift) + 10px);
+  padding: 26px 4%;
   border-radius: 22px;
   min-height: clamp(218px, 18vw, 252px);
   color: white;
   background: #084cb8;
 }
 .discovery-room {
-  position: absolute;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  justify-items: center;
-  gap: 8px;
-  padding-block: 10px 14px;
-  width: 48%;
-  height: 100%;
-  right: 2.5%;
-  top: 0;
+  grid-column: 1;
+  justify-self: start;
+  margin-top: 15px;
+  display: flex;
 }
-.discovery-room::before {
-  content: "";
-  width: 100%;
-  background: url("/discover-room.webp") no-repeat center bottom / contain;
-  filter: drop-shadow(0 6px 4px rgb(0 28 86 / 22%));
+/* The picture and the pill form one link. Only the picture clears the
+   banner edge. Keep its top clear of the navigation even during motion. */
+.discovery-room picture {
+  position: absolute;
+  top: calc(-1 * var(--room-lift));
+  right: -3.5%;
+  width: min(50%, 595px);
+  overflow: hidden;
+  filter: drop-shadow(0 14px 8px rgb(0 24 74 / 35%));
+}
+/* Trim the transparent side gutters without stretching the artwork. */
+.discovery-room img {
+  width: 118%;
+  max-width: none;
+  margin-left: -9%;
+  height: auto;
+}
+.discovery-room span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
+  border-radius: 999px;
+  background: white;
+  color: #104ba0;
+  box-shadow: 0 2px 9px #07387d2b;
+  font-weight: 700;
+}
+.discovery-room:focus-visible {
+  outline: none;
+}
+.discovery-room:focus-visible span {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.discovery-room:is(:focus-visible, :active) span {
+  background: #ffda1a;
+  color: #10243a;
+}
+@media (hover: hover) and (pointer: fine) {
+  .discovery-room:hover span {
+    background: #ffda1a;
+    color: #10243a;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .discovery-room picture {
+    animation: room-float 5s ease-in-out infinite;
+  }
+  @keyframes room-float {
+    50% {
+      transform: translateY(-5px);
+    }
+  }
+  .discovery-room span {
+    transition: background-color 160ms ease-out, color 160ms ease-out,
+      transform 160ms ease-out;
+  }
+  .discovery-room span svg:last-child {
+    transition: transform 180ms ease-out;
+  }
+  .discovery-room:focus-visible span svg:last-child {
+    transform: translateX(3px);
+  }
+  .discovery-room:active span {
+    transform: scale(0.97);
+    transition-duration: 75ms;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .discovery-room:hover span svg:last-child {
+    transform: translateX(3px);
+  }
 }
 .discovery-heading strong {
   display: flex;
@@ -58,7 +124,7 @@
 }
 .discovery-banner .budget-picker {
   grid-column: 1;
-  margin-top: 30px;
+  margin-top: 20px;
 }
 .controls,
 .cats,
@@ -212,9 +278,8 @@
   .discovery-banner {
     grid-template-columns: max(485px, 49%) 1fr;
   }
-  .discovery-room {
-    width: min(48%, 94% - 485px);
-    right: 1.5%;
+  .discovery-room picture {
+    width: min(50%, 96% - 485px);
   }
   .cats {
     gap: 2px;
@@ -240,25 +305,17 @@
 }
 @media (max-width: 960px) {
   .discovery-banner {
+    --room-lift: clamp(24px, 6vw, 54px);
     padding: 19px 3.5%;
-    margin-top: 20px;
-    grid-template-columns: minmax(0, 51%) minmax(0, 49%);
-    min-height: 0;
-    align-items: center;
+    grid-template-columns: minmax(0, 46%) 1fr;
+    min-height: min(22vw, 166px);
   }
   .discovery-room {
-    position: static;
-    width: 100%;
-    height: clamp(122px, 16.5vw, 156px);
-    padding: 0;
-    gap: 6px;
+    margin-top: 12px;
   }
-  .discovery-room span {
-    padding: 5px 9px;
-    font-size: 11px;
-  }
-  .discovery-room span svg:first-child {
-    display: none;
+  .discovery-room picture {
+    width: min(55%, 378px);
+    right: max(-3%, -16px);
   }
   .discovery-heading h1 {
     font-size: clamp(32px, 4.7vw, 42px);
@@ -292,9 +349,7 @@
 @media (max-width: 610px) {
   .discovery-banner {
     border-radius: 16px;
-    margin-top: 15px;
     padding: 14px;
-    grid-template-columns: minmax(0, 51%) minmax(0, 49%);
   }
   .discovery-heading strong {
     font-size: clamp(10px, 2.65vw, 13px);
@@ -313,7 +368,16 @@
     font-size: clamp(19px, 5.5vw, 29px);
   }
   .discovery-room {
-    height: clamp(85px, 18vw + 30px, 127px);
+    margin-top: 10px;
+  }
+  .discovery-room span {
+    gap: 5px;
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+  .discovery-room span svg:first-child {
+    width: 16px;
+    height: 16px;
   }
   .discovery-banner .budget-picker {
     margin-top: 13px;
@@ -383,86 +447,15 @@
     height: 70px;
   }
   .discovery-banner {
-    min-height: 208px;
-    margin-top: 20px;
-    padding-block: 24px;
+    padding-block: 22px;
   }
   .discovery-heading h1 {
     font-size: 46px;
   }
   .discovery-banner .budget-picker {
-    margin-top: 22px;
+    margin-top: 18px;
   }
   .discovery .controls {
     margin-block: 7px 6px;
-  }
-}
-.discovery-room span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  line-height: 1.4;
-  white-space: nowrap;
-  border-radius: 999px;
-  background: white;
-  color: #104ba0;
-  box-shadow: 0 2px 9px #07387d2b;
-  font-weight: 700;
-}
-@media (min-width: 961px) {
-  .discovery-room span {
-    padding: 8px 13px;
-    font-size: 13px;
-  }
-}
-.discovery-room:focus-visible {
-  outline: none;
-}
-.discovery-room:focus-visible span {
-  outline: 2px solid white;
-  outline-offset: 3px;
-}
-.discovery-room:is(:focus-visible, :active) span {
-  background: #ffda1a;
-  color: #10243a;
-}
-@media (hover: hover) and (pointer: fine) {
-  .discovery-room:hover span {
-    background: #ffda1a;
-    color: #10243a;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .discovery-room::before {
-    animation: room-float 5s ease-in-out infinite;
-  }
-  @keyframes room-float {
-    50% {
-      transform: translateY(-5px);
-    }
-  }
-  .discovery-room span {
-    transition: background-color 160ms ease-out, color 160ms ease-out,
-      transform 160ms ease-out;
-  }
-  .discovery-room span svg:last-child {
-    transition: transform 180ms ease-out;
-  }
-  .discovery-room:focus-visible span svg:last-child {
-    transform: translateX(3px);
-  }
-  .discovery-room:active span {
-    transform: scale(0.97);
-    transition-duration: 75ms;
-  }
-}
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .discovery-room:hover span svg:last-child {
-    transform: translateX(3px);
-  }
-}
-@media (max-width: 760px) {
-  .discovery-room::before {
-    background-image: url("/thumb/discover-room.webp");
   }
 }

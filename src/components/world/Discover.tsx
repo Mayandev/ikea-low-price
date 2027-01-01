@@ -534,8 +534,22 @@ export default function Discover({
             </div>
             <Link href={"/room-studio?market=" + market} prefetch={false}>
               <a className="discovery-room">
+                <picture>
+                  <source
+                    media="(max-width: 760px)"
+                    srcSet="/thumb/discover-room.webp"
+                  />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/discover-room.webp"
+                    alt=""
+                    width={1160}
+                    height={496}
+                    {...{ fetchpriority: "high" }}
+                  />
+                </picture>
                 <span>
-                  <Icon name="cube" size={16} />
+                  <Icon name="cube" size={18} />
                   {t("roomStudio")} <Icon name="right" size={14} />
                 </span>
               </a>
