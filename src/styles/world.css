@@ -1209,3 +1209,46 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* Shared cover for the price catalogue and its rankings. */
+.discovery-banner,
+.rank-hero {
+  position: relative;
+  isolation: isolate;
+  margin-top: clamp(14px, 2vw, 24px);
+  padding: clamp(20px, 2.4vw, 32px) 4%;
+  border-radius: 14px;
+  background: #f4f1eb;
+}
+.catalog-caption {
+  color: #5b5852;
+  font-size: clamp(13px, 1.7vw, 15px);
+  font-weight: 550;
+  line-height: 1.4;
+  margin-bottom: 6px;
+}
+.discovery-heading h1,
+.rank-hero h1 {
+  font-size: clamp(32px, 4.7vw, 48px);
+  font-weight: 800;
+  line-height: 1.18;
+  color: #1f201f;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 610px) {
+  .discovery-banner,
+  .rank-hero {
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .discovery-heading h1,
+  .rank-hero h1 {
+    font-size: clamp(21px, 6.3vw, 32px);
+  }
+  .catalog-caption {
+    font-size: 11px;
+    margin-bottom: 4px;
+  }
+}

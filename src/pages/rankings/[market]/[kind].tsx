@@ -249,9 +249,9 @@ function Board(props: Props) {
       <main className="world-wrap rank-page">
         <section className={"rank-hero rank-" + kind}>
           <div>
-            <strong className="eyebrow">
-              IKEA Low Price · {t("checked", marketDates(market, meta))}
-            </strong>
+            <p className="catalog-caption">
+              {t("rankChecked", marketDates(market, meta))}
+            </p>
             <h1>{t(kind)}</h1>
             <div className="rank-links">
               <MarketPicker

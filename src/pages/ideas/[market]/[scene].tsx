@@ -10,7 +10,6 @@ import { Market, marketKeys } from "@/world";
 import { quote } from "@/shopping";
 import { Footer, Header, Seo } from "@/components/world/Shell";
 import MarketPicker from "@/components/world/MarketPicker";
-import { Icon } from "@/components/world/Icon";
 import { useMarket } from "@/components/world/useMarket";
 
 type Params = { market: Market; scene: Scene };
@@ -32,7 +31,7 @@ export function getStaticProps({ params }: { params: Params }) {
 }
 
 const tips = { rental: "rentalTip", desk: "deskTip", bath: "bathTip" } as const;
-const icons = { rental: "furniture", desk: "storage", bath: "bath" } as const;
+const topics = { rental: "改造出租屋", desk: "整理书桌", bath: "整理浴室" };
 
 export default function Idea(props: IdeaItems) {
   const { market, scene, products, meta } = props;
@@ -46,8 +45,7 @@ export default function Idea(props: IdeaItems) {
   const missing = plan.ids.length - products.length;
   const cap = amount(market, plan.budget);
   const price = money({ key: market, price: total });
-  const topic =
-    locale === "zh-CN" && scene === "rental" ? "改造出租屋" : t(scene);
+  const topic = locale === "zh-CN" ? topics[scene] : t(scene);
   const name =
     missing || total > plan.budget ? t(scene) : t("ideaTitle", cap, topic);
   const title = t("ideaSeo", name, t(market));
@@ -88,10 +86,7 @@ export default function Idea(props: IdeaItems) {
           <nav aria-label={t("ideas")}>
             {scenes.map((s) => (
               <Link href={ideaPath(market, s)} key={s}>
-                <a aria-current={s === scene ? "page" : undefined}>
-                  <Icon name={icons[s]} size={19} />
-                  {t(s)}
-                </a>
+                <a aria-current={s === scene ? "page" : undefined}>{t(s)}</a>
               </Link>
             ))}
           </nav>
@@ -102,11 +97,23 @@ export default function Idea(props: IdeaItems) {
         </div>
         <section className={"idea-hero idea-" + scene}>
           <div className="idea-copy">
-            <strong className="eyebrow">IKEA Low Price · {t("ideas")}</strong>
             <h1>{budget || picks ? t(scene) : name}</h1>
             <p>{t(tips[scene])}</p>
           </div>
-          <div className="idea-art" aria-hidden="true" />
+          <div className="idea-art" data-market={market} aria-hidden="true">
+            {products.map(({ id, name, render }) => (
+              <span
+                key={id}
+                data-piece={name}
+                style={{
+                  backgroundImage:
+                    name === "VESKEN" && render
+                      ? `url("/studio/pieces/${render}.webp")`
+                      : `url("/thumb/featured/${id}.webp")`,
+                }}
+              />
+            ))}
+          </div>
         </section>
         {missing > 0 && <p className="idea-warning">{t("partial", missing)}</p>}
         {total > plan.budget && (

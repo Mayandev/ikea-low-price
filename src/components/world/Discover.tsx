@@ -524,17 +524,27 @@ export default function Discover({
             data-collection={!!budget || isMarket(section)}
           >
             <div className="discovery-heading">
-              <strong>
-                <Icon name="star" size={18} />
+              <p className="catalog-caption">
                 {locale === "en" && section === "all"
                   ? t("budgetNav")
                   : "IKEA Low Price"}
-              </strong>{" "}
+              </p>{" "}
               <h1>
-                {budget ? title.replace(/(\d) (元|€)/, "$1\u00a0$2") : title}
+                {budget ? (
+                  title.replace(/(\d) (元|€)/, "$1\u00a0$2")
+                ) : isMarket(section) &&
+                  (locale === "zh-CN" || locale === "ja") ? (
+                  <>
+                    {hero}
+                    <wbr />
+                    {highlight}
+                  </>
+                ) : (
+                  title
+                )}
               </h1>{" "}
+              <RoomLink market={market} />
             </div>
-            <RoomLink market={market} />
             {((!drops && !recent) || max > 0) && (
               <BudgetPicker
                 key={market}

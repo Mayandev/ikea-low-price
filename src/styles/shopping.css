@@ -29,69 +29,300 @@
 }
 .idea-toolbar {
   justify-content: space-between;
-  margin: 25px 0 20px;
-  gap: 12px;
+  margin: clamp(10px, 1.5vw, 20px) 0;
+  gap: 10px;
   flex-wrap: wrap;
 }
 .idea-toolbar nav {
-  gap: 10px;
+  gap: clamp(16px, 2.5vw, 32px);
 }
 .idea-toolbar a {
-  gap: 7px;
-  font-weight: 700;
-  padding: 10px 16px;
-  border-radius: 24px;
-  color: #485d77;
-  background: #f3f5f8;
-  white-space: nowrap;
+  position: relative;
+  min-height: 40px;
+  font-weight: 550;
+  color: var(--sub);
 }
 .idea-toolbar a[aria-current] {
-  background: #132d52;
-  color: white;
+  color: var(--ink);
+  font-weight: 750;
 }
-.idea-toolbar a:hover {
-  box-shadow: 0 0 0 2px #98bff6;
+.idea-toolbar a[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: currentColor;
+}
+.idea-toolbar a:hover,
+.idea-toolbar .market-picker:hover {
+  color: var(--blue);
+}
+.idea-toolbar a:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.idea-toolbar .market-picker {
+  background: white;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 600;
 }
 .idea-hero {
-  position: relative;
-  border-radius: 24px;
-  padding: 32px 4%;
+  isolation: isolate;
+  overflow: hidden;
   justify-content: space-between;
-  gap: 2%;
-  min-height: 234px;
-}
-.idea-rental {
-  background: #fff2d9;
-  --art: url("/living-room.svg");
+  padding: 20px 4%;
+  gap: 3%;
+  background: #f4f1eb;
+  border-radius: 14px;
 }
 .idea-desk {
-  background: #e7f2ff;
-  --art: url("/desk.svg");
+  background: #edf2f6;
 }
 .idea-bath {
-  background: #ddf5ec;
-  --art: url("/bath.svg");
+  background: #eaf1ed;
 }
 .idea-copy {
-  max-width: 56%;
-}
-.idea-art {
-  align-self: stretch;
-  width: 42%;
-  min-height: 185px;
-  background: var(--art) no-repeat center/contain;
+  min-width: 0;
+  max-width: 55%;
 }
 .idea-copy h1 {
-  font-size: clamp(26px, 3.1vw, 41px);
-  letter-spacing: -1px;
+  font-size: clamp(25px, 3.7vw, 43px);
+  font-weight: 800;
+  line-height: 1.2;
+  color: #1f201f;
+  letter-spacing: -0.035em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .idea-copy p {
-  font-size: 16px;
-  line-height: 1.72;
-  margin-top: 14px;
-  color: #364c65;
-  max-width: 32em;
+  font-size: clamp(14px, 1.4vw, 16px);
+  line-height: 1.65;
+  margin-top: 12px;
+  color: #484c50;
+  max-width: 30em;
+  text-wrap: balance;
+}
+/* Each scene uses the local set's photos on a common tabletop or floor. */
+.idea-art {
+  position: relative;
+  flex: none;
+  width: min(42%, 352px);
+  aspect-ratio: 1.85;
+  margin-right: 2%;
+  pointer-events: none;
+}
+.idea-art [data-piece],
+.idea-art::before,
+.idea-art::after {
+  position: absolute;
+  aspect-ratio: 1;
+  background: center / contain no-repeat;
+  mix-blend-mode: multiply;
+}
+.idea-rental .idea-art {
+  background: radial-gradient(ellipse 31% 9% at 31% 90%, #58442c48, transparent),
+    radial-gradient(ellipse 23% 8% at 76% 87%, #58442c30, transparent);
+}
+.idea-art [data-piece="KNARREVIK"],
+.idea-art [data-piece="LACK"] {
+  width: 40%;
+  right: 4%;
+  bottom: 1%;
+}
+.idea-art [data-piece="PÅDRAG"] {
+  width: 15%;
+  left: 67%;
+  bottom: 65%;
+}
+.idea-rental .idea-art:has([data-piece="PÅDRAG"])::before {
+  content: "";
+  width: 22%;
+  left: 64%;
+  bottom: 66%;
+  background-image: url("/thumb/featured/60588747.webp");
+  transform: rotate(-7deg);
+}
+.idea-art [data-piece="YLLEVAD"] {
+  width: 20%;
+  left: 65%;
+  bottom: 64%;
+  transform: skewY(6deg);
+  mix-blend-mode: normal;
+  clip-path: inset(2% 16%);
+}
+.idea-art [data-piece="YLLEVAD"]::after {
+  content: "";
+  position: absolute;
+  inset: 6% 20%;
+  background: white url("/thumb/featured/60588747.webp") center / cover
+    no-repeat;
+}
+.idea-rental [data-piece="PÄRKLA"] {
+  width: 58%;
+  bottom: -27%;
+  left: 2%;
+  clip-path: polygon(
+    3.5% 37.5%,
+    38% 28.5%,
+    96.5% 34.5%,
+    96.5% 55.5%,
+    66.5% 71.5%,
+    30% 64%,
+    3.5% 60%
+  );
+  mix-blend-mode: normal;
+}
+.idea-rental [data-piece="PÄRKLA"]::after {
+  content: "";
+  position: absolute;
+  inset: 24% 16% 51%;
+  background: #423c3233;
+  filter: blur(4px);
+  transform: rotate(6deg) skewX(-19deg);
+}
+.idea-art [data-piece="VITMOSSA"] {
+  width: 39%;
+  left: 12%;
+  bottom: 6%;
+  z-index: 1;
+  transform: rotate(6deg) skewX(-19deg) scaleY(0.38);
+  /* Follow the folded edges inside the photo's white margin before skewing. */
+  clip-path: polygon(
+    6.5% 12%,
+    11% 6.5%,
+    22% 5.5%,
+    87.5% 5.5%,
+    88.5% 10.5%,
+    90.5% 14%,
+    92.5% 41%,
+    95.5% 68%,
+    96.5% 92%,
+    92% 94%,
+    58% 95%,
+    8% 93.5%,
+    4.5% 92%,
+    3.5% 88%,
+    4% 60%,
+    6.5% 30%
+  );
+  mix-blend-mode: normal;
+  filter: brightness(0.95);
+}
+.idea-desk .idea-art {
+  background: radial-gradient(ellipse 13% 4% at 49% 96%, #222c392b, transparent),
+    radial-gradient(ellipse 26% 8% at 26% 86%, #222c3933, transparent),
+    radial-gradient(ellipse 29% 10% at 70% 83%, #222c392b, transparent);
+}
+.idea-art [data-piece="TJABBA"] {
+  width: 47%;
+  bottom: 7%;
+  right: 3%;
+  mix-blend-mode: normal;
+  clip-path: polygon(
+    5% 6%,
+    15% 2%,
+    20% 7%,
+    28% 8%,
+    38% 5.5%,
+    42% 8%,
+    48% 7%,
+    52% 12%,
+    62% 13%,
+    74% 10%,
+    84% 37%,
+    95% 38%,
+    94% 77%,
+    60% 97.5%,
+    37% 92%,
+    37% 85%,
+    27% 89%,
+    6% 85%
+  );
+}
+.idea-art [data-piece="FODERTRÅG"] {
+  width: 49%;
+  left: 1%;
+  bottom: -10%;
+}
+.idea-art [data-piece="DRÖNJÖNS"] {
+  width: 22%;
+  left: 38%;
+  bottom: -1%;
+  z-index: 1;
+  mix-blend-mode: normal;
+  clip-path: polygon(11.5% 16%, 43% 6%, 89% 15%, 79% 82%, 56% 94%, 22% 85%);
+}
+.idea-desk .idea-art:has([data-piece="DRÖNJÖNS"])::after {
+  content: "";
+  width: 32%;
+  left: 32%;
+  bottom: 9%;
+  background-image: url("/thumb/featured/80563430.webp");
+  transform: rotate(13deg);
+}
+.idea-art [data-piece="PLOGSVÄNG"] {
+  width: 50%;
+  left: 0;
+  bottom: -10%;
+}
+.idea-art:not(:has([data-piece="PLOGSVÄNG"])) [data-piece="UPPSNOFSAD"] {
+  width: 50%;
+  left: 0;
+  bottom: -21%;
+}
+.idea-art [data-piece="NOJIG"] {
+  width: 27%;
+  left: 34%;
+  bottom: -10%;
+  z-index: 1;
+  mix-blend-mode: normal;
+  clip-path: polygon(6% 35%, 47% 21%, 94% 31%, 82% 68%, 52% 78%, 17% 72%);
+}
+.idea-bath .idea-art {
+  background: radial-gradient(ellipse 25% 8% at 31% 88%, #384f4236, transparent),
+    radial-gradient(ellipse 24% 8% at 68% 87%, #384f4236, transparent);
+}
+.idea-art [data-piece="VESKEN"] {
+  width: 43%;
+  left: 10%;
+  bottom: 9%;
+  mix-blend-mode: normal;
+}
+.idea-art [data-piece="LUDDVIAL"] {
+  width: 17%;
+  left: 23%;
+  bottom: 38%;
+  transform: rotate(-6deg) scaleY(0.4);
+  clip-path: inset(12% 5% round 6%);
+  mix-blend-mode: normal;
+}
+.idea-art[data-market="us"] [data-piece="LUDDVIAL"] {
+  width: 14%;
+  left: 24.5%;
+  bottom: 50%;
+  transform: rotate(5deg) scaleY(0.4);
+}
+.idea-bath .idea-art:has([data-piece="VESKEN"])::after {
+  content: "";
+  background-image: url("/thumb/featured/00630773.webp");
+  width: 17%;
+  left: 23%;
+  bottom: 78%;
+}
+.idea-bath [data-piece="PÄRKLA"] {
+  width: 43%;
+  bottom: 10%;
+  right: 10%;
+}
+.idea-art [data-piece="FINTSEN"] {
+  left: 24%;
+  width: 51%;
+  bottom: -42%;
+  transform: rotate(4deg) skewX(-34deg) scaleY(0.27) rotate(90deg);
 }
 .set-bar {
   gap: 22px;
@@ -260,50 +491,17 @@
   .idea-page .product-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .idea-toolbar a {
-    padding-inline: 12px;
-    font-size: 14px;
-  }
-  .idea-toolbar nav {
-    gap: 6px;
-  }
 }
 @media (max-width: 760px) {
   .idea-toolbar {
-    gap: 14px;
-    margin: 15px 0 12px;
+    font-size: 14px;
   }
-  .idea-toolbar nav {
-    overflow-x: auto;
-    scrollbar-width: none;
-    gap: 6px;
-    max-width: 100%;
-  }
-  .idea-toolbar a {
+  .idea-toolbar .market-picker {
+    padding: 7px 10px;
     font-size: 13px;
-    padding: 8px 12px;
-    gap: 4px;
   }
   .idea-hero {
-    padding: 20px 17px;
-    min-height: 0;
-    border-radius: 17px;
-  }
-  .idea-art {
-    width: 37%;
-    min-height: 98px;
-  }
-  .idea-copy {
-    max-width: 61%;
-  }
-  .idea-copy h1 {
-    font-size: 23px;
-    letter-spacing: -0.65px;
-  }
-  .idea-copy p {
-    font-size: 14px;
-    line-height: 1.6;
-    margin-top: 11px;
+    padding: 17px 4%;
   }
   .set-bar {
     margin: 18px 0;
@@ -387,66 +585,61 @@
     font-size: 13px;
   }
 }
-@media (max-width: 540px) {
+@media (max-width: 610px) {
   .idea-toolbar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
-  .idea-toolbar .market-picker {
-    justify-self: start;
-    grid-row: 1;
-    margin-bottom: 13px;
+    font-size: 13px;
   }
   .idea-toolbar nav {
-    order: 1;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
   }
-  .idea-toolbar nav a {
-    padding-inline: 4px;
-    white-space: normal;
-    text-align: center;
-    justify-content: center;
-    overflow-wrap: anywhere;
-  }
-  html:not([lang="zh-CN"]) .idea-toolbar nav svg {
-    display: none;
-  }
-  .idea-toolbar a {
+  .idea-toolbar .market-picker {
+    padding: 7px 9px;
+    gap: 5px;
     font-size: 12px;
   }
+  .idea-toolbar:not(:lang(zh-CN)) nav {
+    flex: 1 0 100%;
+    justify-content: space-between;
+    order: 1;
+  }
+  .idea-toolbar:not(:lang(zh-CN)) a {
+    justify-content: center;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
   .idea-hero {
-    display: grid;
-    grid-template-columns: 55% 45%;
-    gap: 0;
-  }
-  .idea-copy {
-    display: contents;
-  }
-  .idea-copy h1,
-  .idea-copy .eyebrow {
-    grid-column: 1;
+    border-radius: 10px;
+    padding: 16px;
   }
   .idea-copy h1 {
-    align-self: start;
-    font-size: 21px;
-  }
-  .idea-copy .eyebrow {
-    align-self: end;
+    font-size: clamp(19px, 5.4vw, 26px);
   }
   .idea-copy p {
-    grid-column: 1/-1;
-  }
-  .idea-art {
-    grid-column: 2;
-    grid-row: 1/3;
-    width: 100%;
-    min-height: 77px;
+    font-size: 13px;
+    line-height: 1.55;
+    margin-top: 8px;
   }
 }
 @media (max-width: 365px) {
-  .idea-toolbar nav svg {
+  .idea-hero {
+    padding-inline: 12px;
+    gap: 2%;
+  }
+  .idea-copy {
+    max-width: 60%;
+  }
+  .idea-copy h1 {
+    font-size: 18px;
+  }
+  .idea-art {
+    width: 38%;
+    margin-right: 0;
+  }
+  .idea-toolbar nav {
+    gap: 10px;
+    font-size: 12px;
+  }
+  .idea-toolbar .market-picker .flag {
     display: none;
   }
   .set-bar {

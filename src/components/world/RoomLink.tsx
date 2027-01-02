@@ -27,7 +27,7 @@ type OrientationAPI = typeof DeviceOrientationEvent & {
 
 export default function RoomLink({ market }: { market: Market }) {
   const { t } = useLocale();
-  const art = useRef<HTMLPictureElement>(null);
+  const art = useRef<HTMLSpanElement>(null);
   const [tilt, setTilt] = useState<Tilt>("static");
   // Keep the same listener and calibration when the first reading arrives.
   const listening = tilt === "auto" || tilt === "starting" || tilt === "on";
@@ -191,19 +191,11 @@ export default function RoomLink({ market }: { market: Market }) {
     <div className="discovery-studio">
       <Link href={"/room-studio?market=" + market} prefetch={false}>
         <a className="discovery-room">
-          <picture ref={art}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/studio/sofa-738.webp"
-              srcSet="/studio/sofa-738.webp 738w, /studio/sofa-1476.webp 1476w"
-              sizes="(max-width: 960px) min(53vw, 378px), min(46vw, 595px)"
-              alt=""
-              width={1476}
-              height={744}
-              {...{ fetchpriority: "high" }}
-            />
-          </picture>
-          <span>
+          <span ref={art} className="discovery-scene" aria-hidden="true">
+            <span className="scene-sofa" />
+            <span className="scene-stool" />
+          </span>
+          <span className="room-action">
             <Icon name="cube" size={18} />
             {t("roomStudio")} <Icon name="right" size={14} />
           </span>

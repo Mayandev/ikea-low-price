@@ -4,21 +4,78 @@
   font-weight: 500;
 }
 .rank-hero {
-  display: flex;
-  align-items: center;
-  min-height: 186px;
-  padding: 26px 4%;
-  margin-top: 26px;
-  border-radius: 22px;
-  background: #e9f3ff url(/rank-value.svg) no-repeat right 6% center / auto 96%;
+  background-color: #eff3f6;
+  overflow: hidden;
 }
-.rank-popular {
-  background-color: #fff5d7;
-  background-image: url(/rank-popular.svg);
+.rank-hero > div {
+  max-width: 60%;
 }
-.rank-hero h1 {
-  font-size: clamp(30px, 3vw, 41px);
-  letter-spacing: -0.04em;
+.rank-hero .catalog-caption {
+  color: #53616d;
+  font-weight: 450;
+}
+/* Anchor both photos to the same square so the bear stays inside the bag. */
+.rank-popular::before,
+.rank-hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  right: 12%;
+  width: min(38%, clamp(190px, 27vw, 295px));
+  aspect-ratio: 1;
+  background-repeat: no-repeat;
+  mix-blend-mode: multiply;
+  transform: translateY(36%) rotate(-6deg);
+}
+.rank-popular::before {
+  background-image: url("/featured/10221317.jpg");
+  background-size: 55%;
+  background-position: 6% 11%;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 41%,
+    38% 39%,
+    26% 39%,
+    15% 40.2%,
+    4% 41.4%,
+    0 41.4%
+  );
+}
+.rank-popular::after {
+  background-image: url("/featured/20611108.jpg");
+  background-size: contain;
+  clip-path: polygon(
+    0 40%,
+    19% 39%,
+    35% 38%,
+    37% 20.25%,
+    30% 14.25%,
+    33% 0,
+    100% 0,
+    100% 100%,
+    0 100%
+  );
+}
+.rank-value {
+  background-color: #f4f1eb;
+}
+.rank-value::after {
+  background-image: url("/featured/40378670.jpg");
+  background-size: contain;
+  transform: translateY(24%) rotate(6deg);
+  width: min(33%, clamp(156px, 23vw, 256px));
+}
+.rank-hero .market-picker {
+  background: white;
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--ink);
+  padding: 9px 13px;
+}
+.rank-hero .market-picker:hover {
+  color: var(--blue);
 }
 .rank-links,
 .rank-links a,
@@ -272,19 +329,9 @@
   }
 }
 @media (max-width: 760px) {
-  .rank-hero {
-    margin-top: 16px;
-    min-height: 0;
-    padding: 18px 20px;
-    border-radius: 17px;
-    background-size: 42% auto;
-    background-position: right 3% center;
-  }
-  .rank-hero .eyebrow {
-    font-size: 12px;
-  }
-  .rank-hero h1 {
-    font-size: 26px;
+  .rank-popular::before,
+  .rank-hero::after {
+    right: 6%;
   }
   .rank-links {
     gap: 12px;
@@ -369,21 +416,19 @@
   }
 }
 @media (max-width: 530px) {
-  .rank-hero {
-    background-position: right 3% bottom 54%;
-    background-size: 38% auto;
-    padding: 16px;
+  .rank-hero > div {
+    max-width: 65%;
   }
-  .rank-hero .eyebrow {
-    font-size: 11px;
-    letter-spacing: 0;
+  .rank-popular::before,
+  .rank-hero::after {
+    right: 1%;
+    transform: translateY(30%) rotate(-6deg);
+  }
+  .rank-links {
+    gap: 6px 12px;
   }
   .rank-links a {
     gap: 0;
-  }
-  .rank-hero h1 {
-    font-size: 23px;
-    max-width: 64%;
   }
   .value-grid {
     grid-template-columns: 1fr;
@@ -440,16 +485,20 @@
   .rank-stat svg {
     width: 14px;
   }
-  html:not([lang="zh-CN"]) .rank-hero {
-    background-position: right 2% top 22%;
-    background-size: 30% auto;
+}
+@media (max-width: 370px) {
+  .rank-hero .market-picker {
+    padding-inline: 7px;
+    gap: 4px;
+  }
+  .rank-hero .flag {
+    display: none;
+  }
+  .rank-links {
+    column-gap: 8px;
   }
 }
 @media (max-width: 400px) {
-  .rank-hero {
-    background-position: right 2% bottom 60%;
-    background-size: 32% auto;
-  }
   .rank-filters label {
     font-size: 12px;
   }

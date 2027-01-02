@@ -25,6 +25,12 @@ export const rankingMessages = {
     "同じ種類の最安商品の一つと次に高い価格を比較。容量・面積・個数あたりの単価を優先し、次に同じ入数の表示価格を比較します。それぞれ価格差の割合順です。サイズ、材質、機能もご確認ください。",
     "Pro Gruppe vergleichen wir einen günstigsten Artikel mit dem nächsthöheren Preis. Erst nach Volumen, Fläche oder Stück, dann nach Verkaufspreis bei gleicher Packungsgröße. Jeweils nach prozentualem Abstand sortiert. Maße, Material und Funktion können abweichen.",
   ],
+  rankChecked: [
+    "价格更新于 {0}",
+    "Prices checked {0}",
+    "価格確認日 {0}",
+    "Preisstand {0}",
+  ],
   rankMethod: ["怎么算的？", "How this works", "比べ方", "So vergleichen wir"],
   packPrice: ["标价", "Price", "表示価格", "Preis"],
   unitBasis: ["单位价", "Unit price", "単価", "Grundpreis"],

@@ -1,14 +1,4 @@
 /* Keep the local total, budget and primary controls in one scan line. */
-.idea-page .idea-hero {
-  min-height: 175px;
-  padding: 22px 4%;
-}
-.idea-page .idea-art {
-  min-height: 143px;
-}
-.idea-page .idea-copy p {
-  margin-top: 8px;
-}
 .planner {
   margin-top: 24px;
 }
@@ -414,13 +404,6 @@ body:has(.swap-dialog[open]) {
   }
 }
 @media (max-width: 760px) {
-  .idea-page .idea-hero {
-    min-height: 0;
-    padding: 17px;
-  }
-  .idea-page .idea-art {
-    min-height: 80px;
-  }
   .planner {
     margin-top: 15px;
   }
