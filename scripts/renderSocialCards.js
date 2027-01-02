@@ -110,9 +110,13 @@ h1 span{display:block;color:#1357bd}
 .room .hero{object-fit:cover;width:658px;height:100%;object-position:50% 53%;mask-image:linear-gradient(90deg,transparent,#000 22%)}
 .room{background:linear-gradient(120deg,#fff,#f9f6f1 55%)}
 .wide.room .hero{width:100%;mask-image:linear-gradient(90deg,#0002 0%,#0002 26%,#0004 36%,#000 55%)}
-.home .hero,.ideas .hero,.picks .hero{width:774px;right:-53px;top:13px}
+.home,.ideas,.picks{background:#f4f1eb;color:#1f201f}
+.ideas{background:#eaf1ed}
+.picks{background:#eff3f6}
+.home .hero,.ideas .hero,.picks .hero{width:490px;right:65px;top:60px;height:510px;filter:drop-shadow(3px 17px 12px #49331f18)}
+.home .hero{width:558px;right:41px}
+.picks .hero{mix-blend-mode:multiply;filter:none}
 .home h1{font-size:68px}
-.home{background:linear-gradient(112deg,#fffcf5,#fff1cf)}
 .ar .hero{width:777px;height:590px;top:22px;right:-48px}
 .product{background:linear-gradient(122deg,#fcfdff 0%,#eaf1fb 100%)}
 .product .hero{width:560px;height:490px;right:57px;top:64px;filter:drop-shadow(0 28px 15px #20334c21)}
@@ -185,9 +189,9 @@ async function render() {
         continue;
       const photo =
         {
-          home: "discover-room",
-          ideas: "discover-room",
-          picks: "discover-room",
+          home: "studio/pieces/00488821",
+          ideas: "studio/pieces/40646593",
+          picks: "featured/40378670",
           ar: "ar-room",
           studio: "furniture/work",
           furniture: "furniture/living",
@@ -199,7 +203,9 @@ async function render() {
           key,
           loc,
           lines[i],
-          media(photo + ".webp")
+          key === "picks"
+            ? media(photo + ".jpg", "image/jpeg")
+            : media(photo + ".webp")
         );
       }
     }

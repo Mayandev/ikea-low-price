@@ -44,6 +44,7 @@ import {
   Meta,
 } from "@/world";
 import { Icon } from "./Icon";
+import ShareButton from "./ShareButton";
 
 const storageKey = "ikea-low-price.saved";
 const countsKey = storageKey + ".quantities";
@@ -177,11 +178,13 @@ function MoreLinks({ links, active }: { links: string[][]; active: string }) {
 export function Header({
   market,
   marketPicker,
+  share,
   query,
   search,
 }: {
   market?: Market;
   marketPicker?: ReactNode;
+  share?: { path: string; title: string };
   query?: string;
   search?: (q: string) => void;
 }) {
@@ -324,6 +327,14 @@ export function Header({
             ))}
           </select>
         </label>
+        {share && (
+          <ShareButton
+            kind="collection"
+            market={region}
+            navigation
+            {...share}
+          />
+        )}
         <Link href="/saved" prefetch={false}>
           <a
             className="saved-link"

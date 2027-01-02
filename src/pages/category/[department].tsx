@@ -184,7 +184,7 @@ export default function Directory({
           description,
         }}
       />
-      <Header market={market} />
+      <Header market={market} share={{ path, title }} />
       <main className="world-wrap directory">
         <section className="world-intro">
           <strong className="eyebrow">IKEA Low Price · {t("directory")}</strong>

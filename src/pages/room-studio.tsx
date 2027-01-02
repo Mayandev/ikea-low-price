@@ -909,6 +909,7 @@ function Workspace({
               )}
               <ShareButton
                 kind="room"
+                market={market}
                 title={[text(intent), t(market), format(total)].join(" · ")}
                 path={sharePath(market, intent, plan, extras)}
                 items={{

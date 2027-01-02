@@ -277,6 +277,7 @@ function ProductPage({
               </span>
               <ShareButton
                 kind="product"
+                market={active.key}
                 path={path + "?market=" + active.key}
                 title={[
                   label,

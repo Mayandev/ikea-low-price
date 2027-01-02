@@ -1,5 +1,4 @@
 import { useCatalog } from "./useCatalog";
-import ShareButton from "./ShareButton";
 import { localQuery, readLocal } from "@/localFilters";
 import { Budget, collection, levels, readMax } from "@/budget";
 import { fits, readSpace, Space, spaceQuery } from "@/fit";
@@ -423,13 +422,24 @@ export default function Discover({
     (!budget && max > 0) ||
     (order !== defaults.order && !recent) ||
     departmentKey(category) !== (budget?.department || "all");
+  // Use only public catalog options in share links. Searches, measurements
+  // and private price limits stay in this browser.
+  const publicFilters = {
+    ...(regional && !grouped && { group: "items" }),
+    ...(category !== "全部" && { category: departmentKey(category) }),
+    ...(order !== defaults.order && { order }),
+  };
   const marketQuery = {
+    ...publicFilters,
     ...spaceQuery(space),
     ...(q && { q }),
-    ...(!grouped && { group: "items" }),
-    ...(category !== "全部" && { category: departmentKey(category) }),
-    ...(order !== orders[0] && order !== "tracked" && { order }),
+    ...(order === "tracked" && { order: undefined }),
   };
+  const shareParams = new URLSearchParams({
+    ...(path === "/" && { market }),
+    ...publicFilters,
+  }).toString();
+  const sharePath = path + (shareParams ? "?" + shareParams : "");
   const country = t(market);
   const hero = isMarket(section) ? t("marketHero", country) : t("hero");
   const highlight = isMarket(section)
@@ -497,6 +507,14 @@ export default function Discover({
       />
       <Header
         market={compare ? undefined : market}
+        share={
+          saved
+            ? undefined
+            : {
+                path: sharePath,
+                title: budget || path === "/" ? title + " · " + country : title,
+              }
+        }
         query={q}
         search={(value) => update({ q: value })}
         marketPicker={
@@ -875,11 +893,6 @@ export default function Discover({
           </button>
         )}
       </main>
-      {regional && (
-        <div className="world-wrap share-catalog">
-          <ShareButton kind="collection" path={path} title={pageTitle} />
-        </div>
-      )}
       <Footer meta={meta} market={compare ? undefined : market} />
     </div>
   );

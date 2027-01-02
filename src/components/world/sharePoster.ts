@@ -29,10 +29,7 @@ export async function sharePoster(
   const ctx = canvas.getContext("2d")!;
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const panel = ctx.createLinearGradient(0, 0, 1080, 580);
-  panel.addColorStop(0, "#f2f7ff");
-  panel.addColorStop(1, "#fff3e8");
-  ctx.fillStyle = panel;
+  ctx.fillStyle = "#f4f1eb";
   ctx.fillRect(0, 0, 1080, 566);
   ctx.drawImage(logo, 59, 54, 56, 56);
   const text = (
@@ -56,9 +53,8 @@ export async function sharePoster(
     const w = p.naturalWidth * scale,
       h = p.naturalHeight * scale;
     ctx.save();
-    ctx.shadowColor = "#15253622";
-    ctx.shadowBlur = 18;
-    ctx.shadowOffsetY = 11;
+    // Let the white backgrounds of catalog photos blend into the paper.
+    ctx.globalCompositeOperation = "multiply";
     ctx.drawImage(p, 50 + i * slot + (slot - w) / 2, 513 - h, w, h);
     ctx.restore();
   }

@@ -239,6 +239,7 @@ function Board(props: Props) {
         schema={schema}
       />
       <Header
+        share={{ path, title }}
         market={market}
         query={query}
         search={(v) => {

@@ -3,6 +3,7 @@ import "./furniture";
 import "./ar";
 import "./measure";
 import "./roomTilt";
+import "./shareTargets";
 import "./studioPlans";
 import "./studioDecor";
 import "./studioRoom";

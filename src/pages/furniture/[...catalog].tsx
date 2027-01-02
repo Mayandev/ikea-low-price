@@ -1,4 +1,3 @@
-import ShareButton from "@/components/world/ShareButton";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -375,6 +374,7 @@ function Catalog({ market, room, roomLinks, meta, initial, summary }: Props) {
         schema={schema}
       />
       <Header
+        share={{ path, title }}
         market={market}
         query={q || ""}
         search={(q) => update({ q })}
@@ -436,14 +436,6 @@ function Catalog({ market, room, roomLinks, meta, initial, summary }: Props) {
                     </a>
                   </Link>
                 )}
-              <span className={css.share}>
-                <ShareButton
-                  compact
-                  kind="collection"
-                  path={path}
-                  title={title}
-                />
-              </span>
             </p>
           </div>
           <Link

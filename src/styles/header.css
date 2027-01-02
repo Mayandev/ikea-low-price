@@ -1,6 +1,7 @@
 .top-line,
 .top-line nav,
 .top-line a,
+.page-share,
 .more-nav summary,
 .top-line .market-picker,
 .locale-picker,
@@ -126,6 +127,7 @@
   color: #56677d;
 }
 .saved-link,
+.page-share,
 .top-line .market-picker,
 .locale-picker {
   position: relative;
@@ -136,6 +138,11 @@
   background: transparent;
   color: var(--ink);
   font-weight: 600;
+}
+.page-share {
+  flex: none;
+  justify-content: center;
+  min-width: 28px;
 }
 .top-line .market-picker:hover {
   background: transparent;
@@ -171,7 +178,8 @@
   .wordmark {
     font-size: 23px;
   }
-  .saved-link span {
+  .saved-link span,
+  .page-share span {
     display: none;
   }
   .top-line .saved-link {
@@ -251,6 +259,11 @@
     display: none;
   }
 }
+@media (max-width: 420px) {
+  .top-line:has(.page-share) .market-picker:not(:lang(zh-CN)) :is(svg, .flag) {
+    display: none;
+  }
+}
 @media (max-width: 380px) {
   .top-line {
     column-gap: 6px;
@@ -263,7 +276,8 @@
     font-size: 12px;
     gap: 2px;
   }
-  .top-line .market-picker:not(:lang(zh-CN)) > svg {
+  .top-line .market-picker:not(:lang(zh-CN)) > svg,
+  .top-line:has(.page-share) .market-picker :is(svg, .flag) {
     display: none;
   }
   .top-line nav {
@@ -274,6 +288,13 @@
   }
 }
 @media (max-width: 350px) {
+  .top-line:has(.page-share) {
+    column-gap: 4px;
+  }
+  .top-line:has(.page-share) .wordmark:not(:lang(zh-CN)) {
+    font-size: 16px;
+    gap: 4px;
+  }
   .top-line .market-picker .flag {
     display: none;
   }

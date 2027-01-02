@@ -160,7 +160,12 @@ function Pairs({ entries, pairs, market, meta }: Props) {
         schema={schema}
         path={path}
       />
-      <Header market={market} query={text} search={setText} />
+      <Header
+        market={market}
+        share={{ path, title }}
+        query={text}
+        search={setText}
+      />
       <main className="world-wrap pairs-page">
         <div className="pair-toolbar">
           <nav aria-label={t("compareTools")}>

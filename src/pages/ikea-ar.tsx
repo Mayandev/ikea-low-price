@@ -167,6 +167,7 @@ export default function ArFinder({
         }}
       />
       <Header
+        share={{ path: catalog ? path : path + "?market=" + market, title }}
         market={market}
         marketPicker={
           <MarketPicker

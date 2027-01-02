@@ -642,14 +642,3 @@
     order: 1;
   }
 }
-
-.share {
-  display: inline-block;
-  margin-inline-start: 10px;
-  vertical-align: middle;
-}
-.share button {
-  border: 0;
-  color: var(--sub);
-  margin-block: -6px;
-}

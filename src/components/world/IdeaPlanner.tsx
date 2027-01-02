@@ -18,7 +18,9 @@ import { Market, marketDate, Meta, Product, current } from "@/world";
 import { rememberPrices } from "@/watch";
 import { countActivity } from "@/utils/popularity";
 import { event as track } from "@/utils/ga";
-import PriceTag from "@/components/PriceTag";
+import PriceTag, { priceTicket } from "@/components/PriceTag";
+import { thumbnailFor } from "@/thumb";
+import ShareButton from "./ShareButton";
 import { Favorites, Photo, Tile } from "./Shell";
 import { Icon } from "./Icon";
 import SpendingLimit from "./SpendingLimit";
@@ -99,7 +101,8 @@ export default function IdeaPlanner({
     });
   }
   const shared = new URLSearchParams(planFields({ picks, budget })).toString();
-  const share = url(path) + (shared ? "#plan:" + shared : "");
+  const sharePath = path + (shared ? "#plan:" + shared : "");
+  const share = url(sharePath);
   async function copy() {
     try {
       await navigator.clipboard.writeText(share);
@@ -215,16 +218,47 @@ export default function IdeaPlanner({
             )}
           </div>
         )}
-        <button
-          className="copy-plan"
-          aria-describedby={changed ? "plan-sharing" : undefined}
-          type="button"
-          onClick={copy}
-          aria-live="polite"
-        >
-          <Icon name={copied === "done" ? "check" : "link"} size={16} />
-          {t(copied === "done" ? "copied" : "sharePlan")}
-        </button>
+        <div className="plan-share">
+          <button
+            className="copy-plan"
+            aria-describedby={changed ? "plan-sharing" : undefined}
+            type="button"
+            onClick={copy}
+            aria-live="polite"
+          >
+            <Icon name={copied === "done" ? "check" : "link"} size={16} />
+            {t(copied === "done" ? "copied" : "shareCopy")}
+          </button>
+          <ShareButton
+            kind="plan"
+            market={market}
+            path={sharePath}
+            title={[
+              t(scene),
+              t(market),
+              money({ key: market, price: total }),
+            ].join(" · ")}
+            items={
+              items.length
+                ? {
+                    total: money({ key: market, price: total }),
+                    rows: items.map((product) => {
+                      const offer = current(product, market);
+                      return {
+                        name:
+                          locale === "zh-CN" && product.cnName
+                            ? product.cnName
+                            : product.name,
+                        price: money(offer),
+                        ticket: !!priceTicket(offer),
+                        render: thumbnailFor(product.image, product.id),
+                      };
+                    }),
+                  }
+                : undefined
+            }
+          />
+        </div>
       </div>
       {changed && (
         <p id="plan-sharing" className="plan-hint">

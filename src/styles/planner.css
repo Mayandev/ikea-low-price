@@ -151,9 +151,15 @@
   gap: 8px 15px;
   color: #4d607c;
 }
-.copy-plan {
-  color: var(--blue);
+.plan-share {
+  display: flex;
+  gap: 16px;
   margin-left: auto;
+}
+.plan-share button {
+  color: var(--blue);
+  padding: 0;
+  border: none;
 }
 .plan-tools button:not(.minimize):hover,
 .line-alternatives:hover,
